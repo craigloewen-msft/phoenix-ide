@@ -450,6 +450,10 @@ fn cached_browser_candidates_in(
     for root in roots {
         collect_browser_executables(&root, 4, &mut candidates);
     }
+    // Sort before dedup: Vec::dedup only removes *adjacent* duplicates, so
+    // an unsorted list lets the same path be launched twice when two roots
+    // overlap (e.g. a symlinked cache dir).
+    candidates.sort();
     candidates.dedup();
     candidates
 }
@@ -461,6 +465,109 @@ fn cached_browser_candidates() -> Vec<PathBuf> {
         &runtime_env.chromium_cache_dir(),
         Path::new("/opt/pw-browsers"),
     )
+}
+
+/// Whether chromiumoxide's `BrowserFetcher` has a download entry for the
+/// host platform. The fetcher's platform table covers `linux/x86_64`,
+/// macOS on both architectures, and Windows; notably it has **no**
+/// linux/aarch64 entry, so on ARM Linux the download step can never
+/// succeed and must not be attempted — its config error would otherwise
+/// become the only error the caller sees, masking the real reason the
+/// local-discovery steps came up empty.
+const fn fetcher_supports_host_platform() -> bool {
+    cfg!(any(
+        all(target_os = "linux", target_arch = "x86_64"),
+        target_os = "macos",
+        target_os = "windows",
+    ))
+}
+
+/// One step of the Chrome resolution chain in [`BrowserSession::new`].
+///
+/// Carrying step identity as an enum (rather than formatting a label at
+/// each call site) means a newly added resolution step cannot be omitted
+/// from the aggregated failure report — it has to name itself here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ChromeSource {
+    /// `PHOENIX_CHROME_EXECUTABLE` explicit override.
+    EnvOverride,
+    /// chromiumoxide's own system lookup (PATH + standard install paths).
+    SystemLookup,
+    /// A browser binary found in a Playwright/Puppeteer/Phoenix cache.
+    CachedCandidate(PathBuf),
+    /// The cache walk completed without finding any browser binary.
+    NoCachedCandidate,
+    /// `BrowserFetcher` download.
+    Fetcher,
+}
+
+impl std::fmt::Display for ChromeSource {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EnvOverride => formatter.write_str("PHOENIX_CHROME_EXECUTABLE"),
+            Self::SystemLookup => formatter.write_str("system Chrome lookup"),
+            Self::CachedCandidate(path) => {
+                write!(formatter, "cached browser at {}", path.display())
+            }
+            Self::NoCachedCandidate => formatter.write_str("cached browser lookup"),
+            Self::Fetcher => formatter.write_str("Chrome download (BrowserFetcher)"),
+        }
+    }
+}
+
+/// Why one resolution step did not yield a running browser.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum AttemptOutcome {
+    /// Nothing to try: the override was unset, the path did not exist, or
+    /// the cache walk found no candidates.
+    NotPresent(String),
+    /// Deliberately not attempted, because it cannot work on this host.
+    Skipped(String),
+    /// A binary was found and launched, but the launch failed.
+    Failed(String),
+}
+
+impl std::fmt::Display for AttemptOutcome {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotPresent(reason) => write!(formatter, "not present: {reason}"),
+            Self::Skipped(reason) => write!(formatter, "skipped: {reason}"),
+            Self::Failed(reason) => write!(formatter, "launch failed: {reason}"),
+        }
+    }
+}
+
+/// Accumulated per-step outcomes for one `BrowserSession::new` call.
+///
+/// When every step fails, this renders the whole chain into a single
+/// error, so the caller sees why each option was unavailable rather than
+/// only the last step's incidental error.
+#[derive(Debug, Default)]
+struct ChromeResolutionReport {
+    attempts: Vec<(ChromeSource, AttemptOutcome)>,
+}
+
+impl ChromeResolutionReport {
+    fn record(&mut self, source: ChromeSource, outcome: AttemptOutcome) {
+        self.attempts.push((source, outcome));
+    }
+
+    /// Render the chain into a `ChromeNotAvailable` error.
+    fn into_error(self) -> BrowserError {
+        use std::fmt::Write as _;
+
+        let mut message =
+            String::from("no usable Chrome/Chromium could be launched. Resolution steps tried:");
+        for (index, (source, outcome)) in self.attempts.iter().enumerate() {
+            let step = index + 1;
+            let _ = write!(message, "\n  {step}. {source} — {outcome}");
+        }
+        message.push_str(
+            "\nRemedy: install Chrome/Chromium, or set PHOENIX_CHROME_EXECUTABLE \
+             to an existing browser binary.",
+        );
+        BrowserError::ChromeNotAvailable(message)
+    }
 }
 
 #[derive(Debug)]
@@ -597,43 +704,145 @@ impl BrowserSession {
         })
     }
 
+    /// Resolution step 4: download a Chromium via `BrowserFetcher` and
+    /// launch it, on platforms the fetcher's download table covers.
+    ///
+    /// Consumes `report` because every path out of this step is terminal:
+    /// it either returns a live session or renders the whole chain into
+    /// the final error.
+    async fn launch_via_fetcher(
+        scope_key: &str,
+        mut report: ChromeResolutionReport,
+    ) -> Result<Self, BrowserError> {
+        if !fetcher_supports_host_platform() {
+            tracing::debug!(
+                os = std::env::consts::OS,
+                arch = std::env::consts::ARCH,
+                "skipping Chrome download — chromiumoxide's fetcher has no entry for this platform"
+            );
+            report.record(
+                ChromeSource::Fetcher,
+                AttemptOutcome::Skipped(format!(
+                    "chromiumoxide's fetcher has no download for {}/{}",
+                    std::env::consts::OS,
+                    std::env::consts::ARCH
+                )),
+            );
+            return Err(report.into_error());
+        }
+
+        let cache_dir = Self::fetcher_cache_dir();
+        tracing::info!("Downloading Chrome to {cache_dir:?} (first run only)...");
+
+        if let Err(e) = std::fs::create_dir_all(&cache_dir) {
+            report.record(
+                ChromeSource::Fetcher,
+                AttemptOutcome::Failed(format!(
+                    "failed to create cache dir {}: {e}",
+                    cache_dir.display()
+                )),
+            );
+            return Err(report.into_error());
+        }
+
+        let fetcher_opts = match BrowserFetcherOptions::builder()
+            .with_path(&cache_dir)
+            .with_kind(BrowserKind::ChromeHeadlessShell)
+            .build()
+        {
+            Ok(opts) => opts,
+            Err(e) => {
+                report.record(
+                    ChromeSource::Fetcher,
+                    AttemptOutcome::Failed(format!("fetcher config error: {e}")),
+                );
+                return Err(report.into_error());
+            }
+        };
+
+        let info = match BrowserFetcher::new(fetcher_opts).fetch().await {
+            Ok(info) => info,
+            Err(e) => {
+                report.record(
+                    ChromeSource::Fetcher,
+                    AttemptOutcome::Failed(format!("download failed: {e:#}")),
+                );
+                return Err(report.into_error());
+            }
+        };
+
+        tracing::info!("Using Chrome at {:?}", info.executable_path);
+
+        match Self::launch_and_init(scope_key, Some(&info.executable_path)).await {
+            Ok(session) => Ok(session),
+            Err(e) => {
+                report.record(ChromeSource::Fetcher, AttemptOutcome::Failed(e.to_string()));
+                Err(report.into_error())
+            }
+        }
+    }
+
     /// Create a new browser session.
     ///
     /// Order of attempts:
     ///   1. `PHOENIX_CHROME_EXECUTABLE` env var — explicit override. Set by
-    ///      `./dev.py check` when it finds a Chromium binary in a cache
+    ///      `./dev.py` when it finds a Chromium binary in a cache
     ///      directory (Playwright `/opt/pw-browsers/`, Puppeteer `~/.cache/`,
-    ///      etc.) so the tests don't have to download. Production users
-    ///      can set this manually to point at any Chrome they trust.
+    ///      etc.) so neither the tests nor the dev server have to download.
+    ///      Production users can set this manually to point at any Chrome
+    ///      they trust.
     ///   2. System Chrome via chromiumoxide's lookup (PATH + standard
     ///      install paths).
     ///   3. Existing Playwright, Puppeteer, Phoenix, or chromiumoxide caches.
-    ///   4. `BrowserFetcher` downloads a compatible Chromium and caches it.
+    ///   4. `BrowserFetcher` downloads a compatible Chromium and caches it,
+    ///      on the platforms its download table covers.
+    ///
+    /// Every step's outcome is recorded, so a total failure reports the
+    /// whole chain rather than only the last step's incidental error.
     async fn new(scope_key: &str) -> Result<Self, BrowserError> {
-        // 1. Explicit env-var override — used by the test harness in
-        //    sandboxes where Chrome lives at a non-standard path that
+        let mut report = ChromeResolutionReport::default();
+
+        // 1. Explicit env-var override — used by the test harness and the
+        //    dev server where Chrome lives at a non-standard path that
         //    chromiumoxide's lookup doesn't probe.
-        if let Ok(explicit) = std::env::var("PHOENIX_CHROME_EXECUTABLE") {
-            let explicit_path = PathBuf::from(&explicit);
-            if explicit_path.exists() {
-                tracing::info!(
-                    "Using PHOENIX_CHROME_EXECUTABLE={}",
-                    explicit_path.display()
-                );
-                match Self::launch_and_init(scope_key, Some(&explicit_path)).await {
-                    Ok(session) => return Ok(session),
-                    Err(e) => {
-                        tracing::warn!(
-                            "PHOENIX_CHROME_EXECUTABLE set but launch failed ({e}); falling through"
-                        );
+        match std::env::var("PHOENIX_CHROME_EXECUTABLE") {
+            Ok(explicit) => {
+                let explicit_path = PathBuf::from(&explicit);
+                if explicit_path.exists() {
+                    tracing::info!(
+                        "Using PHOENIX_CHROME_EXECUTABLE={}",
+                        explicit_path.display()
+                    );
+                    match Self::launch_and_init(scope_key, Some(&explicit_path)).await {
+                        Ok(session) => return Ok(session),
+                        Err(e) => {
+                            tracing::warn!(
+                                "PHOENIX_CHROME_EXECUTABLE set but launch failed ({e}); falling through"
+                            );
+                            report.record(
+                                ChromeSource::EnvOverride,
+                                AttemptOutcome::Failed(e.to_string()),
+                            );
+                        }
                     }
+                } else {
+                    tracing::warn!(
+                        "PHOENIX_CHROME_EXECUTABLE={} does not exist; falling through",
+                        explicit_path.display()
+                    );
+                    report.record(
+                        ChromeSource::EnvOverride,
+                        AttemptOutcome::NotPresent(format!(
+                            "{} does not exist",
+                            explicit_path.display()
+                        )),
+                    );
                 }
-            } else {
-                tracing::warn!(
-                    "PHOENIX_CHROME_EXECUTABLE={} does not exist; falling through",
-                    explicit_path.display()
-                );
             }
+            Err(_) => report.record(
+                ChromeSource::EnvOverride,
+                AttemptOutcome::NotPresent("env var not set".to_string()),
+            ),
         }
 
         // 2. System Chrome (no explicit executable — chromiumoxide finds it)
@@ -641,13 +850,26 @@ impl BrowserSession {
             Ok(session) => return Ok(session),
             Err(e) => {
                 tracing::info!("System Chrome not available ({e}), checking browser caches...");
+                report.record(
+                    ChromeSource::SystemLookup,
+                    AttemptOutcome::Failed(e.to_string()),
+                );
             }
         }
 
         // 3. Browser caches not covered by chromiumoxide's system lookup.
-        // This is required on Linux ARM64, where Chromiumoxide's downloader
+        // This is required on Linux ARM64, where chromiumoxide's downloader
         // has no platform entry but Playwright can provide a native Chromium.
-        for candidate in cached_browser_candidates() {
+        let candidates = cached_browser_candidates();
+        if candidates.is_empty() {
+            report.record(
+                ChromeSource::NoCachedCandidate,
+                AttemptOutcome::NotPresent(
+                    "no browser found in any known cache directory".to_string(),
+                ),
+            );
+        }
+        for candidate in candidates {
             tracing::info!("Using cached Chrome candidate at {}", candidate.display());
             match Self::launch_and_init(scope_key, Some(&candidate)).await {
                 Ok(session) => return Ok(session),
@@ -656,36 +878,16 @@ impl BrowserSession {
                         path = %candidate.display(),
                         "Cached Chrome candidate failed to launch ({e}); trying next candidate"
                     );
+                    report.record(
+                        ChromeSource::CachedCandidate(candidate),
+                        AttemptOutcome::Failed(e.to_string()),
+                    );
                 }
             }
         }
 
-        // 4. Download / use cached Chrome via fetcher.
-        let cache_dir = Self::fetcher_cache_dir();
-        tracing::info!("Downloading Chrome to {cache_dir:?} (first run only)...");
-
-        std::fs::create_dir_all(&cache_dir).map_err(|e| {
-            BrowserError::LaunchFailed(format!(
-                "Failed to create cache dir {}: {e}",
-                cache_dir.display()
-            ))
-        })?;
-
-        let fetcher_opts = BrowserFetcherOptions::builder()
-            .with_path(&cache_dir)
-            .with_kind(BrowserKind::ChromeHeadlessShell)
-            .build()
-            .map_err(|e| BrowserError::LaunchFailed(format!("Fetcher config error: {e}")))?;
-
-        let fetcher = BrowserFetcher::new(fetcher_opts);
-        let info = fetcher
-            .fetch()
-            .await
-            .map_err(|e| BrowserError::LaunchFailed(format!("Chrome download failed: {e:#}")))?;
-
-        tracing::info!("Using Chrome at {:?}", info.executable_path);
-
-        Self::launch_and_init(scope_key, Some(&info.executable_path)).await
+        // 4. Download / use cached Chrome via fetcher, where supported.
+        Self::launch_via_fetcher(scope_key, report).await
     }
 
     /// Attach a new live-view viewer (REQ-BT-018).
@@ -2521,6 +2723,116 @@ mod browser_discovery_tests {
         );
 
         assert!(!candidates.contains(&chrome));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cached_browser_discovery_deduplicates_overlapping_roots() {
+        // The phoenix cache and the system playwright root are pointed at
+        // the same directory, so the same binary is reached twice. Without
+        // a sort before dedup the duplicate survives and the launch chain
+        // retries an identical path.
+        let temp = tempfile::tempdir().unwrap();
+        let shared = temp.path().join("shared-cache");
+        let chrome = shared
+            .join("chromium-1234")
+            .join("chrome-linux")
+            .join("chrome");
+        make_executable(&chrome);
+
+        let candidates = cached_browser_candidates_in(temp.path(), &shared, &shared);
+
+        assert_eq!(
+            candidates.iter().filter(|c| **c == chrome).count(),
+            1,
+            "overlapping roots must not yield duplicate candidates: {candidates:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod chrome_resolution_report_tests {
+    use super::{
+        fetcher_supports_host_platform, AttemptOutcome, BrowserError, ChromeResolutionReport,
+        ChromeSource,
+    };
+    use std::path::PathBuf;
+
+    /// A total failure must surface every step that was tried and why,
+    /// not just the last one. The aarch64 case is the motivating example:
+    /// the fetcher's platform gap is the *least* informative of the four
+    /// reasons, yet it used to be the only one the caller ever saw.
+    #[test]
+    fn report_renders_every_attempted_step_with_its_reason() {
+        let mut report = ChromeResolutionReport::default();
+        report.record(
+            ChromeSource::EnvOverride,
+            AttemptOutcome::NotPresent("env var not set".to_string()),
+        );
+        report.record(
+            ChromeSource::SystemLookup,
+            AttemptOutcome::Failed("could not find chrome".to_string()),
+        );
+        report.record(
+            ChromeSource::CachedCandidate(PathBuf::from("/caches/chrome")),
+            AttemptOutcome::Failed("exited early".to_string()),
+        );
+        report.record(
+            ChromeSource::Fetcher,
+            AttemptOutcome::Skipped("no download for linux/aarch64".to_string()),
+        );
+
+        let error = report.into_error();
+        assert!(matches!(error, BrowserError::ChromeNotAvailable(_)));
+        let message = error.to_string();
+
+        assert!(message.contains("PHOENIX_CHROME_EXECUTABLE — not present: env var not set"));
+        assert!(message.contains("system Chrome lookup — launch failed: could not find chrome"));
+        assert!(message.contains("cached browser at /caches/chrome — launch failed: exited early"));
+        assert!(message
+            .contains("Chrome download (BrowserFetcher) — skipped: no download for linux/aarch64"));
+        // The remedy must be actionable, not just a diagnosis.
+        assert!(message.contains("PHOENIX_CHROME_EXECUTABLE to an existing browser binary"));
+    }
+
+    #[test]
+    fn report_numbers_steps_in_attempt_order() {
+        let mut report = ChromeResolutionReport::default();
+        report.record(
+            ChromeSource::EnvOverride,
+            AttemptOutcome::NotPresent("unset".to_string()),
+        );
+        report.record(
+            ChromeSource::NoCachedCandidate,
+            AttemptOutcome::NotPresent("nothing cached".to_string()),
+        );
+
+        let message = report.into_error().to_string();
+        let first = message.find("1. PHOENIX_CHROME_EXECUTABLE").unwrap();
+        let second = message.find("2. cached browser lookup").unwrap();
+        assert!(first < second);
+    }
+
+    /// The predicate must agree with chromiumoxide's own platform table
+    /// (`chromiumoxide_fetcher::Platform::current`): `linux/x86_64`, macOS on
+    /// both arches, and Windows. Anywhere else the download cannot work and
+    /// attempting it produces a misleading error.
+    #[test]
+    fn fetcher_support_predicate_matches_known_platform_table() {
+        let expected = cfg!(any(
+            all(target_os = "linux", target_arch = "x86_64"),
+            target_os = "macos",
+            target_os = "windows",
+        ));
+        assert_eq!(fetcher_supports_host_platform(), expected);
+
+        // Linux ARM64 is the platform this task exists for.
+        if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+            assert!(
+                !fetcher_supports_host_platform(),
+                "the fetcher has no linux/aarch64 download; it must never be attempted there"
+            );
+        }
     }
 }
 

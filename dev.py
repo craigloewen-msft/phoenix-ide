@@ -1993,6 +1993,18 @@ def start_phoenix(port: int, release: bool = True, tls: bool = False) -> bool:
     env["PHOENIX_LOG_STDOUT"] = "false"
     phoenix_tls = maybe_enable_auto_tls(env, tls)
 
+    # Point the server at a Chromium already on this box. Without this the
+    # browser tool relies on the binary's own discovery, whose last resort
+    # is chromiumoxide's fetcher — and the fetcher has no download for
+    # linux/aarch64, so on ARM Linux a perfectly good cached Playwright
+    # Chromium goes unused. Only fills the var when the caller hasn't set
+    # it, so an explicit override still wins. Silent on success, matching
+    # the probe rule: print only when behaviour changes.
+    if "PHOENIX_CHROME_EXECUTABLE" not in env:
+        chrome_path = _find_chromium_binary()
+        if chrome_path is not None:
+            env["PHOENIX_CHROME_EXECUTABLE"] = str(chrome_path)
+
     if get_pid(PHOENIX_PID_FILE):
         if _running_phoenix_matches(port, phoenix_tls):
             print("Phoenix server already running")
