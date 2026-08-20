@@ -1,0 +1,64 @@
+/* Side-by-side image comparison in the review viewer. Owned by
+   ImageDiffBody.tsx. */
+
+.image-diff-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.image-diff-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.image-diff-pane + .image-diff-pane {
+  border-left: 1px solid var(--border-color);
+}
+
+.image-diff-pane-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 11px;
+}
+
+.image-diff-pane-label {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.image-diff-pane-meta {
+  color: var(--text-tertiary, var(--text-secondary));
+  font-variant-numeric: tabular-nums;
+}
+
+.image-diff-pane-absent {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Narrow panes stack: two half-width images are unreadable below this. */
+@media (width <= 720px) {
+  .image-diff-body {
+    flex-direction: column;
+  }
+
+  .image-diff-pane + .image-diff-pane {
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+  }
+}

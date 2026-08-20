@@ -91,3 +91,46 @@ terms as notes on lines the diff already displayed.
 Expansion shall resolve content only for files within the worktree of the
 conversation being reviewed. A path that resolves outside that worktree,
 whether by traversal or by symbolic link, shall be refused.
+
+### REQ-DIFFREV-IMG-001 — Images are reviewed as a comparison, not as a diff
+
+WHEN the user opens a file the server classifies as an image in the review
+diff surface
+THE SYSTEM SHALL render a before/after comparison of the file's two sides
+rather than a unified text diff.
+
+The rendering choice shall be carried as a typed discriminator on the file-diff
+response, decided by the same classification that governs the file explorer and
+the standalone read route, so a file's rendering never depends on which surface
+reached it. A side that does not exist — the old side of an added file, the new
+side of a deleted one — shall be reported as absent and shall be presented as
+such, distinguishably from a side that failed to load.
+
+**Rationale:** Git emits only a one-line "Binary files differ" notice for an
+image, which carries no reviewable information. Deciding the rendering on the
+server keeps the client from inferring intent by matching that notice's text.
+
+### REQ-DIFFREV-IMG-002 — Image sides are addressed by object id
+
+The bytes of each image side shall be served by the git object id the review
+resolved for that side, not by path. An id that names no object shall be
+refused rather than satisfied from the working tree.
+
+The route serving these bytes shall refuse any path the server does not
+classify as an image.
+
+**Rationale:** This is REQ-DIFFEXP-002's guarantee for image content: an id is
+a hash of the bytes, so a file edited after the review was computed cannot be
+rendered in place of what the reviewer is being asked to approve. Restricting
+the route to images keeps it from becoming a general object-database export.
+
+### REQ-DIFFREV-IMG-003 — Image review keeps every non-line affordance
+
+An image under review shall retain mark-reviewed, file-level notes, file
+navigation, and the stale-review indication on the same terms as a text file.
+Line-anchored notes shall be unavailable, and an attempt to place one shall say
+so rather than reporting that the line was not found.
+
+**Rationale:** An image has no lines to anchor to, so line notes are
+structurally impossible rather than merely missing; reporting a failed lookup
+would imply the line might exist elsewhere in the file.

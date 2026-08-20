@@ -15,6 +15,7 @@ import { AnnotationDialog } from './AnnotationDialog';
 import { useDiffReviewNotes } from './useDiffReviewNotes';
 import type { AnnotateTarget } from './useDiffReviewNotes';
 import { PhoenixDiffCodeView } from './PhoenixDiffCodeView';
+import { ImageDiffBody } from './ImageDiffBody';
 import type { SectionFileSource } from './pierreDiffMapping';
 import { useDiffExpansion } from './useDiffExpansion';
 import { openShortcutHelp } from './openShortcutHelp';
@@ -240,6 +241,12 @@ export function FileReviewDiffView({
           notes.startAnnotateFile('committed', path);
           return;
         case 'annotate-line': {
+          // An image has no lines to anchor to, so this is unavailable rather
+          // than a miss — saying "not in this diff" would imply otherwise.
+          if (shown?.rendering.kind === 'image') {
+            setKeyboardNotice('Line notes are unavailable for images; use file notes.');
+            return;
+          }
           if (itemId === null) return;
           const found = codeView?.annotateLineNumber(itemId, command.lineNumber) ?? false;
           setKeyboardNotice(found ? null : `Line ${command.lineNumber} is not in this diff.`);
@@ -266,7 +273,7 @@ export function FileReviewDiffView({
           return;
       }
     },
-    [itemId, notes, onClose, onNextFile, onNextUnreviewed, onPreviousFile, onToggleReviewFocus, path, refresh, toggleReviewed],
+    [itemId, notes, onClose, onNextFile, onNextUnreviewed, onPreviousFile, onToggleReviewFocus, path, refresh, shown?.rendering.kind, toggleReviewed],
   );
 
   useReviewKeyboard({
@@ -396,6 +403,15 @@ export function FileReviewDiffView({
             <Loader2 size={32} className="spinning" />
             <span>Loading diff…</span>
           </div>
+        ) : shown.rendering.kind === 'image' ? (
+          // An image has no text diff to be "empty"; the sides are the content.
+          <ImageDiffBody
+            conversationId={conversationId}
+            path={path}
+            fileName={fileName}
+            {...(shown.rendering.old !== undefined ? { old: shown.rendering.old } : {})}
+            {...(shown.rendering.new !== undefined ? { new: shown.rendering.new } : {})}
+          />
         ) : !shown.diff.trim() ? (
           <div className="diff-viewer-empty">
             {scope === 'since_review'

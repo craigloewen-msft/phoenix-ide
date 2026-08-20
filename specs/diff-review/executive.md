@@ -64,6 +64,9 @@ lets notes on revealed context lines quote their source text.
 | REQ-DIFFEXP-006 | `hydrateItem`, `lineTextAt` | `keeps the item id and line numbering the notes are anchored to`, `lineTextAt — expanded context lines` suite; annotation on a revealed line verified in-browser on both surfaces |
 | REQ-DIFFEXP-007 | `read_worktree_file_verified` containment check | `read_worktree_file_verified_rejects_path_escaping_the_worktree`, `read_worktree_file_verified_rejects_symlink_escaping_the_worktree` |
 | Expansion route per review scope | `useDiffExpansion` `route`, `FileReviewDiffView` | `resolves the full diff against the working tree, since its new side is not a stored blob`, `resolves the since-review diff from the object database, where both its blobs live` |
+| REQ-DIFFREV-IMG-001 | `ReviewDiffRendering`, `get_review_file_diff`, `ImageDiffBody` | `renders both sides instead of the empty text diff`, `names an absent side rather than leaving an empty pane` |
+| REQ-DIFFREV-IMG-002 | `read_blob_bytes_by_oid`, `base_blob_oid`, `get_review_blob` | `read_blob_bytes_by_oid_returns_binary_content_verbatim`, `read_blob_bytes_by_oid_refuses_oversized_and_missing_objects`, `resolves_base_blob_oid_and_size_for_a_modified_file`, `reports_no_base_blob_for_an_added_file` |
+| REQ-DIFFREV-IMG-003 | `FileReviewDiffView` image branch | `still offers mark-reviewed` |
 
 ## Known Gaps
 

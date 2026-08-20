@@ -464,6 +464,29 @@ pub(crate) fn read_blob_by_oid(worktree: &Path, oid: &str) -> ExpansionSide {
     }
 }
 
+/// Read a blob's raw bytes out of the object database **by object id**.
+///
+/// Shares [`read_blob_by_oid`]'s staleness guarantee — content addressed by its
+/// own hash cannot disagree with the diff that named it — but skips the
+/// text classification, because the caller renders bytes (an image) rather than
+/// lines. Size is capped by `max_bytes` so an oversized object is refused
+/// rather than buffered.
+pub(crate) fn read_blob_bytes_by_oid(
+    worktree: &Path,
+    oid: &str,
+    max_bytes: usize,
+) -> Result<Vec<u8>, ExpansionUnavailable> {
+    if is_null_oid(oid) {
+        return Err(ExpansionUnavailable::SideAbsent);
+    }
+    let bytes = run_git_bytes(worktree, &["cat-file", "blob", oid])
+        .map_err(|_| ExpansionUnavailable::ObjectMissing)?;
+    if bytes.len() > max_bytes {
+        return Err(ExpansionUnavailable::TooLarge);
+    }
+    Ok(bytes)
+}
+
 /// Read the working-tree file for the *new* side of an uncommitted diff.
 ///
 /// Working-tree content generally has no blob in the object database, so it
@@ -1422,6 +1445,44 @@ mod tests {
         assert_eq!(
             read_blob_by_oid(tmp.path(), oid.trim()),
             Err(ExpansionUnavailable::Binary)
+        );
+    }
+
+    /// The image path: the same bytes `read_blob_by_oid` refuses as binary are
+    /// exactly what an image viewer needs, so the raw reader returns them
+    /// verbatim rather than classifying them as text.
+    #[test]
+    fn read_blob_bytes_by_oid_returns_binary_content_verbatim() {
+        let tmp = TempDir::new().unwrap();
+        init_repo(tmp.path());
+        let png = [0x89u8, b'P', b'N', b'G', 0x00, 0x01];
+        std::fs::write(tmp.path().join("i.png"), png).unwrap();
+        run_git(tmp.path(), &["add", "i.png"]).unwrap();
+        run_git(tmp.path(), &["commit", "-q", "-m", "img"]).unwrap();
+        let oid = run_git(tmp.path(), &["rev-parse", "HEAD:i.png"]).unwrap();
+
+        assert_eq!(
+            read_blob_bytes_by_oid(tmp.path(), oid.trim(), 1024),
+            Ok(png.to_vec())
+        );
+    }
+
+    #[test]
+    fn read_blob_bytes_by_oid_refuses_oversized_and_missing_objects() {
+        let tmp = TempDir::new().unwrap();
+        init_repo(tmp.path());
+        commit_file(tmp.path(), "i.png", "0123456789", "img");
+        let oid = run_git(tmp.path(), &["rev-parse", "HEAD:i.png"]).unwrap();
+
+        assert_eq!(
+            read_blob_bytes_by_oid(tmp.path(), oid.trim(), 4),
+            Err(ExpansionUnavailable::TooLarge)
+        );
+        // An id naming nothing is refused rather than resolved by some other
+        // route — the property that keeps a stale version from being served.
+        assert_eq!(
+            read_blob_bytes_by_oid(tmp.path(), "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", 1024),
+            Err(ExpansionUnavailable::ObjectMissing)
         );
     }
 

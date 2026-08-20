@@ -1048,6 +1048,43 @@ pub struct ReviewManifestResponse {
     pub total_count: u32,
 }
 
+/// One side of an image comparison, addressed by the object id the review
+/// resolved for that side.
+///
+/// The id is the whole contract: the blob route serves bytes by id, so the
+/// rendered image cannot disagree with the review the id came from.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+pub struct ReviewImageSide {
+    pub object_id: String,
+    pub mime_type: String,
+    /// `None` when the object's size could not be read; the UI omits the size
+    /// rather than showing a fabricated zero.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub byte_len: Option<u64>,
+}
+
+/// How a file's review diff should be rendered.
+///
+/// Decided server-side from the same classification the file explorer and
+/// `/api/files/read` use, so a file's rendering never depends on which surface
+/// reached it. Modelled as a sum type rather than a flag beside the diff text:
+/// an image comparison has no diff text, and a text diff has no image sides, so
+/// neither can be requested for the wrong kind.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ReviewDiffRendering {
+    /// Render `diff` as a unified text diff.
+    Text,
+    /// Render a before/after image comparison. A `None` side is genuinely
+    /// absent — added on the new side, deleted on the old.
+    Image {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        old: Option<ReviewImageSide>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        new: Option<ReviewImageSide>,
+    },
+}
+
 /// Response for `GET /api/conversations/:id/review/file-diff`.
 ///
 /// Deliberately carries no review state: the manifest owns that, and a second
@@ -1058,6 +1095,9 @@ pub struct ReviewFileDiffResponse {
     pub comparator: String,
     /// `full` | `since_review`.
     pub scope: String,
+    /// How to render this file. `Text` files carry their unified diff in
+    /// `diff`; image files carry their sides here and leave `diff` empty.
+    pub rendering: ReviewDiffRendering,
     pub diff: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub truncated_kib: Option<u32>,
@@ -1071,6 +1111,16 @@ pub struct ReviewFileDiffQuery {
     pub path: String,
     #[serde(default)]
     pub scope: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReviewBlobQuery {
+    /// Object id of the side to serve. Content-addressed, so this alone
+    /// determines the bytes.
+    pub oid: String,
+    /// Repo-relative path, used only to classify the file as an image and to
+    /// derive the content type — never to locate content.
+    pub path: String,
 }
 
 #[derive(Debug, Deserialize)]

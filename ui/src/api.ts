@@ -395,6 +395,23 @@ export interface ReviewManifestResponse {
 
 export type ReviewDiffScope = 'full' | 'since_review';
 
+/** One side of an image comparison, addressed by the object id the review
+ *  resolved. Bytes are fetched from the blob route by that id, so a rendered
+ *  image can never disagree with the review it came from. */
+export interface ReviewImageSide {
+  object_id: string;
+  mime_type: string;
+  byte_len?: number;
+}
+
+/** How a file's review diff renders. Decided server-side from the same
+ *  classification the file explorer uses, so a file's rendering never depends
+ *  on which surface reached it. An absent side is genuinely absent: no `old`
+ *  means added, no `new` means deleted. */
+export type ReviewDiffRendering =
+  | { kind: 'text' }
+  | { kind: 'image'; old?: ReviewImageSide; new?: ReviewImageSide };
+
 /**
  * One file's diff. Carries no review state: the manifest owns that, so the
  * viewer header and sidebar cannot disagree.
@@ -403,6 +420,9 @@ export interface ReviewFileDiffResponse {
   path: string;
   comparator: string;
   scope: ReviewDiffScope;
+  /** Text files carry their unified diff in `diff`; image files carry their
+   *  sides here and leave `diff` empty. */
+  rendering: ReviewDiffRendering;
   diff: string;
   truncated_kib?: number;
   saturated?: boolean;
@@ -2381,6 +2401,18 @@ export const api = {
     const resp = await fetch(`/api/conversations/${conversationId}/review/file-diff?${qs}`, signal ? { signal } : undefined);
     if (!resp.ok) { const err = await resp.json().catch(() => ({})); throw new Error(err.error || 'Failed to fetch file diff'); }
     return resp.json();
+  },
+
+  /**
+   * URL for one image side of a review diff.
+   *
+   * A URL rather than a fetch: the bytes are consumed by an `<img src>`, so
+   * routing them through JS would only cost a blob copy. Safe to let the
+   * browser cache aggressively — the URL names a content hash.
+   */
+  reviewBlobUrl(conversationId: string, side: ReviewImageSide, path: string): string {
+    const qs = new URLSearchParams({ oid: side.object_id, path });
+    return `/api/conversations/${conversationId}/review/blob?${qs}`;
   },
 
   /**

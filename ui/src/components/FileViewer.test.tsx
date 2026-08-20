@@ -329,6 +329,7 @@ describe('FileViewer edit from the review diff', () => {
       comparator: 'origin/main',
       scope,
       diff: 'diff --git a/notes.txt b/notes.txt\nindex 000..111 100644\n--- a/notes.txt\n+++ b/notes.txt\n@@ -0,0 +1 @@\n+hello\n',
+      rendering: { kind: 'text' as const },
       current_blob_sha: 'abc123',
     }));
   });

@@ -68,7 +68,7 @@ AND return to the conversation view
 
 **Rationale:** Click-to-view is the simplest interaction. Keeping the sidebar and file tree visible maintains navigation context.
 
-A file is *viewer-openable* exactly when the server classifies it as text or as an image — the same verdict that drives quick-open and linkified conversation paths, so a file's clickability never depends on which entry point reached it. Openability is a single typed classification carried on the listing entry, not re-derived per surface; only genuinely non-viewable content (binaries) is disabled. Text opens in the prose reader, images in the image preview.
+A file is *viewer-openable* exactly when the server classifies it as text or as an image — the same verdict that drives quick-open and linkified conversation paths, so a file's clickability never depends on which entry point reached it. Openability is a single typed classification carried on the listing entry, not re-derived per surface; only genuinely non-viewable content (binaries) is disabled. Text opens in the prose reader, images in the image preview — in the review diff surface as well as in source mode, where an image renders as a before/after comparison (see `specs/diff-review/requirements.md` REQ-DIFFREV-IMG-001).
 
 ---
 

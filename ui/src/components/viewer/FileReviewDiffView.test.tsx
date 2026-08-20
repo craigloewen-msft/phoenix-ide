@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { FileReviewDiffView } from './FileReviewDiffView';
 import { ReviewNotesProvider } from '../../contexts/ReviewNotesContext';
 import { codeViewMockState, resetCodeViewMock } from './__testutils__/codeViewMock';
-import { api, type FileReviewState } from '../../api';
+import { api, type FileReviewState, type ReviewDiffRendering } from '../../api';
 
 vi.mock('@pierre/diffs/react', async () => {
   const { makeCodeViewMock } = await import('./__testutils__/codeViewMock');
@@ -52,6 +52,7 @@ describe('FileReviewDiffView', () => {
       comparator: 'origin/main',
       scope,
       diff: DIFF,
+      rendering: { kind: 'text' as const },
       current_blob_sha: 'abc123',
     }));
     // The spy persists across tests in this file; clear the call log so a test
@@ -159,6 +160,7 @@ describe('FileReviewDiffView', () => {
       comparator: 'origin/main',
       scope,
       diff: scope === 'since_review' ? '' : DIFF,
+      rendering: { kind: 'text' as const },
       current_blob_sha: 'abc123',
     }));
 
@@ -199,7 +201,7 @@ describe('FileReviewDiffView', () => {
     // the in-flight window is observable rather than a race to catch.
     vi.mocked(api.getReviewFileDiff).mockImplementation(async (_conv, path, scope) => {
       if (scope === 'since_review') return new Promise(() => {});
-      return { path, comparator: 'origin/main', scope, diff: DIFF, current_blob_sha: 'abc123' };
+      return { path, comparator: 'origin/main', scope, rendering: { kind: 'text' as const }, diff: DIFF, current_blob_sha: 'abc123' };
     });
 
     renderView({ review: REVIEWED });
@@ -270,6 +272,7 @@ describe('FileReviewDiffView', () => {
         diff: DIFF,
         truncated_kib: 512,
         saturated: false,
+        rendering: { kind: 'text' as const },
         current_blob_sha: 'abc123',
       }));
 
@@ -290,6 +293,76 @@ describe('FileReviewDiffView', () => {
       // Expansion is an enhancement; losing it must not cost the reviewer the diff.
       expect(await screen.findByTestId('codeview-mock')).toBeInTheDocument();
       expect(screen.queryByText('nope')).toBeNull();
+    });
+  });
+
+  describe('image files', () => {
+    function mockImageDiff(rendering: ReviewDiffRendering) {
+      vi.mocked(api.getReviewFileDiff).mockImplementation(async (_conv, path, scope) => ({
+        path,
+        comparator: 'origin/main',
+        scope,
+        rendering,
+        // An image response carries no diff text; the sides are the content.
+        diff: '',
+        current_blob_sha: 'def456',
+      }));
+    }
+
+    const imageProps = { path: 'logo.png', fileName: 'logo.png', absolutePath: '/repo/logo.png' };
+
+    it('renders both sides instead of the empty text diff', async () => {
+      mockImageDiff({
+        kind: 'image',
+        old: { object_id: 'oldoid', mime_type: 'image/png', byte_len: 2048 },
+        new: { object_id: 'newoid', mime_type: 'image/png', byte_len: 4096 },
+      });
+
+      renderView(imageProps);
+
+      expect(await screen.findByTestId('image-diff-body')).toBeInTheDocument();
+      // The bug this guards: an image used to fall through to the text diff and
+      // render as "No changes", because git emits only a binary notice for it.
+      expect(screen.queryByText(/No changes vs/)).toBeNull();
+      expect(screen.queryByTestId('codeview-mock')).toBeNull();
+
+      const images = screen.getAllByRole('img');
+      expect(images).toHaveLength(2);
+      // Sides are addressed by object id, so a file edited since the diff was
+      // computed cannot be rendered in place of what was reviewed.
+      expect(images[0]).toHaveAttribute('src', expect.stringContaining('oid=oldoid'));
+      expect(images[1]).toHaveAttribute('src', expect.stringContaining('oid=newoid'));
+      expect(screen.getByText('2.0 KB')).toBeInTheDocument();
+      expect(screen.getByText('4.0 KB')).toBeInTheDocument();
+    });
+
+    it('names an absent side rather than leaving an empty pane', async () => {
+      mockImageDiff({
+        kind: 'image',
+        new: { object_id: 'newoid', mime_type: 'image/png', byte_len: 512 },
+      });
+
+      renderView(imageProps);
+
+      await screen.findByTestId('image-diff-body');
+      // "Nothing here" must be distinguishable from a failed load.
+      expect(screen.getByText('Added in this change')).toBeInTheDocument();
+      expect(screen.getAllByRole('img')).toHaveLength(1);
+    });
+
+    it('still offers mark-reviewed', async () => {
+      const onMarkReviewed = vi.fn();
+      mockImageDiff({
+        kind: 'image',
+        new: { object_id: 'newoid', mime_type: 'image/png' },
+      });
+
+      renderView({ ...imageProps, onMarkReviewed });
+      await screen.findByTestId('image-diff-body');
+
+      fireEvent.click(screen.getByRole('button', { name: /Mark reviewed/i }));
+      // Reviewing an image is reviewing it at the content shown, same as text.
+      await waitFor(() => expect(onMarkReviewed).toHaveBeenCalledWith('logo.png', 'def456'));
     });
   });
 });

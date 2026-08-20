@@ -115,6 +115,27 @@ pub(crate) fn current_blob_sha(worktree: &Path, path: &str) -> String {
         .unwrap_or_else(|_| EMPTY_BLOB_SHA.to_string())
 }
 
+/// Object id of `path` as of the review comparator's merge base.
+///
+/// `None` when the path does not exist on that side — an added file. Resolved
+/// through git rather than by scraping the diff's `index` line, because a
+/// saturated diff may not carry one.
+pub(crate) fn base_blob_oid(worktree: &Path, comparator: &str, path: &str) -> Option<String> {
+    let spec = format!("{}:{}", merge_base(worktree, comparator), path);
+    run_git(worktree, &["rev-parse", "--verify", "--quiet", &spec])
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+/// Byte length of a stored blob, for surfacing "what changed" on content the
+/// viewer renders rather than diffs. `None` when the object is unreadable.
+pub(crate) fn blob_byte_len(worktree: &Path, oid: &str) -> Option<u64> {
+    run_git(worktree, &["cat-file", "-s", oid])
+        .ok()
+        .and_then(|s| s.trim().parse().ok())
+}
+
 /// Resolves the merge base between the comparator and the working tree.
 ///
 /// Review diffs are taken against this commit rather than against the
@@ -554,6 +575,35 @@ mod tests {
         assert_eq!(
             staged_before, staged_after,
             "review must leave the user's index exactly as the agent left it"
+        );
+    }
+
+    #[test]
+    fn resolves_base_blob_oid_and_size_for_a_modified_file() {
+        let tmp = repo_with_branch_work();
+        let p = tmp.path();
+
+        let base = base_blob_oid(p, "main", "kept.txt").expect("file exists on the base side");
+        // The base oid must name the *base* content, not the working tree's.
+        assert_eq!(blob_byte_len(p, &base), Some("original\n".len() as u64));
+        assert_ne!(base, current_blob_sha(p, "kept.txt"));
+    }
+
+    #[test]
+    fn reports_no_base_blob_for_an_added_file() {
+        let tmp = repo_with_branch_work();
+        // An added file genuinely has no base side; `None` says so rather than
+        // resolving to some other version.
+        assert_eq!(base_blob_oid(tmp.path(), "main", "added.txt"), None);
+    }
+
+    #[test]
+    fn reports_no_byte_len_for_a_missing_object() {
+        let tmp = TempDir::new().unwrap();
+        init_repo(tmp.path());
+        assert_eq!(
+            blob_byte_len(tmp.path(), "1111111111111111111111111111111111111111"),
+            None
         );
     }
 }

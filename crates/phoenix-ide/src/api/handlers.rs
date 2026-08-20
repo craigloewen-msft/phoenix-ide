@@ -11,7 +11,7 @@ use super::chains::{
 use super::git_handlers::{
     create_pr_auto_fix_context, get_active_pr_diff, get_conversation_diff,
     get_conversation_diff_expansion, get_conversation_git_status, get_conversation_pr_status,
-    get_review_file_diff, get_review_files, list_git_branches, mark_file_reviewed,
+    get_review_blob, get_review_file_diff, get_review_files, list_git_branches, mark_file_reviewed,
     pin_associated_pr, resume_associated_pr_inference, unmark_file_reviewed,
 };
 use super::global_read;
@@ -390,6 +390,7 @@ pub fn create_router(state: AppState) -> Router {
             "/api/conversations/:id/review/file-diff",
             get(get_review_file_diff),
         )
+        .route("/api/conversations/:id/review/blob", get(get_review_blob))
         .route(
             "/api/conversations/:id/review/files/mark",
             post(mark_file_reviewed),

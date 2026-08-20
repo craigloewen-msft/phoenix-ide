@@ -3,6 +3,7 @@
 //! per-conversation diff snapshots.
 
 use super::handlers::AppError;
+use super::types::FileViewerKind;
 use super::types::{
     ActivePrIdentityResponse, ActivePrSelectionMutationResponse,
     ActivePrSelectionProvenanceResponse, ActivePrSelectionResponse, AssociatedPrStatusEnvelope,
@@ -12,9 +13,9 @@ use super::types::{
     DiffExpansionUnavailableReason, FileReviewState, GitBranchEntry, GitBranchesQuery,
     GitBranchesResponse, GitChangedPath, GitFileStatus, GitStatusCounts, MarkReviewedRequest,
     ObservedBranchSummaryResponse, PinAssociatedPrRequest, PrAutoFixContextResponse,
-    PrFeedbackStatus, PrStatusResponse, PrUnavailableReason, ReviewFileDiffQuery,
-    ReviewFileDiffResponse, ReviewFileEntry, ReviewManifestResponse, UnmarkReviewedRequest,
-    WorkChangeNeedsReviewReason, WorkChangeSummary,
+    PrFeedbackStatus, PrStatusResponse, PrUnavailableReason, ReviewBlobQuery, ReviewDiffRendering,
+    ReviewFileDiffQuery, ReviewFileDiffResponse, ReviewFileEntry, ReviewImageSide,
+    ReviewManifestResponse, UnmarkReviewedRequest, WorkChangeNeedsReviewReason, WorkChangeSummary,
 };
 use super::AppState;
 use crate::db::ConvMode;
@@ -2545,6 +2546,54 @@ pub(crate) async fn get_review_file_diff(
             resolve_review_state(&checkpoints, &path, &current_blob_sha, &comparator);
         let hard_limit = (MAX_DIFF_BYTES as u64).saturating_mul(8);
 
+        // Images have no reviewable text diff — git emits only a one-line
+        // "Binary files differ" notice — so they are answered with the two
+        // sides to render instead, and the diff capture is skipped entirely.
+        if matches!(
+            FileViewerKind::for_path(FsPath::new(&path)),
+            FileViewerKind::Image
+        ) {
+            let old_oid = if scope == "since_review" {
+                let (FileReviewState::Reviewed { at_blob }
+                | FileReviewState::ReviewedStale { at_blob, .. }) = &review_state
+                else {
+                    return Err(AppError::Conflict(Box::new(ConflictErrorResponse::new(
+                        format!("No review checkpoint for {path}; nothing to diff since review"),
+                        "no_review_checkpoint",
+                    ))));
+                };
+                Some(at_blob.clone())
+            } else {
+                review::base_blob_oid(&wt, &comparator, &path)
+            };
+
+            let side = |oid: String| {
+                // The empty blob is how an absent file is represented, so it is
+                // "no image on this side", not a zero-byte image to render.
+                (oid != review::EMPTY_BLOB_SHA).then(|| ReviewImageSide {
+                    byte_len: review::blob_byte_len(&wt, &oid),
+                    object_id: oid,
+                    mime_type: mime_guess::from_path(&path)
+                        .first_or_octet_stream()
+                        .to_string(),
+                })
+            };
+
+            let old = old_oid.and_then(&side);
+            let new = side(current_blob_sha.clone());
+
+            return Ok(ReviewFileDiffResponse {
+                path,
+                comparator,
+                scope,
+                rendering: ReviewDiffRendering::Image { old, new },
+                diff: String::new(),
+                truncated_kib: None,
+                saturated: false,
+                current_blob_sha,
+            });
+        }
+
         let captured = if scope == "since_review" {
             // Degrading to the full diff here would silently answer a
             // different question than the one asked.
@@ -2565,6 +2614,7 @@ pub(crate) async fn get_review_file_diff(
             path,
             comparator,
             scope,
+            rendering: ReviewDiffRendering::Text,
             truncated_kib: truncated_kib(
                 &captured.stdout,
                 captured.total_bytes,
@@ -2578,6 +2628,72 @@ pub(crate) async fn get_review_file_diff(
     .await
     .map_err(|e| AppError::Internal(format!("spawn_blocking failed: {e}")))?
     .map(Json)
+}
+
+/// `GET /api/conversations/:id/review/blob` — raw bytes of one image side of a
+/// review diff, addressed by object id.
+///
+/// Read-only, and deliberately narrow. Two properties make it safe to serve raw
+/// bytes out of the object database:
+///
+/// - **Image-only.** The path is classified with the same [`FileViewerKind`]
+///   verdict the file explorer and `/api/files/read` use; anything else is
+///   refused. This is an image affordance, not a general blob-export route.
+/// - **Content-addressed.** Bytes are fetched by the id the review resolved, so
+///   a file edited since the diff was computed cannot be served in its place.
+///   A missing object is a 404 rather than a working-tree fallback, which would
+///   be exactly that substitution.
+pub(crate) async fn get_review_blob(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ReviewBlobQuery>,
+) -> Result<axum::response::Response, AppError> {
+    use axum::response::IntoResponse as _;
+
+    if !matches!(
+        FileViewerKind::for_path(FsPath::new(&query.path)),
+        FileViewerKind::Image
+    ) {
+        return Err(AppError::BadRequest(format!(
+            "Not an image path: {}",
+            query.path
+        )));
+    }
+
+    let (wt, _base_branch, _work_scope) = review_context(&state, &id).await?;
+    let oid = query.oid.clone();
+    let bytes = tokio::task::spawn_blocking(move || {
+        crate::git_ops::read_blob_bytes_by_oid(
+            &wt,
+            &oid,
+            super::file_content::MAX_FILE_CONTENT_BYTES,
+        )
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("spawn_blocking failed: {e}")))?
+    .map_err(|reason| match reason {
+        crate::git_ops::ExpansionUnavailable::TooLarge => {
+            AppError::BadRequest("Image too large to display".to_string())
+        }
+        _ => AppError::NotFound(format!("No such object: {}", query.oid)),
+    })?;
+
+    let mime = mime_guess::from_path(&query.path)
+        .first_or_octet_stream()
+        .to_string();
+    Ok((
+        [
+            (axum::http::header::CONTENT_TYPE, mime),
+            (
+                axum::http::header::CACHE_CONTROL,
+                // Safe to cache hard: the URL names a content hash, so the
+                // bytes behind it can never change.
+                "private, max-age=31536000, immutable".to_string(),
+            ),
+        ],
+        bytes,
+    )
+        .into_response())
 }
 
 /// `POST /api/conversations/:id/review/files/mark` — record that the user

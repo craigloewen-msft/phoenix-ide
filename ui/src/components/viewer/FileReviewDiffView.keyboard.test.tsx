@@ -87,6 +87,7 @@ describe('FileReviewDiffView keyboard review', () => {
       path,
       diff: DIFF,
       comparator: 'origin/main',
+      rendering: { kind: 'text' as const },
       current_blob_sha: 'blob-a',
       scope,
     }));
