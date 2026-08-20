@@ -60,6 +60,7 @@ _DEV_TRACE_AVAILABLE = None
 _DEV_CURRENT_SPAN = contextvars.ContextVar("phoenix_dev_current_span", default=None)
 _CHECK_PROFILE = None
 _BUILD_GIT_SHA_ENV = "PHOENIX_BUILD_GIT_SHA"
+_DEV_BUILD_CACHE_VERSION = 1
 _DEV_TRACE_PACKAGES = (
     "opentelemetry-sdk>=1.39,<2",
     "opentelemetry-exporter-otlp-proto-http>=1.39,<2",
@@ -1813,6 +1814,171 @@ def _configure_cargo_build_identity(root: Path = ROOT) -> None:
     os.environ[_BUILD_GIT_SHA_ENV] = _git_build_identity(root)
 
 
+def _build_input_paths(root: Path) -> list[Path] | None:
+    """Return changed and untracked paths whose contents can affect a dev build."""
+    changed = subprocess.run(
+        ["git", "diff", "--name-only", "-z", "HEAD", "--"],
+        cwd=root,
+        capture_output=True,
+    )
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "-z"],
+        cwd=root,
+        capture_output=True,
+    )
+    if changed.returncode != 0 or untracked.returncode != 0:
+        return None
+
+    paths = {
+        root / os.fsdecode(raw_path)
+        for raw_path in (changed.stdout + untracked.stdout).split(b"\0")
+        if raw_path
+    }
+    return sorted(paths, key=lambda path: os.fsencode(path.relative_to(root)))
+
+
+def _hash_build_input(digest, root: Path, path: Path) -> bool:
+    relative = os.fsencode(path.relative_to(root))
+    digest.update(len(relative).to_bytes(8, "big"))
+    digest.update(relative)
+    if path.is_symlink():
+        target = os.fsencode(os.readlink(path))
+        digest.update(b"symlink\0")
+        digest.update(len(target).to_bytes(8, "big"))
+        digest.update(target)
+        return True
+    if path.is_file():
+        digest.update(b"file\0")
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return True
+    if not path.exists():
+        digest.update(b"deleted\0")
+        return True
+    return False
+
+
+def _dev_build_fingerprint(
+    profile: str,
+    build_env: dict[str, str],
+    root: Path = ROOT,
+) -> str | None:
+    """Hash every input Cargo cannot safely distinguish after shared-cache churn."""
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=root,
+        capture_output=True,
+    )
+    if head.returncode != 0 or not head.stdout.strip():
+        return None
+
+    paths = _build_input_paths(root)
+    if paths is None:
+        return None
+
+    digest = hashlib.sha256()
+    digest.update(f"phoenix-dev-build-v{_DEV_BUILD_CACHE_VERSION}\0".encode())
+    digest.update(profile.encode())
+    digest.update(b"\0")
+    digest.update(head.stdout.strip())
+    digest.update(b"\0")
+    for path in paths:
+        if not _hash_build_input(digest, root, path):
+            return None
+
+    for command in (["cargo", "-Vv"], ["rustc", "-Vv"]):
+        version = subprocess.run(command, capture_output=True, env=build_env)
+        if version.returncode != 0:
+            return None
+        digest.update(b"\0")
+        digest.update(version.stdout)
+
+    exact_build_env_keys = {
+        _BUILD_GIT_SHA_ENV,
+        "AR",
+        "CC",
+        "CFLAGS",
+        "CXX",
+        "CXXFLAGS",
+        "RUSTC",
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "RUSTDOC",
+        "RUSTDOCFLAGS",
+        "RUSTFLAGS",
+        "RUSTUP_TOOLCHAIN",
+    }
+    build_env_keys = sorted(
+        key
+        for key in build_env
+        if key.startswith(("CARGO_", "CC_", "CFLAGS_", "CXX_", "CXXFLAGS_", "AR_"))
+        or key in exact_build_env_keys
+    )
+    for key in build_env_keys:
+        digest.update(b"\0env\0")
+        digest.update(key.encode())
+        digest.update(b"\0")
+        digest.update(build_env[key].encode())
+    return digest.hexdigest()
+
+
+def _dev_build_cache_path(profile: str, root: Path = ROOT) -> Path:
+    return root / "target" / profile / ".phoenix-dev-build.json"
+
+
+def _binary_stat(binary: Path) -> dict[str, int] | None:
+    try:
+        stat = binary.stat()
+    except OSError:
+        return None
+    return {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
+
+
+def _dev_build_is_fresh(
+    profile: str,
+    fingerprint: str | None,
+    root: Path = ROOT,
+) -> bool:
+    if fingerprint is None:
+        return False
+    binary = root / "target" / profile / "phoenix_ide"
+    binary_stat = _binary_stat(binary)
+    if binary_stat is None:
+        return False
+    try:
+        cached = json.loads(_dev_build_cache_path(profile, root).read_text())
+    except (OSError, json.JSONDecodeError):
+        return False
+    return cached == {
+        "version": _DEV_BUILD_CACHE_VERSION,
+        "fingerprint": fingerprint,
+        "binary": binary_stat,
+    }
+
+
+def _write_dev_build_cache(
+    profile: str,
+    fingerprint: str | None,
+    root: Path = ROOT,
+) -> None:
+    if fingerprint is None:
+        return
+    binary = root / "target" / profile / "phoenix_ide"
+    binary_stat = _binary_stat(binary)
+    if binary_stat is None:
+        return
+    cache_path = _dev_build_cache_path(profile, root)
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = cache_path.with_name(f"{cache_path.name}.{os.getpid()}.tmp")
+    temporary.write_text(json.dumps({
+        "version": _DEV_BUILD_CACHE_VERSION,
+        "fingerprint": fingerprint,
+        "binary": binary_stat,
+    }, sort_keys=True))
+    temporary.replace(cache_path)
+
+
 def _run_cargo_build(
     args: list[str],
     cwd: Path,
@@ -1868,6 +2034,13 @@ def build_rust(release: bool = True):
     # In dev mode Vite serves assets, so an empty dir is fine.
     (UI_DIR / "dist").mkdir(exist_ok=True)
 
+    profile = "release" if release else "debug"
+    build_env = _cargo_build_env()
+    fingerprint = _dev_build_fingerprint(profile, build_env)
+    if _dev_build_is_fresh(profile, fingerprint):
+        print("Rust backend unchanged — skipping build.")
+        return
+
     args = ["cargo", "build"]
     if release:
         args.append("--release")
@@ -1875,9 +2048,10 @@ def build_rust(release: bool = True):
     _run_cargo_build(
         args,
         ROOT,
-        "release" if release else "debug",
-        env=_cargo_build_env(),
+        profile,
+        env=build_env,
     )
+    _write_dev_build_cache(profile, fingerprint)
 
 
 def tls_enabled_from_env(env: dict[str, str]) -> bool:

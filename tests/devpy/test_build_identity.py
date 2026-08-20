@@ -1,5 +1,6 @@
 import importlib.util
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,6 +62,17 @@ class BuildIdentityTest(unittest.TestCase):
                     "_git_build_identity",
                     return_value="0123456789ab-dirty",
                 ),
+                mock.patch.object(
+                    self.dev,
+                    "_dev_build_fingerprint",
+                    return_value="fingerprint",
+                ),
+                mock.patch.object(
+                    self.dev,
+                    "_dev_build_is_fresh",
+                    return_value=False,
+                ),
+                mock.patch.object(self.dev, "_write_dev_build_cache") as write_cache,
                 mock.patch.object(self.dev, "_run_cargo_build") as run_build,
                 mock.patch.dict(os.environ, {"PRESERVED": "yes"}, clear=True),
             ):
@@ -76,6 +88,102 @@ class BuildIdentityTest(unittest.TestCase):
         self.assertEqual(
             env[self.dev._BUILD_GIT_SHA_ENV], "0123456789ab-dirty"
         )
+        write_cache.assert_called_once_with("release", "fingerprint")
+
+    def test_build_rust_skips_cargo_when_cached_binary_matches_inputs(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            ui_dir = Path(temp_dir) / "ui"
+            ui_dir.mkdir()
+            with (
+                mock.patch.object(self.dev, "UI_DIR", ui_dir),
+                mock.patch.object(
+                    self.dev,
+                    "_dev_build_fingerprint",
+                    return_value="fingerprint",
+                ),
+                mock.patch.object(
+                    self.dev,
+                    "_dev_build_is_fresh",
+                    return_value=True,
+                ) as fresh,
+                mock.patch.object(self.dev, "_run_cargo_build") as run_build,
+                mock.patch.object(self.dev, "_write_dev_build_cache") as write_cache,
+            ):
+                self.dev.build_rust(release=True)
+
+        fresh.assert_called_once_with("release", "fingerprint")
+        run_build.assert_not_called()
+        write_cache.assert_not_called()
+
+    def test_dev_build_cache_rejects_changed_or_missing_binary(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            binary = root / "target" / "release" / "phoenix_ide"
+            binary.parent.mkdir(parents=True)
+            binary.write_bytes(b"first")
+            self.dev._write_dev_build_cache("release", "fingerprint", root)
+
+            self.assertTrue(
+                self.dev._dev_build_is_fresh("release", "fingerprint", root)
+            )
+            self.assertFalse(
+                self.dev._dev_build_is_fresh("release", "changed", root)
+            )
+
+            binary.write_bytes(b"replacement")
+            self.assertFalse(
+                self.dev._dev_build_is_fresh("release", "fingerprint", root)
+            )
+
+            binary.unlink()
+            self.assertFalse(
+                self.dev._dev_build_is_fresh("release", "fingerprint", root)
+            )
+
+    def test_dev_build_fingerprint_tracks_exact_worktree_contents(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "config", "user.email", "test@example.com"],
+                cwd=root,
+                check=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Test"],
+                cwd=root,
+                check=True,
+            )
+            source = root / "source.rs"
+            source.write_text("first")
+            subprocess.run(["git", "add", "source.rs"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "commit", "-qm", "initial"],
+                cwd=root,
+                check=True,
+            )
+            build_env = dict(os.environ, PHOENIX_BUILD_GIT_SHA="0123456789ab")
+
+            clean = self.dev._dev_build_fingerprint("release", build_env, root)
+            self.assertEqual(
+                clean,
+                self.dev._dev_build_fingerprint("release", build_env, root),
+            )
+
+            source.write_text("second")
+            modified = self.dev._dev_build_fingerprint("release", build_env, root)
+            self.assertNotEqual(clean, modified)
+            self.assertEqual(
+                modified,
+                self.dev._dev_build_fingerprint("release", build_env, root),
+            )
+
+            untracked = root / "new.rs"
+            untracked.write_text("new")
+            self.assertNotEqual(
+                modified,
+                self.dev._dev_build_fingerprint("release", build_env, root),
+            )
 
 
 if __name__ == "__main__":
