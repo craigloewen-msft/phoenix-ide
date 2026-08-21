@@ -176,6 +176,8 @@ pub fn build_system_prompt_with_options(
     };
     prompt.push_str("\n\n");
     prompt.push_str(llm_language::mermaid_rendering_hint(language));
+    prompt.push_str("\n\n");
+    prompt.push_str(llm_language::testing_discipline_hint(language));
 
     // Add guidance from discovered files
     let guidance_files = discover_guidance_files(working_dir);
@@ -450,6 +452,12 @@ mod tests {
         assert!(prompt.contains("# Project Rules"));
         assert!(prompt.contains("Be nice."));
         assert!(prompt.contains("</project_guidance>"));
+        // The testing-discipline directive precedes project guidance so a
+        // project's own (more specific) testing rules come later and win.
+        let hint_at = prompt
+            .find("Tests are a liability")
+            .expect("testing discipline hint present");
+        assert!(hint_at < prompt.find("<project_guidance>").unwrap());
     }
 
     #[test]
