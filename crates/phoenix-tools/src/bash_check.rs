@@ -291,254 +291,90 @@ fn is_dangerous_rm_path(path: &str) -> bool {
 mod tests {
     use super::*;
 
-    // ==================== Git Add Tests ====================
+    /// `(script, expected_message_fragment)` for scripts `check` must block.
+    /// Each row is a distinct parse shape, not a restatement: bare flag
+    /// spellings, `sudo` prefixes, and blocked cores nested inside benign
+    /// sequencing all reach the recursive AST walk by different routes.
+    const BLOCKED: &[(&str, &str)] = &[
+        // git add: every "stage everything blindly" spelling
+        ("git add -A", "blind git add"),
+        ("git add --all", "blind git add"),
+        ("git add .", "blind git add"),
+        ("git add *", "blind git add"),
+        ("sudo git add -A", "blind git add"),
+        ("echo 'adding' && git add -A && git commit -m 'test'", "blind git add"),
+        // git push: force without a lease
+        ("git push --force", "--force is not allowed"),
+        ("git push -f", "--force is not allowed"),
+        ("git push --force origin main", "--force is not allowed"),
+        ("sudo git push --force", "--force is not allowed"),
+        // rm: recursive+force against a path that destroys unrecoverable data
+        ("rm -rf /", "critical data"),
+        ("rm -rf ~", "critical data"),
+        ("rm -rf ~/", "critical data"),
+        ("rm -rf ~/Documents", "critical data"),
+        ("rm -rf $HOME", "critical data"),
+        ("rm -rf .git", "critical data"),
+        ("rm -rf /path/to/.git", "critical data"),
+        ("rm -rf *", "critical data"),
+        ("rm -rf .*", "critical data"),
+        ("rm -fr .git", "critical data"),
+        ("rm -r -f .git", "critical data"),
+        ("sudo rm -rf /", "critical data"),
+        ("echo 'cleaning' && rm -rf .git", "critical data"),
+    ];
+
+    /// Scripts `check` must allow. The near-misses matter most: they pin the
+    /// boundary of each rule so a broadened pattern shows up as over-blocking.
+    const ALLOWED: &[&str] = &[
+        // git add with explicit paths
+        "git add main.rs",
+        "git add main.rs lib.rs",
+        "git add src/main.rs",
+        "git add -v main.rs",
+        // git push, including the lease that makes a force safe
+        "git push",
+        "git push origin main",
+        "git push --force-with-lease",
+        "git push --force-with-lease origin main",
+        // rm: dangerous flags on safe paths, dangerous paths without both flags
+        "rm file.txt",
+        "rm -rf /tmp/build",
+        "rm -rf node_modules",
+        "rm -r .git",
+        "rm -f .git",
+        // unrelated commands and degenerate inputs
+        "ls -la",
+        "cat file.txt",
+        "echo hello",
+        "ps aux | grep python",
+        "git status",
+        "git commit -m 'test'",
+        "git log --oneline",
+        "git diff",
+        "cd /tmp && ls -la && echo done",
+        "",
+        "# this is a comment",
+    ];
 
     #[test]
-    fn test_git_add_specific_file_allowed() {
-        assert!(check("git add main.rs").is_ok());
+    fn blocks_dangerous_scripts_with_an_explanatory_message() {
+        for (script, fragment) in BLOCKED {
+            let err = check(script)
+                .expect_err(&format!("should have blocked: {script:?}"));
+            assert!(
+                err.message.contains(fragment),
+                "blocked {script:?} but message {:?} lacks {fragment:?}",
+                err.message
+            );
+        }
     }
 
     #[test]
-    fn test_git_add_multiple_files_allowed() {
-        assert!(check("git add main.rs lib.rs").is_ok());
-    }
-
-    #[test]
-    fn test_git_add_path_allowed() {
-        assert!(check("git add src/main.rs").is_ok());
-    }
-
-    #[test]
-    fn test_git_add_with_flags_allowed() {
-        assert!(check("git add -v main.rs").is_ok());
-    }
-
-    #[test]
-    fn test_git_add_dash_a_blocked() {
-        let err = check("git add -A").unwrap_err();
-        assert!(err.message.contains("blind git add"));
-    }
-
-    #[test]
-    fn test_git_add_all_blocked() {
-        let err = check("git add --all").unwrap_err();
-        assert!(err.message.contains("blind git add"));
-    }
-
-    #[test]
-    fn test_git_add_dot_blocked() {
-        let err = check("git add .").unwrap_err();
-        assert!(err.message.contains("blind git add"));
-    }
-
-    #[test]
-    fn test_git_add_star_blocked() {
-        let err = check("git add *").unwrap_err();
-        assert!(err.message.contains("blind git add"));
-    }
-
-    #[test]
-    fn test_sudo_git_add_blocked() {
-        let err = check("sudo git add -A").unwrap_err();
-        assert!(err.message.contains("blind git add"));
-    }
-
-    #[test]
-    fn test_git_add_in_pipeline_blocked() {
-        let err = check("echo 'adding' && git add -A && git commit -m 'test'").unwrap_err();
-        assert!(err.message.contains("blind git add"));
-    }
-
-    // ==================== Git Push Tests ====================
-
-    #[test]
-    fn test_git_push_allowed() {
-        assert!(check("git push").is_ok());
-    }
-
-    #[test]
-    fn test_git_push_origin_main_allowed() {
-        assert!(check("git push origin main").is_ok());
-    }
-
-    #[test]
-    fn test_git_push_force_with_lease_allowed() {
-        assert!(check("git push --force-with-lease").is_ok());
-    }
-
-    #[test]
-    fn test_git_push_force_with_lease_origin_allowed() {
-        assert!(check("git push --force-with-lease origin main").is_ok());
-    }
-
-    #[test]
-    fn test_git_push_force_blocked() {
-        let err = check("git push --force").unwrap_err();
-        assert!(err.message.contains("--force is not allowed"));
-    }
-
-    #[test]
-    fn test_git_push_f_blocked() {
-        let err = check("git push -f").unwrap_err();
-        assert!(err.message.contains("--force is not allowed"));
-    }
-
-    #[test]
-    fn test_git_push_force_origin_blocked() {
-        let err = check("git push --force origin main").unwrap_err();
-        assert!(err.message.contains("--force is not allowed"));
-    }
-
-    #[test]
-    fn test_sudo_git_push_force_blocked() {
-        let err = check("sudo git push --force").unwrap_err();
-        assert!(err.message.contains("--force is not allowed"));
-    }
-
-    // ==================== Rm Tests ====================
-
-    #[test]
-    fn test_rm_file_allowed() {
-        assert!(check("rm file.txt").is_ok());
-    }
-
-    #[test]
-    fn test_rm_rf_specific_dir_allowed() {
-        assert!(check("rm -rf /tmp/build").is_ok());
-    }
-
-    #[test]
-    fn test_rm_rf_node_modules_allowed() {
-        assert!(check("rm -rf node_modules").is_ok());
-    }
-
-    #[test]
-    fn test_rm_r_without_f_allowed() {
-        // rm -r without -f is allowed (will prompt)
-        assert!(check("rm -r .git").is_ok());
-    }
-
-    #[test]
-    fn test_rm_f_without_r_allowed() {
-        // rm -f without -r on .git is allowed (can't delete dir)
-        assert!(check("rm -f .git").is_ok());
-    }
-
-    #[test]
-    fn test_rm_rf_root_blocked() {
-        let err = check("rm -rf /").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_rf_home_blocked() {
-        let err = check("rm -rf ~").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_rf_home_slash_blocked() {
-        let err = check("rm -rf ~/").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_rf_home_subdir_blocked() {
-        let err = check("rm -rf ~/Documents").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_rf_home_var_blocked() {
-        let err = check("rm -rf $HOME").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_rf_git_blocked() {
-        let err = check("rm -rf .git").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_rf_path_git_blocked() {
-        let err = check("rm -rf /path/to/.git").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_rf_star_blocked() {
-        let err = check("rm -rf *").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_rf_dotstar_blocked() {
-        let err = check("rm -rf .*").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_combined_flags_rf_blocked() {
-        let err = check("rm -rf .git").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_combined_flags_fr_blocked() {
-        let err = check("rm -fr .git").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_separate_flags_blocked() {
-        let err = check("rm -r -f .git").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_sudo_rm_rf_root_blocked() {
-        let err = check("sudo rm -rf /").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    #[test]
-    fn test_rm_rf_in_pipeline_blocked() {
-        let err = check("echo 'cleaning' && rm -rf .git").unwrap_err();
-        assert!(err.message.contains("critical data"));
-    }
-
-    // ==================== Other Commands ====================
-
-    #[test]
-    fn test_other_commands_allowed() {
-        assert!(check("ls -la").is_ok());
-        assert!(check("cat file.txt").is_ok());
-        assert!(check("echo hello").is_ok());
-        assert!(check("ps aux | grep python").is_ok());
-    }
-
-    #[test]
-    fn test_git_other_commands_allowed() {
-        assert!(check("git status").is_ok());
-        assert!(check("git commit -m 'test'").is_ok());
-        assert!(check("git log --oneline").is_ok());
-        assert!(check("git diff").is_ok());
-    }
-
-    #[test]
-    fn test_complex_script_allowed() {
-        assert!(check("cd /tmp && ls -la && echo done").is_ok());
-    }
-
-    #[test]
-    fn test_empty_script() {
-        assert!(check("").is_ok());
-    }
-
-    #[test]
-    fn test_comment_only() {
-        assert!(check("# this is a comment").is_ok());
+    fn allows_benign_scripts() {
+        for script in ALLOWED {
+            assert!(check(script).is_ok(), "should have allowed: {script:?}");
+        }
     }
 }
 
