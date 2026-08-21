@@ -37,6 +37,7 @@ pub struct LlmLanguagePromptCatalog {
     pub next_task_hint_template: String,
     pub pr_autofix_instruction_template: String,
     pub mermaid_rendering_hint: String,
+    pub testing_discipline_hint: String,
     pub coordinator_prompt: String,
 }
 
@@ -113,6 +114,7 @@ impl LlmLanguage {
                 next_task_hint_template: next_taskmd_id_hint(self, TASKS_DIR, NEXT_ID),
                 pr_autofix_instruction_template: pr_auto_fix_instruction(self, ARTIFACT_PATH),
                 mermaid_rendering_hint: mermaid_rendering_hint(self).to_string(),
+                testing_discipline_hint: testing_discipline_hint(self).to_string(),
                 coordinator_prompt: coordinator_prompt(self).to_string(),
             },
         }
@@ -181,6 +183,22 @@ pub fn mermaid_rendering_hint(lang: LlmLanguage) -> &'static str {
         }
         LlmLanguage::Caveman => {
             "Phoenix draw mermaid code fence as picture. Use for picture. Label have `(` or quote inside? Wrap label in double quote (like `A[\"svc.Get(\\\"x\\\")\"]`) or parser break."
+        }
+    }
+}
+
+/// Appended to every agent system prompt: counters the model's default
+/// "more tests is better" prior with an explicit cost model for tests.
+/// Emitted before `<project_guidance>` so a project's own testing rules,
+/// which are more specific, come later and win.
+#[must_use]
+pub fn testing_discipline_hint(lang: LlmLanguage) -> &'static str {
+    match lang {
+        LlmLanguage::PhoenixNative => {
+            "Tests are a liability as well as an asset: every test costs review time, runtime, and future maintenance. Add the minimal set of tests that actually earn their place — typically a test for behaviour a user or caller depends on, a regression test pinning a bug you just fixed, or a test for a non-obvious edge case or invariant. Do not add tests that restate the implementation, assert trivial accessors or constants, duplicate coverage an existing test already provides, or exist only to raise a coverage number. Prefer one precise test over several overlapping ones. If a change needs no new test, say so instead of inventing one. Follow the project's existing testing conventions where they are stricter than this."
+        }
+        LlmLanguage::Caveman => {
+            "Test cost tribe time. Write few test. Only test that matter: thing user need, bug you just fix, tricky edge. No test that just say code again. No test for tiny getter. No test that copy other test. No test just for big number. No test needed? Say so, write none. Project have own test rule? Follow it."
         }
     }
 }
@@ -467,7 +485,7 @@ IMPORTANT:
 pub const COMMISSION_REVIEW_SYSTEM: &str = r#"You are an independent senior code reviewer for Phoenix IDE.
 Return only JSON matching this shape:
 {"findings":[{"severity":"critical|high|medium|low","confidence":"high|medium|low","file":"path","line":1,"symbol":"optional function/type/module anchor","title":"short","rationale":"why this matters","suggested_fix":"concrete fix"}],"summary":"short review summary"}
-Focus on correctness, regressions, security, data loss, race conditions, and maintainability. Do not comment on unchanged code unless the diff makes it relevant. Include symbol when a stable code symbol is available; it is a navigation hint, not a replacement for file."#;
+Focus on correctness, regressions, security, data loss, race conditions, and maintainability. Do not comment on unchanged code unless the diff makes it relevant. Include symbol when a stable code symbol is available; it is a navigation hint, not a replacement for file. Only ask for a new test when the diff leaves a real risk uncovered — a behaviour a caller depends on, an unpinned bug fix, or a non-obvious edge case. Do not request tests for coverage's sake, and flag added tests that merely restate the implementation or duplicate existing coverage."#;
 
 // =============================================================================
 // Chain Q&A system prompts.
@@ -601,6 +619,7 @@ mod tests {
                 .trim()
                 .is_empty());
             assert!(!entry.prompts.mermaid_rendering_hint.trim().is_empty());
+            assert!(!entry.prompts.testing_discipline_hint.trim().is_empty());
         }
     }
 
