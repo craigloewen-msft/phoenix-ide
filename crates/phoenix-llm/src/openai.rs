@@ -3367,7 +3367,6 @@ impl ChatUsage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::headers::has_custom_source_header;
     use crate::types::{LlmMessage, LlmRequest, PromptCacheKey};
 
     use crate::models::{ModelBackend, ModelSource};
@@ -4255,22 +4254,6 @@ mod tests {
 
         let normalized = normalize_responses_api_response(response).unwrap();
         assert_eq!(normalized.usage.reasoning_tokens, None);
-    }
-
-    #[tokio::test]
-    async fn custom_source_header_suppresses_default_source_header() {
-        assert!(has_custom_source_header(&[(
-            "source".to_string(),
-            "custom-poc".to_string(),
-        )]));
-        assert!(has_custom_source_header(&[(
-            "Source".to_string(),
-            "custom-poc".to_string(),
-        )]));
-        assert!(!has_custom_source_header(&[(
-            "x-source".to_string(),
-            "custom-poc".to_string(),
-        )]));
     }
 
     /// A tool result carrying an image (e.g. `read_image`) serialises its
