@@ -2114,7 +2114,7 @@ mod tests {
     /// drive `advance` deterministically across that spawned task, which does
     /// not compose cleanly here. The real timeout fails fast (≤3s) against
     /// current code and never hangs the suite.
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn cancel_with_uncooperative_tool_still_reaches_idle() {
         use crate::runtime::{ConversationRuntime, SseEvent};
         use crate::state_machine::ConvContext;
@@ -2228,7 +2228,7 @@ mod tests {
     /// so the only path to Idle is the liveness backstop. The assertion window is
     /// deliberately longer than the 3s `CANCELLATION_DEADLINE` so the backstop
     /// fires strictly before the test gives up.
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn cancelling_sub_agents_with_silent_sub_agent_still_reaches_idle() {
         use crate::runtime::{ConversationRuntime, SseEvent};
         use crate::state_machine::state::{PendingSubAgent, SubAgentMode};
@@ -3450,7 +3450,7 @@ mod tests {
     /// Turn 1: uncooperative tool wedges → `UserCancel` → backstop fires (≤3s) →
     /// Idle. Turn 2: same executor is now cooperative → its tool completes and
     /// the second turn ends with `AgentDone` from a clean text response.
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     #[allow(clippy::too_many_lines)]
     async fn new_tool_round_after_backstop_is_not_aborted_by_stale_handle() {
         use crate::runtime::{ConversationRuntime, SseEvent};
@@ -3623,7 +3623,7 @@ mod tests {
     /// a tool that is already wedged/gone). The only path out is the backstop,
     /// which injects a synthetic `ToolAborted` → the sub-agent's
     /// `CancellingTool + ToolAborted -> Failed + NotifyParent` arm.
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn wedged_sub_agent_in_cancelling_tool_notifies_parent_via_backstop() {
         use crate::runtime::ConversationRuntime;
         use crate::state_machine::state::{AssistantMessage, SubAgentOutcome};
