@@ -4440,9 +4440,8 @@ mod tests {
         #[test]
         fn usage_limit_reached_renders_per_plan_upgrade_path() {
             for (plan, fragment) in PLAN_WORDING {
-                let body = format!(
-                    r#"{{"error":{{"type":"usage_limit_reached","plan_type":"{plan}"}}}}"#
-                );
+                let body =
+                    format!(r#"{{"error":{{"type":"usage_limit_reached","plan_type":"{plan}"}}}}"#);
                 let err = parse_codex_error(429, &HeaderMap::new(), &body)
                     .unwrap_or_else(|| panic!("plan {plan} should parse"));
                 assert_eq!(err.kind, LlmErrorKind::UsageLimitReached);
@@ -4552,7 +4551,10 @@ mod tests {
         /// generic `OpenAIErrorResponse` path to classify them.
         const FALLS_THROUGH: &[(u16, &str)] = &[
             // A 429 the codex CLI would treat as a transient throttle.
-            (429, r#"{"error":{"message":"slow down","type":"rate_limit_exceeded"}}"#),
+            (
+                429,
+                r#"{"error":{"message":"slow down","type":"rate_limit_exceeded"}}"#,
+            ),
             (429, "not json"),
             (503, r#"{"error":{"code":"something_else"}}"#),
             (500, ""),
@@ -4582,7 +4584,6 @@ mod tests {
             let err = parse_codex_error(503, &HeaderMap::new(), body).expect("parsed");
             assert!(err.message.contains("Try a different model"));
         }
-
     }
 
     #[tokio::test]

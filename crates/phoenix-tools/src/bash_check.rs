@@ -302,7 +302,10 @@ mod tests {
         ("git add .", "blind git add"),
         ("git add *", "blind git add"),
         ("sudo git add -A", "blind git add"),
-        ("echo 'adding' && git add -A && git commit -m 'test'", "blind git add"),
+        (
+            "echo 'adding' && git add -A && git commit -m 'test'",
+            "blind git add",
+        ),
         // git push: force without a lease
         ("git push --force", "--force is not allowed"),
         ("git push -f", "--force is not allowed"),
@@ -360,8 +363,7 @@ mod tests {
     #[test]
     fn blocks_dangerous_scripts_with_an_explanatory_message() {
         for (script, fragment) in BLOCKED {
-            let err = check(script)
-                .expect_err(&format!("should have blocked: {script:?}"));
+            let err = check(script).expect_err(&format!("should have blocked: {script:?}"));
             assert!(
                 err.message.contains(fragment),
                 "blocked {script:?} but message {:?} lacks {fragment:?}",
