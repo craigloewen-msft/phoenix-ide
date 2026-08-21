@@ -247,18 +247,34 @@ THE SYSTEM SHALL return to the prose reader with notes preserved
 
 ---
 
-### REQ-PF-011: Note Persistence Within Session
+### REQ-PF-011: Pending Notes Persist Until Explicitly Discarded
 
-WHILE prose reader is open for a file
-THE SYSTEM SHALL maintain notes in memory
+WHILE notes are pending
+THE SYSTEM SHALL retain them until the user sends them or explicitly discards
+them, either by clearing the pile or by deleting individual notes
 
-WHEN prose reader is closed (after send or discard)
-THE SYSTEM SHALL NOT persist notes (notes are ephemeral per review session)
+WHEN the user closes a viewer, reopens the same file, opens a different file,
+navigates to another conversation, or leaves the conversation surface entirely
+THE SYSTEM SHALL retain every pending note
 
-WHEN user reopens the same file
-THE SYSTEM SHALL start with zero notes (fresh review session)
+WHEN the user returns to a conversation with pending notes
+THE SYSTEM SHALL present those notes, still pending
 
-**Rationale:** Notes are intended for immediate feedback cycles, not long-term storage. Ephemeral notes keep the UX simple.
+Each conversation has its own pile: notes taken while reviewing one
+conversation SHALL NOT be visible in, or sent from, another. Sending or
+clearing SHALL affect only the pile of the conversation in view.
+
+WHEN a conversation ceases to exist
+THE SYSTEM SHALL discard its pending notes, so a later conversation reusing its
+identifier does not inherit them
+
+Notes are held for the lifetime of the application session and are not stored
+beyond it.
+
+**Rationale:** Annotations are user work. Discarding them as a side effect of
+navigation loses work the user never chose to abandon, and does so silently —
+the reviewer discovers the loss only on returning to an empty pile. Discard is
+therefore restricted to actions that express the intent to discard.
 
 ---
 

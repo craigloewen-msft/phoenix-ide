@@ -21,6 +21,12 @@ import {
   setLastViewer,
 } from '../storage/lastViewerStorage';
 import { terminalPaneStorageKey } from '../storage/terminalPaneStorage';
+import {
+  ReviewNotesProvider,
+  ReviewNotesScope,
+  useReviewNotesCommands,
+} from '../contexts/ReviewNotesContext';
+import type { ReviewNotesCommands } from '../contexts/ReviewNotesContext';
 import type { Conversation } from '../api';
 
 // The polling refresh tries to call api.listConversations on mount.
@@ -182,6 +188,57 @@ describe('useConversationsRefreshDriver — REQ-VS-014 hard-delete cascade', () 
       // the assertion is that the previous draft text is gone.
       expect(draftStore!.getSnapshot('doomed').draft).toBe('');
       expect(localStorage.getItem('phoenix:draft:conv-doomed')).toBeNull();
+    });
+  });
+
+  it('drops the review-notes pile for a hard-deleted conversation', async () => {
+    // A pending pile is discarded only by send or explicit clear — except when
+    // the conversation it belongs to no longer exists. Otherwise a slug the
+    // server later recycles would surface the dead conversation's notes.
+    let store: ConversationStore | undefined;
+    let commands: ReviewNotesCommands | undefined;
+    function CaptureBoth() {
+      store = useContext(ConversationContext) ?? undefined;
+      return null;
+    }
+    function CaptureCommands() {
+      commands = useReviewNotesCommands();
+      return null;
+    }
+
+    render(
+      <ReviewNotesProvider>
+        <ConversationProvider>
+          <CaptureBoth />
+          <ReviewNotesScope scopeKey="doomed">
+            <CaptureCommands />
+          </ReviewNotesScope>
+        </ConversationProvider>
+      </ReviewNotesProvider>,
+    );
+    expect(store).toBeDefined();
+    expect(commands).toBeDefined();
+
+    act(() => {
+      store!.upsertSnapshot('doomed', makeConv('doomed', 'conv-doomed'));
+      commands!.addNote(
+        { kind: 'file', filePath: '/repo/x.ts', lineNumber: 3 },
+        'const x = 1;',
+        'pending note',
+      );
+    });
+    expect(commands!.getSnapshot()).toHaveLength(1);
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('phoenix:conversation-hard-deleted', {
+          detail: { conversationId: 'conv-doomed' },
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(commands!.getSnapshot()).toHaveLength(0);
     });
   });
 

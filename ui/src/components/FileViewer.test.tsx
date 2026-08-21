@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { FileViewer } from './FileViewer';
-import { ReviewNotesProvider } from '../contexts/ReviewNotesContext';
+import { ReviewNotesHarness } from '../contexts/__testutils__/reviewNotesHarness';
 import { ViewerSlotProvider } from '../contexts/ViewerSlotContext';
 import { ReviewProvider } from '../contexts/ReviewContext';
 import { api, type ReviewManifestResponse } from '../api';
@@ -17,14 +17,14 @@ vi.mock('@pierre/diffs/react', async () => {
 
 function renderReader(filePath: string) {
   return render(
-    <ReviewNotesProvider>
+    <ReviewNotesHarness>
       <FileViewer
         filePath={filePath}
         rootDir="/tmp/project"
         onClose={() => undefined}
         onSendNotes={() => undefined}
       />
-    </ReviewNotesProvider>,
+    </ReviewNotesHarness>,
   );
 }
 
@@ -117,7 +117,7 @@ describe('FileViewer safe editing', () => {
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     render(
       <FileExplorerContext.Provider value={context}>
-        <ReviewNotesProvider>
+        <ReviewNotesHarness>
           <FileViewer
             filePath="notes.txt"
             rootDir="/tmp/project"
@@ -125,7 +125,7 @@ describe('FileViewer safe editing', () => {
             onClose={onClose}
             onSendNotes={() => undefined}
           />
-        </ReviewNotesProvider>
+        </ReviewNotesHarness>
       </FileExplorerContext.Provider>,
     );
     return onClose;
@@ -261,9 +261,9 @@ describe('FileViewer safe editing', () => {
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     render(
       <FileExplorerContext.Provider value={context}>
-        <ReviewNotesProvider>
+        <ReviewNotesHarness>
           <FileViewer filePath="image.png" rootDir="/tmp/project" conversationId="conv-1" onClose={() => undefined} onSendNotes={() => undefined} />
-        </ReviewNotesProvider>
+        </ReviewNotesHarness>
       </FileExplorerContext.Provider>,
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Edit mode: Off' }));
@@ -280,9 +280,9 @@ describe('FileViewer safe editing', () => {
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     render(
       <FileExplorerContext.Provider value={context}>
-        <ReviewNotesProvider>
+        <ReviewNotesHarness>
           <FileViewer filePath="notes.txt" rootDir="/tmp/project" conversationId="conv-1" onClose={() => undefined} onSendNotes={() => undefined} />
-        </ReviewNotesProvider>
+        </ReviewNotesHarness>
       </FileExplorerContext.Provider>,
     );
     expect(await screen.findByTestId('codeview-mock')).toBeInTheDocument();
@@ -345,7 +345,7 @@ describe('FileViewer edit from the review diff', () => {
         <ViewerSlotProvider scopeKey="conv-1" browserSessionActive={false}>
           <ReviewProvider conversationId="conv-1" rootDir="/tmp/project" enabled agentState="idle">
             <FileExplorerContext.Provider value={context}>
-              <ReviewNotesProvider>
+              <ReviewNotesHarness>
                 <FileViewer
                   filePath={fileName}
                   rootDir="/tmp/project"
@@ -353,7 +353,7 @@ describe('FileViewer edit from the review diff', () => {
                   onClose={() => undefined}
                   onSendNotes={() => undefined}
                 />
-              </ReviewNotesProvider>
+              </ReviewNotesHarness>
             </FileExplorerContext.Provider>
           </ReviewProvider>
         </ViewerSlotProvider>
@@ -431,7 +431,7 @@ describe('FileViewer chrome under review focus', () => {
 
   function renderFocused(extra: Partial<React.ComponentProps<typeof FileViewer>> = {}) {
     return render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <FileViewer
           filePath="gone.ts"
           rootDir="/tmp/project"
@@ -442,7 +442,7 @@ describe('FileViewer chrome under review focus', () => {
           inline
           {...extra}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
   }
 

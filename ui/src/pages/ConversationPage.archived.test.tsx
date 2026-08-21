@@ -10,6 +10,7 @@ import { ConversationStore } from '../conversation';
 import { DraftStore } from '../conversation/DraftStore';
 import { api, ExpansionError, MessageSliceAlignmentError, type Conversation, type Message } from '../api';
 import { ConversationReadinessProvider } from '../contexts/ConversationReadinessContext';
+import { ReviewNotesProvider } from '../contexts/ReviewNotesContext';
 import { cacheDB } from '../cache';
 
 const viewportFlags = vi.hoisted(() => ({ isDesktop: true, isWideDesktop: true }));
@@ -253,14 +254,16 @@ function renderPage(
     <ConversationContext.Provider value={store}>
       <DraftContext.Provider value={draftStore}>
         <ConversationReadinessProvider>
-          <MemoryRouter initialEntries={[`${routePrefix}/${routeSegment}${initialSearch}`]}>
-            <Routes>
-              <Route
-                path={`${routePrefix}/:slug`}
-                element={<DesktopLayout><ConversationPage routePrefix={routePrefix} /></DesktopLayout>}
-              />
-            </Routes>
-          </MemoryRouter>
+          <ReviewNotesProvider>
+            <MemoryRouter initialEntries={[`${routePrefix}/${routeSegment}${initialSearch}`]}>
+              <Routes>
+                <Route
+                  path={`${routePrefix}/:slug`}
+                  element={<DesktopLayout><ConversationPage routePrefix={routePrefix} /></DesktopLayout>}
+                />
+              </Routes>
+            </MemoryRouter>
+          </ReviewNotesProvider>
         </ConversationReadinessProvider>
       </DraftContext.Provider>
     </ConversationContext.Provider>
@@ -1012,11 +1015,13 @@ describe('ConversationPage archived read-only rendering', () => {
       <ConversationContext.Provider value={new ConversationStore()}>
         <DraftContext.Provider value={new DraftStore()}>
           <ConversationReadinessProvider>
-            <MemoryRouter initialEntries={[`/c/${slug}`]}>
-              <Routes>
-                <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
-              </Routes>
-            </MemoryRouter>
+            <ReviewNotesProvider>
+              <MemoryRouter initialEntries={[`/c/${slug}`]}>
+                <Routes>
+                  <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
+                </Routes>
+              </MemoryRouter>
+            </ReviewNotesProvider>
           </ConversationReadinessProvider>
         </DraftContext.Provider>
       </ConversationContext.Provider>,
@@ -1209,11 +1214,13 @@ describe('ConversationPage archived read-only rendering', () => {
       <ConversationContext.Provider value={new ConversationStore()}>
         <DraftContext.Provider value={new DraftStore()}>
           <ConversationReadinessProvider>
-            <MemoryRouter initialEntries={[`/c/${slug}`]}>
-              <Routes>
-                <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
-              </Routes>
-            </MemoryRouter>
+            <ReviewNotesProvider>
+              <MemoryRouter initialEntries={[`/c/${slug}`]}>
+                <Routes>
+                  <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
+                </Routes>
+              </MemoryRouter>
+            </ReviewNotesProvider>
           </ConversationReadinessProvider>
         </DraftContext.Provider>
       </ConversationContext.Provider>,
@@ -1246,11 +1253,13 @@ describe('ConversationPage archived read-only rendering', () => {
       <ConversationContext.Provider value={new ConversationStore()}>
         <DraftContext.Provider value={new DraftStore()}>
           <ConversationReadinessProvider>
-            <MemoryRouter initialEntries={[`/c/${slug}`]}>
-              <Routes>
-                <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
-              </Routes>
-            </MemoryRouter>
+            <ReviewNotesProvider>
+              <MemoryRouter initialEntries={[`/c/${slug}`]}>
+                <Routes>
+                  <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
+                </Routes>
+              </MemoryRouter>
+            </ReviewNotesProvider>
           </ConversationReadinessProvider>
         </DraftContext.Provider>
       </ConversationContext.Provider>,
@@ -1550,11 +1559,13 @@ describe('ConversationPage archived read-only rendering', () => {
       <ConversationContext.Provider value={store}>
         <DraftContext.Provider value={new DraftStore()}>
           <ConversationReadinessProvider>
-            <MemoryRouter initialEntries={[`/c/${slug}`]}>
-              <Routes>
-                <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
-              </Routes>
-            </MemoryRouter>
+            <ReviewNotesProvider>
+              <MemoryRouter initialEntries={[`/c/${slug}`]}>
+                <Routes>
+                  <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
+                </Routes>
+              </MemoryRouter>
+            </ReviewNotesProvider>
           </ConversationReadinessProvider>
         </DraftContext.Provider>
       </ConversationContext.Provider>,
@@ -1603,11 +1614,13 @@ describe('ConversationPage archived read-only rendering', () => {
       <ConversationContext.Provider value={new ConversationStore()}>
         <DraftContext.Provider value={new DraftStore()}>
           <ConversationReadinessProvider>
-            <MemoryRouter initialEntries={[`/c/${slug}`]}>
-              <Routes>
-                <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
-              </Routes>
-            </MemoryRouter>
+            <ReviewNotesProvider>
+              <MemoryRouter initialEntries={[`/c/${slug}`]}>
+                <Routes>
+                  <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
+                </Routes>
+              </MemoryRouter>
+            </ReviewNotesProvider>
           </ConversationReadinessProvider>
         </DraftContext.Provider>
       </ConversationContext.Provider>,
@@ -1639,11 +1652,13 @@ describe('ConversationPage archived read-only rendering', () => {
       <ConversationContext.Provider value={new ConversationStore()}>
         <DraftContext.Provider value={new DraftStore()}>
           <ConversationReadinessProvider>
-            <MemoryRouter initialEntries={[`/c/${slug}`]}>
-              <Routes>
-                <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
-              </Routes>
-            </MemoryRouter>
+            <ReviewNotesProvider>
+              <MemoryRouter initialEntries={[`/c/${slug}`]}>
+                <Routes>
+                  <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
+                </Routes>
+              </MemoryRouter>
+            </ReviewNotesProvider>
           </ConversationReadinessProvider>
         </DraftContext.Provider>
       </ConversationContext.Provider>,
@@ -1776,11 +1791,13 @@ describe('ConversationPage archived read-only rendering', () => {
       <ConversationContext.Provider value={new ConversationStore()}>
         <DraftContext.Provider value={new DraftStore()}>
           <ConversationReadinessProvider>
-            <MemoryRouter initialEntries={[`/c/${cachedConversation.slug}`]}>
-              <Routes>
-                <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
-              </Routes>
-            </MemoryRouter>
+            <ReviewNotesProvider>
+              <MemoryRouter initialEntries={[`/c/${cachedConversation.slug}`]}>
+                <Routes>
+                  <Route path="/c/:slug" element={<DesktopLayout><ConversationPage /></DesktopLayout>} />
+                </Routes>
+              </MemoryRouter>
+            </ReviewNotesProvider>
           </ConversationReadinessProvider>
         </DraftContext.Provider>
       </ConversationContext.Provider>,

@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ReviewNotesProvider } from '../../contexts/ReviewNotesContext';
+import { ReviewNotesHarness } from '../../contexts/__testutils__/reviewNotesHarness';
 import type { ConversationDiffResponse } from '../../api';
 import { ConversationDiffViewer } from './ConversationDiffViewer';
 import { api } from '../../api';
@@ -34,9 +34,9 @@ function payloadFor(marker: string): ConversationDiffResponse {
 
 function renderViewer(conversationId: string, takeover = false) {
   return render(
-    <ReviewNotesProvider>
+    <ReviewNotesHarness>
       <ConversationDiffViewer conversationId={conversationId} onClose={() => undefined} onSendNotes={() => undefined} takeover={takeover} />
-    </ReviewNotesProvider>,
+    </ReviewNotesHarness>,
   );
 }
 
@@ -57,9 +57,9 @@ describe('ConversationDiffViewer — conversation-keyed payload', () => {
 
     // Switch conversation; conv-2's fetch is still pending.
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <ConversationDiffViewer conversationId="conv-2" onClose={() => undefined} onSendNotes={() => undefined} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     // conv-1's diff must be gone; loading shown until conv-2 resolves.
@@ -81,9 +81,9 @@ describe('ConversationDiffViewer — conversation-keyed payload', () => {
     });
 
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <ConversationDiffViewer conversationId="conv-pr" target="active_pr" onClose={() => undefined} onSendNotes={() => undefined} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     await waitFor(() => expect(api.getActivePrDiff).toHaveBeenCalledWith('conv-pr'));
@@ -96,7 +96,7 @@ describe('ConversationDiffViewer — conversation-keyed payload', () => {
       .mockResolvedValueOnce({ ...payloadFor('PR12'), label: 'PR #12 Diff', kind: 'active_pr' })
       .mockResolvedValueOnce({ ...payloadFor('PR34'), label: 'PR #34 Diff', kind: 'active_pr' });
     const view = (identity: string) => (
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <ConversationDiffViewer
           conversationId="conv-1"
           target="active_pr"
@@ -104,7 +104,7 @@ describe('ConversationDiffViewer — conversation-keyed payload', () => {
           onClose={vi.fn()}
           onSendNotes={vi.fn()}
         />
-      </ReviewNotesProvider>
+      </ReviewNotesHarness>
     );
     const { rerender } = render(view('acme/repo#12'));
     await screen.findByRole('dialog', { name: 'PR #12 Diff' });
@@ -125,9 +125,9 @@ describe('ConversationDiffViewer — conversation-keyed payload', () => {
       });
 
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <ConversationDiffViewer conversationId="conv-pr" target="active_pr" onClose={() => undefined} onSendNotes={() => undefined} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     expect(await screen.findByText('Failed to fetch PR diff')).toBeInTheDocument();

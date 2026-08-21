@@ -2,7 +2,7 @@ import { render, screen, fireEvent, within, act, waitFor } from '@testing-librar
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { __diffViewFindTestables, DiffView } from './DiffView';
 import * as searchProjectionModule from '../viewer-find/searchProjections';
-import { ReviewNotesProvider } from '../../contexts/ReviewNotesContext';
+import { ReviewNotesHarness } from '../../contexts/__testutils__/reviewNotesHarness';
 import { codeViewMockState, itemVersion, resetCodeViewMock } from './__testutils__/codeViewMock';
 
 vi.mock('@pierre/diffs/react', async () => {
@@ -28,7 +28,7 @@ const DEFAULT_CHECKOUT_STATUS: import('../../api').CheckoutStatus = {
 
 function renderDiff(committed = COMMITTED, uncommitted = '', checkoutStatus?: import('../../api').CheckoutStatus) {
   return render(
-    <ReviewNotesProvider>
+    <ReviewNotesHarness>
       <DiffView
         open
         comparator="origin/main"
@@ -39,7 +39,7 @@ function renderDiff(committed = COMMITTED, uncommitted = '', checkoutStatus?: im
         onClose={() => undefined}
         onSendNotes={() => undefined}
       />
-    </ReviewNotesProvider>,
+    </ReviewNotesHarness>,
   );
 }
 
@@ -103,7 +103,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
   it('reports collapse state and reflects the host toggle', () => {
     const onToggleReviewFocus = vi.fn();
     const view = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           comparator="origin/main"
@@ -117,7 +117,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           reviewFocus={false}
           onToggleReviewFocus={onToggleReviewFocus}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     const collapse = screen.getByRole('button', { name: 'Collapse conversation' });
     expect(collapse).toHaveAttribute('aria-pressed', 'false');
@@ -125,7 +125,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
     expect(onToggleReviewFocus).toHaveBeenCalledTimes(1);
 
     view.rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           comparator="origin/main"
@@ -139,7 +139,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           reviewFocus
           onToggleReviewFocus={onToggleReviewFocus}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     expect(screen.getByRole('button', { name: 'Show conversation' })).toHaveAttribute('aria-pressed', 'true');
   });
@@ -176,7 +176,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
 
   it('counts and navigates visible commit-log matches in diff find', async () => {
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           checkoutStatus={DEFAULT_CHECKOUT_STATUS}
@@ -187,7 +187,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Find in diff' }));
@@ -216,7 +216,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
 
   it('wraps diff navigation from the clamped active match when results shrink', async () => {
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           checkoutStatus={DEFAULT_CHECKOUT_STATUS}
@@ -236,7 +236,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Find in diff' }));
@@ -275,7 +275,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
     ].join('\n');
 
     const { rerender } = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           comparator="origin/main"
@@ -286,7 +286,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Find in diff' }));
@@ -298,7 +298,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
     const scrollCountBefore = codeViewMockState.scrollToCalls.length;
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           comparator="origin/main"
@@ -309,7 +309,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     await waitFor(() => expect(screen.getByText('3 of 3')).toBeInTheDocument());
@@ -347,7 +347,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
 
   it('does not register diff find shortcuts while a closed diff remains mounted', () => {
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open={false}
           checkoutStatus={DEFAULT_CHECKOUT_STATUS}
@@ -358,7 +358,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.keyDown(window, { key: 'f', metaKey: true, bubbles: true, cancelable: true });
@@ -475,7 +475,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
   it('lets find Escape close the find bar before the shell closes the viewer', () => {
     const onClose = vi.fn();
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           checkoutStatus={DEFAULT_CHECKOUT_STATUS}
@@ -486,7 +486,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={onClose}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Find in diff' }));
@@ -502,7 +502,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
 
   it('clears diff find state when open transitions false on the same mounted viewer', async () => {
     const { rerender } = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           checkoutStatus={DEFAULT_CHECKOUT_STATUS}
@@ -513,7 +513,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Find in diff' }));
@@ -521,7 +521,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open={false}
           checkoutStatus={DEFAULT_CHECKOUT_STATUS}
@@ -532,11 +532,11 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           checkoutStatus={DEFAULT_CHECKOUT_STATUS}
@@ -547,7 +547,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Find in viewer' })).toBeNull());
@@ -693,7 +693,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
 
   it('distinguishes matching remotes, detached heads, and unavailable checkout state', () => {
     const { rerender } = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           comparator="origin/main"
@@ -714,7 +714,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     expect(screen.getByLabelText('Checkout status')).toHaveTextContent('Matching remote:');
@@ -722,7 +722,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
     expect(screen.getByLabelText('Checkout status')).toHaveTextContent('(not configured as upstream)');
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           comparator="origin/main"
@@ -737,7 +737,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     expect(screen.getByLabelText('Checkout status')).toHaveTextContent('Detached HEAD');
@@ -745,7 +745,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
     expect(screen.getByLabelText('Checkout status')).toHaveTextContent('origin/main, v1.2.3');
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           comparator="origin/main"
@@ -756,7 +756,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     expect(screen.getByLabelText('Checkout status')).toHaveTextContent('Checkout status unavailable');
@@ -783,7 +783,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
 
   it('renders the truncation indicator with a ≥ prefix when saturated', () => {
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <DiffView
           open
           checkoutStatus={DEFAULT_CHECKOUT_STATUS}
@@ -796,7 +796,7 @@ describe('DiffView (Pierre CodeView wiring)', () => {
           onClose={() => undefined}
           onSendNotes={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     expect(screen.getByText(/truncated; ≥5 KiB total/)).toBeInTheDocument();
   });

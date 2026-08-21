@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { FileReviewDiffView } from './FileReviewDiffView';
-import { ReviewNotesProvider } from '../../contexts/ReviewNotesContext';
+import { ReviewNotesHarness } from '../../contexts/__testutils__/reviewNotesHarness';
 import { codeViewMockState, resetCodeViewMock } from './__testutils__/codeViewMock';
 import { api, type FileReviewState, type ReviewDiffRendering } from '../../api';
 
@@ -21,7 +21,7 @@ const DIFF = [
 
 function renderView(extra: Partial<React.ComponentProps<typeof FileReviewDiffView>> = {}) {
   return render(
-    <ReviewNotesProvider>
+    <ReviewNotesHarness>
       <FileReviewDiffView
         conversationId="conv-1"
         path="foo.txt"
@@ -36,7 +36,7 @@ function renderView(extra: Partial<React.ComponentProps<typeof FileReviewDiffVie
         onUnmarkReviewed={() => undefined}
         {...extra}
       />
-    </ReviewNotesProvider>,
+    </ReviewNotesHarness>,
   );
 }
 
@@ -174,7 +174,7 @@ describe('FileReviewDiffView', () => {
     // The agent edits the file. Only the *current* side moves — the checkpoint
     // the user reviewed at is by definition unchanged.
     view.rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <FileReviewDiffView
           conversationId="conv-1"
           path="foo.txt"
@@ -188,7 +188,7 @@ describe('FileReviewDiffView', () => {
           onMarkReviewed={() => undefined}
           onUnmarkReviewed={() => undefined}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     await waitFor(() =>

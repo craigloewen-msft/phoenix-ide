@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ThemeContext } from '../../hooks/useTheme';
-import { ReviewNotesProvider, useReviewNotesCommands } from '../../contexts/ReviewNotesContext';
+import { ReviewNotesProvider, ReviewNotesScope, useReviewNotesCommands } from '../../contexts/ReviewNotesContext';
 import { MetaViewer } from '../../components/viewer/MetaViewer';
 import { FileViewer } from '../../components/FileViewer';
 import '../../index.css';
@@ -105,7 +105,8 @@ export function MetaViewerFixture({ scenario }: Props) {
 
   return (
     <ThemeContext.Provider value={{ theme: scenario.theme, toggleTheme: noop }}>
-      <ReviewNotesProvider scopeKey="meta-viewer-fixture">
+      <ReviewNotesProvider>
+        <ReviewNotesScope scopeKey="meta-viewer-fixture">
         <main className="fixture-page" data-meta-viewer-fixture={scenario.id}>
           {scenario.loader ? (
             <FileViewer
@@ -123,6 +124,7 @@ export function MetaViewerFixture({ scenario }: Props) {
             </>
           )}
         </main>
+        </ReviewNotesScope>
       </ReviewNotesProvider>
     </ThemeContext.Provider>
   );
