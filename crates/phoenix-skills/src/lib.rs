@@ -603,21 +603,19 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_frontmatter_missing_name() {
-        let content = "---\ndescription: Does something useful\n---\n\n# Body\n";
-        assert!(parse_skill_frontmatter(content).is_none());
-    }
-
-    #[test]
-    fn test_parse_frontmatter_missing_description() {
-        let content = "---\nname: my-skill\n---\n\n# Body\n";
-        assert!(parse_skill_frontmatter(content).is_none());
-    }
-
-    #[test]
-    fn test_parse_frontmatter_no_frontmatter() {
-        let content = "# Just a markdown file\nNo frontmatter here.\n";
-        assert!(parse_skill_frontmatter(content).is_none());
+    fn parse_frontmatter_rejects_incomplete_or_absent_frontmatter() {
+        // Both `name` and `description` are required; absent frontmatter is
+        // not an error case distinct from an incomplete one.
+        for content in [
+            "---\ndescription: Does something useful\n---\n\n# Body\n",
+            "---\nname: my-skill\n---\n\n# Body\n",
+            "# Just a markdown file\nNo frontmatter here.\n",
+        ] {
+            assert!(
+                parse_skill_frontmatter(content).is_none(),
+                "should not parse: {content:?}"
+            );
+        }
     }
 
     // -------------------------------------------------------------------------

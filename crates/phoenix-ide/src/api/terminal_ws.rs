@@ -892,7 +892,11 @@ mod reclaim_tests {
     /// releases, a reclaimer must NOT proceed without the permit. Returning
     /// `None` is the correct failure mode — proceeding anyway would create
     /// concurrent relays reading from the same PTY master.
-    #[tokio::test]
+    ///
+    /// `start_paused` puts this on tokio's test clock: the timeout is awaited
+    /// virtually, so the elapsed assertion still proves the full
+    /// `ATTACH_PERMIT_TIMEOUT` elapsed without spending it in wall time.
+    #[tokio::test(start_paused = true)]
     async fn reclaim_times_out_rather_than_bypass_permit() {
         let handle = build_handle();
 
@@ -903,7 +907,9 @@ mod reclaim_tests {
             .expect("initial acquire");
 
         // Reclaimer should time out (not proceed without the permit).
-        let start = std::time::Instant::now();
+        // `tokio::time::Instant` reads the paused test clock, so this measures
+        // virtual time advanced by the timeout rather than wall time.
+        let start = tokio::time::Instant::now();
         let result = acquire_permit("stuck-test", Arc::clone(&handle)).await;
         let elapsed = start.elapsed();
 

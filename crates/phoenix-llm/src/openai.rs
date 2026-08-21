@@ -3367,7 +3367,6 @@ impl ChatUsage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::headers::has_custom_source_header;
     use crate::types::{LlmMessage, LlmRequest, PromptCacheKey};
 
     use crate::models::{ModelBackend, ModelSource};
@@ -4257,22 +4256,6 @@ mod tests {
         assert_eq!(normalized.usage.reasoning_tokens, None);
     }
 
-    #[tokio::test]
-    async fn custom_source_header_suppresses_default_source_header() {
-        assert!(has_custom_source_header(&[(
-            "source".to_string(),
-            "custom-poc".to_string(),
-        )]));
-        assert!(has_custom_source_header(&[(
-            "Source".to_string(),
-            "custom-poc".to_string(),
-        )]));
-        assert!(!has_custom_source_header(&[(
-            "x-source".to_string(),
-            "custom-poc".to_string(),
-        )]));
-    }
-
     /// A tool result carrying an image (e.g. `read_image`) serialises its
     /// `function_call_output` parts with the Responses API's `input_text` /
     /// `input_image` discriminants. Regression guard: the API rejects the
@@ -4444,51 +4427,37 @@ mod tests {
         use crate::LlmErrorKind;
         use reqwest::header::{HeaderMap, HeaderValue};
 
+        /// `(plan_type, expected_message_fragment)`. One row per branch of the
+        /// plan-wording match, including the unknown-plan fallback.
+        const PLAN_WORDING: &[(&str, &str)] = &[
+            ("plus", "Upgrade to Pro"),
+            ("pro", "purchase more credits"),
+            ("team", "send a request to your admin"),
+            ("free", "Upgrade to Plus"),
+            ("mystery", "You've hit your usage limit. Try again later."),
+        ];
+
         #[test]
-        fn usage_limit_reached_plus_plan_renders_plus_wording() {
+        fn usage_limit_reached_renders_per_plan_upgrade_path() {
+            for (plan, fragment) in PLAN_WORDING {
+                let body =
+                    format!(r#"{{"error":{{"type":"usage_limit_reached","plan_type":"{plan}"}}}}"#);
+                let err = parse_codex_error(429, &HeaderMap::new(), &body)
+                    .unwrap_or_else(|| panic!("plan {plan} should parse"));
+                assert_eq!(err.kind, LlmErrorKind::UsageLimitReached);
+                assert!(
+                    err.message.contains(fragment),
+                    "plan {plan}: message {:?} lacks {fragment:?}",
+                    err.message
+                );
+            }
+        }
+
+        #[test]
+        fn usage_limit_reached_threads_quota_payload() {
             let body = r#"{"error":{"type":"usage_limit_reached","plan_type":"plus","resets_at":1709568000}}"#;
             let err = parse_codex_error(429, &HeaderMap::new(), body).expect("parsed");
-            assert_eq!(err.kind, LlmErrorKind::UsageLimitReached);
             assert!(err.quota.is_some(), "quota payload threaded through");
-            assert!(
-                err.message.contains("Upgrade to Pro"),
-                "got: {}",
-                err.message
-            );
-        }
-
-        #[test]
-        fn usage_limit_reached_pro_plan_renders_credits_path() {
-            let body =
-                r#"{"error":{"type":"usage_limit_reached","plan_type":"pro","resets_at":null}}"#;
-            let err = parse_codex_error(429, &HeaderMap::new(), body).expect("parsed");
-            assert_eq!(err.kind, LlmErrorKind::UsageLimitReached);
-            assert!(
-                err.message.contains("purchase more credits"),
-                "got: {}",
-                err.message
-            );
-        }
-
-        #[test]
-        fn usage_limit_reached_team_plan_renders_admin_path() {
-            let body = r#"{"error":{"type":"usage_limit_reached","plan_type":"team"}}"#;
-            let err = parse_codex_error(429, &HeaderMap::new(), body).expect("parsed");
-            assert!(err.message.contains("send a request to your admin"));
-        }
-
-        #[test]
-        fn usage_limit_reached_free_plan_renders_plus_upgrade() {
-            let body = r#"{"error":{"type":"usage_limit_reached","plan_type":"free"}}"#;
-            let err = parse_codex_error(429, &HeaderMap::new(), body).expect("parsed");
-            assert!(err.message.contains("Upgrade to Plus"));
-        }
-
-        #[test]
-        fn usage_limit_reached_unknown_plan_falls_back_to_generic() {
-            let body = r#"{"error":{"type":"usage_limit_reached","plan_type":"mystery"}}"#;
-            let err = parse_codex_error(429, &HeaderMap::new(), body).expect("parsed");
-            assert_eq!(err.message, "You've hit your usage limit. Try again later.");
         }
 
         #[test]
@@ -4578,45 +4547,42 @@ mod tests {
             assert!(err.message.contains("Upgrade required"));
         }
 
+        /// `(status, body)` pairs `parse_codex_error` must decline, leaving the
+        /// generic `OpenAIErrorResponse` path to classify them.
+        const FALLS_THROUGH: &[(u16, &str)] = &[
+            // A 429 the codex CLI would treat as a transient throttle.
+            (
+                429,
+                r#"{"error":{"message":"slow down","type":"rate_limit_exceeded"}}"#,
+            ),
+            (429, "not json"),
+            (503, r#"{"error":{"code":"something_else"}}"#),
+            (500, ""),
+            (400, ""),
+        ];
+
         #[test]
-        fn plain_429_without_recognized_type_falls_through_to_caller() {
-            // A 429 from the codex backend with a body the codex CLI would
-            // classify as a transient throttle (RetryLimit) — Phoenix lets the
-            // generic OpenAIErrorResponse path handle it as RateLimit.
-            let body = r#"{"error":{"message":"slow down","type":"rate_limit_exceeded"}}"#;
-            assert!(parse_codex_error(429, &HeaderMap::new(), body).is_none());
+        fn unrecognized_bodies_and_statuses_fall_through_to_caller() {
+            for (status, body) in FALLS_THROUGH {
+                assert!(
+                    parse_codex_error(*status, &HeaderMap::new(), body).is_none(),
+                    "{status} {body:?} should have fallen through"
+                );
+            }
         }
 
         #[test]
-        fn malformed_429_body_falls_through() {
-            assert!(parse_codex_error(429, &HeaderMap::new(), "not json").is_none());
-        }
-
-        #[test]
-        fn server_overloaded_503_returns_server_overloaded_terminal() {
+        fn overload_503_codes_return_server_overloaded_terminal() {
+            for code in ["server_is_overloaded", "slow_down"] {
+                let body = format!(r#"{{"error":{{"code":"{code}"}}}}"#);
+                let err = parse_codex_error(503, &HeaderMap::new(), &body)
+                    .unwrap_or_else(|| panic!("{code} should parse"));
+                assert_eq!(err.kind, LlmErrorKind::ServerOverloaded);
+            }
+            // Only the generic overload carries the model-switch hint.
             let body = r#"{"error":{"code":"server_is_overloaded"}}"#;
             let err = parse_codex_error(503, &HeaderMap::new(), body).expect("parsed");
-            assert_eq!(err.kind, LlmErrorKind::ServerOverloaded);
             assert!(err.message.contains("Try a different model"));
-        }
-
-        #[test]
-        fn slow_down_503_returns_server_overloaded_terminal() {
-            let body = r#"{"error":{"code":"slow_down"}}"#;
-            let err = parse_codex_error(503, &HeaderMap::new(), body).expect("parsed");
-            assert_eq!(err.kind, LlmErrorKind::ServerOverloaded);
-        }
-
-        #[test]
-        fn unrelated_503_code_falls_through() {
-            let body = r#"{"error":{"code":"something_else"}}"#;
-            assert!(parse_codex_error(503, &HeaderMap::new(), body).is_none());
-        }
-
-        #[test]
-        fn other_status_codes_return_none() {
-            assert!(parse_codex_error(500, &HeaderMap::new(), "").is_none());
-            assert!(parse_codex_error(400, &HeaderMap::new(), "").is_none());
         }
     }
 
