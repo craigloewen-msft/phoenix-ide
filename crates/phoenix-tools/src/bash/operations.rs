@@ -1965,6 +1965,39 @@ mod tests {
         }
     }
 
+    /// True while any process in `pgid` is still schedulable.
+    ///
+    /// `kill(-pgid, 0)` cannot answer this: a process group stays addressable
+    /// while it holds *zombies*, and the `SIGKILL`ed grandchild here is reparented
+    /// to init rather than to us, so nothing in this test ever reaps it. Probing
+    /// liveness with signal 0 therefore never observes ESRCH even though the kill
+    /// worked. Read the state field from procfs instead and ignore `Z` entries.
+    #[cfg(unix)]
+    fn process_group_has_live_member(pgid: i32) -> bool {
+        let Ok(entries) = std::fs::read_dir("/proc") else {
+            return false;
+        };
+        for entry in entries.flatten() {
+            let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else {
+                continue;
+            };
+            // /proc/<pid>/stat is `pid (comm) state ppid pgrp ...`; comm can
+            // contain spaces and parens, so split after the final ')'.
+            let Some((_, rest)) = stat.rsplit_once(')') else {
+                continue;
+            };
+            let mut fields = rest.split_whitespace();
+            let Some(state) = fields.next() else { continue };
+            let Some(pgrp) = fields.nth(1).and_then(|f| f.parse::<i32>().ok()) else {
+                continue;
+            };
+            if pgrp == pgid && state != "Z" {
+                return true;
+            }
+        }
+        false
+    }
+
     #[cfg(unix)]
     #[tokio::test]
     async fn dropping_unregistered_spawn_kills_the_process_group() {
@@ -1999,13 +2032,10 @@ mod tests {
         drop(spawned);
         tokio::time::timeout(Duration::from_secs(5), async {
             loop {
-                let result = unsafe { libc::kill(-pgid, 0) };
-                if result != 0
-                    && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
-                {
+                if !process_group_has_live_member(pgid) {
                     break;
                 }
-                tokio::task::yield_now().await;
+                tokio::time::sleep(Duration::from_millis(10)).await;
             }
         })
         .await
