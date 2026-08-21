@@ -8,6 +8,7 @@ import { DensityProvider } from './components/DensityProvider';
 import { ConversationProvider } from './conversation';
 import { ChainProvider } from './chain';
 import { ConversationReadinessProvider } from './contexts/ConversationReadinessContext';
+import { ReviewNotesProvider } from './contexts/ReviewNotesContext';
 import { api } from './api';
 import './index.css';
 
@@ -178,7 +179,12 @@ function App() {
             <ConversationProvider>
               <ChainProvider>
                                 <ConversationReadinessProvider>
-                    <AppRoutes />
+                    {/* Above the router: pending review notes are user work,
+                        discarded only on send or explicit clear — never by
+                        navigating away from the conversation that owns them. */}
+                    <ReviewNotesProvider>
+                      <AppRoutes />
+                    </ReviewNotesProvider>
                   </ConversationReadinessProvider>
               </ChainProvider>
             </ConversationProvider>

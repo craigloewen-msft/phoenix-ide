@@ -257,9 +257,14 @@ The `onSendNotes` callback passes this string to the parent component, which inj
 
 The `handleBack` function checks `notes.length > 0` before closing. Uses `window.confirm()` for simplicity, though a custom modal could be used for consistency.
 
-### REQ-PF-011 Implementation: Session Scope
+### REQ-PF-011 Implementation: Note Lifetime
 
-Notes state is local to the ProseReader component instance. When the component unmounts (on close), state is lost. No localStorage persistence is implemented - this is intentional per requirements.
+Pending notes live in the application-scoped `ReviewNotesContext`, which holds
+one pile per conversation above the router. Unmounting a viewer or leaving the
+conversation route does not discard them; only send, explicit clear, and the
+death of the owning conversation do. No persistence beyond the session is
+implemented — see
+`specs/adrs/030_review-notes-are-discarded-only-by-explicit-intent.md`.
 
 ### REQ-PF-012, REQ-PF-013 Implementation: Layout and States
 

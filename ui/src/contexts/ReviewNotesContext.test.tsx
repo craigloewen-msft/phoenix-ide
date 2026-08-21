@@ -7,6 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 import {
   ReviewNotesProvider,
+  ReviewNotesScope,
   useDiffReviewNotesData,
   useFileReviewNotesData,
   useReviewNotesCommands,
@@ -37,10 +38,12 @@ describe('ReviewNotesContext render isolation (C6)', () => {
     const diffRender = vi.fn();
 
     render(
-      <ReviewNotesProvider scopeKey="conv">
+      <ReviewNotesProvider>
+        <ReviewNotesScope scopeKey="conv">
         <CommandsCapture onCommands={(c) => { commands = c; }} />
         <FileConsumer path="/repo/a.ts" onRender={fileRender} />
         <DiffConsumer onRender={diffRender} />
+        </ReviewNotesScope>
       </ReviewNotesProvider>,
     );
 
@@ -67,10 +70,12 @@ describe('ReviewNotesContext render isolation (C6)', () => {
     const bRender = vi.fn();
 
     render(
-      <ReviewNotesProvider scopeKey="conv">
+      <ReviewNotesProvider>
+        <ReviewNotesScope scopeKey="conv">
         <CommandsCapture onCommands={(c) => { commands = c; }} />
         <FileConsumer path="/repo/a.ts" onRender={aRender} />
         <FileConsumer path="/repo/b.ts" onRender={bRender} />
+        </ReviewNotesScope>
       </ReviewNotesProvider>,
     );
 
@@ -92,8 +97,10 @@ describe('ReviewNotesContext render isolation (C6)', () => {
   it('exposes the whole pile through getSnapshot for the send path', () => {
     let commands: ReviewNotesCommands | null = null;
     render(
-      <ReviewNotesProvider scopeKey="conv">
+      <ReviewNotesProvider>
+        <ReviewNotesScope scopeKey="conv">
         <CommandsCapture onCommands={(c) => { commands = c; }} />
+        </ReviewNotesScope>
       </ReviewNotesProvider>,
     );
 

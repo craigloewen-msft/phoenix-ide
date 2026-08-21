@@ -10,7 +10,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { DiffView } from './DiffView';
-import { ReviewNotesProvider } from '../../contexts/ReviewNotesContext';
+import { ReviewNotesHarness } from '../../contexts/__testutils__/reviewNotesHarness';
 import { ReviewContext, type ReviewContextValue } from '../../contexts/reviewContextCore';
 import { FocusScopeProvider } from '../../hooks/useFocusScope';
 import { codeViewMockState, resetCodeViewMock } from './__testutils__/codeViewMock';
@@ -88,7 +88,7 @@ function renderDiff(
   render(
     <FocusScopeProvider>
       <ReviewContext.Provider value={review}>
-        <ReviewNotesProvider>
+        <ReviewNotesHarness>
           <DiffView
             open
             comparator="origin/main"
@@ -101,7 +101,7 @@ function renderDiff(
             onRefresh={onRefresh}
             {...(onToggleReviewFocus ? { onToggleReviewFocus } : {})}
           />
-        </ReviewNotesProvider>
+        </ReviewNotesHarness>
       </ReviewContext.Provider>
     </FocusScopeProvider>,
   );

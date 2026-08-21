@@ -41,6 +41,7 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [027](027_expanded-diff-context-is-addressed-by-blob-object-id.md) | Expanded diff context is addressed by blob object id | Accepted | REQ-DIFFEXP-001 … REQ-DIFFEXP-007 |
 | [028](028_expansion-resolution-route-is-stated-not-inferred.md) | The expansion resolution route is stated by the caller, not inferred from the diff section | Accepted | REQ-DIFFEXP-002, REQ-DIFFEXP-004 |
 | [029](029_local-llm-routes-own-auth-and-delegation-metadata.md) | Local LLM routes own authentication and delegation metadata | Accepted | REQ-LLM-002, REQ-LLM-003, REQ-LLM-003a, REQ-SA-011 |
+| [030](030_review-notes-are-discarded-only-by-explicit-intent.md) | Pending review notes are discarded only by explicit user intent | Accepted | REQ-PF-008, REQ-PF-009, REQ-PF-010, REQ-PF-011, REQ-PF-017 |
 
 ## For agents: which decisions bind your task
 
@@ -72,6 +73,7 @@ Consult the relevant ADRs before starting work of each kind.
 | Specifying continuation summary retry, restart recovery, or exactly-once commit | 025 |
 | Storing per-file review progress, or anything that would contend for the git index | 026 |
 | Showing file content alongside a diff, or any content whose version must match a captured snapshot | 027, 028 |
+| Scoping client-side user work (review notes, drafts) to a conversation, or deciding what may discard it | 030 |
 | Adding a local LLM route or exposing model suitability to delegating agents | 029 |
 
 ## Decision dependencies
@@ -104,7 +106,8 @@ ADR-000 (adopt spEARS v2 for new work)
       ├── ADR-021 (The Coordinator surface is chat-only)
       │   └── ADR-022 (The Coordinator uses bounded relational evidence)
       ├── ADR-023 (Projects accept taskmd files by default and plain markdown briefs through one task-source seam)
-      └── ADR-029 (Local LLM routes own authentication and delegation metadata)
+      ├── ADR-029 (Local LLM routes own authentication and delegation metadata)
+      └── ADR-030 (Pending review notes are discarded only by explicit user intent)
 ```
 
 ## Conventions

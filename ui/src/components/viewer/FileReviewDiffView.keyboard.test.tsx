@@ -8,7 +8,7 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { FileReviewDiffView } from './FileReviewDiffView';
-import { ReviewNotesProvider } from '../../contexts/ReviewNotesContext';
+import { ReviewNotesHarness } from '../../contexts/__testutils__/reviewNotesHarness';
 import { FocusScopeProvider } from '../../hooks/useFocusScope';
 import { resetCodeViewMock } from './__testutils__/codeViewMock';
 import { api, type FileReviewState } from '../../api';
@@ -44,7 +44,7 @@ function renderView(review: FileReviewState, onToggleReviewFocus?: () => void) {
   };
   render(
     <FocusScopeProvider>
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <FileReviewDiffView
           conversationId="conv-1"
           path="a.ts"
@@ -57,7 +57,7 @@ function renderView(review: FileReviewState, onToggleReviewFocus?: () => void) {
           {...(onToggleReviewFocus ? { onToggleReviewFocus } : {})}
           {...handlers}
         />
-      </ReviewNotesProvider>
+      </ReviewNotesHarness>
     </FocusScopeProvider>,
   );
   return handlers;

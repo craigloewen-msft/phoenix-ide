@@ -7,6 +7,7 @@ import { cacheDB } from '../cache';
 import { clearLastViewer } from '../storage/lastViewerStorage';
 import { clearTerminalPaneStorage } from '../storage/terminalPaneStorage';
 import { clearDraftStorage } from '../hooks/useDraft';
+import { dropReviewNotesScopes } from '../contexts/ReviewNotesContext';
 
 const POLL_INTERVAL_MS = 5000;
 
@@ -188,6 +189,10 @@ export function useConversationsRefreshDriver(): void {
         clearTerminalPaneStorage(slug);
         draftStore.remove(slug);
       }
+      // Pending review notes are keyed by the same slug. Dropping them here is
+      // cleanup of a scope that no longer denotes a conversation — the pile of
+      // a live conversation is only ever discarded by send or explicit clear.
+      dropReviewNotesScopes(removedSlugs);
       // localStorage drafts are keyed by conversationId, not slug — clear
       // by id regardless of whether we still hold an atom for the slug.
       clearDraftStorage(detail.conversationId);

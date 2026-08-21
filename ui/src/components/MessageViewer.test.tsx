@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Message } from '../api';
-import { ReviewNotesProvider } from '../contexts/ReviewNotesContext';
+import { ReviewNotesHarness } from '../contexts/__testutils__/reviewNotesHarness';
 import { MessageViewer } from './MessageViewer';
 function agentTextMessage(sequenceId: number, text: string): Message {
   return {
@@ -17,7 +17,7 @@ function agentTextMessage(sequenceId: number, text: string): Message {
 
 function renderViewer(sequenceId: number, messages: Message[]) {
   return render(
-    <ReviewNotesProvider>
+    <ReviewNotesHarness>
       <MessageViewer
         sequenceId={sequenceId}
         messages={messages}
@@ -25,7 +25,7 @@ function renderViewer(sequenceId: number, messages: Message[]) {
         onSendNotes={vi.fn()}
         inline
       />
-    </ReviewNotesProvider>,
+    </ReviewNotesHarness>,
   );
 }
 
@@ -41,7 +41,7 @@ describe('MessageViewer', () => {
     expect(screen.getByRole('textbox')).toBeInTheDocument();
 
     view.rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer
           sequenceId={2}
           messages={messages}
@@ -49,7 +49,7 @@ describe('MessageViewer', () => {
           onSendNotes={vi.fn()}
           inline
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     await waitFor(() => {
@@ -72,7 +72,7 @@ describe('MessageViewer', () => {
     expect(screen.getByText('Notes (1)')).toBeInTheDocument();
 
     view.rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer
           sequenceId={2}
           messages={messages}
@@ -80,7 +80,7 @@ describe('MessageViewer', () => {
           onSendNotes={vi.fn()}
           inline
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     await waitFor(() => {
@@ -93,7 +93,7 @@ describe('MessageViewer', () => {
     const onPresentationChange = vi.fn();
     const onSendNotes = vi.fn().mockResolvedValue(undefined);
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer
           sequenceId={1}
           messages={[agentTextMessage(1, 'Review this line')]}
@@ -104,7 +104,7 @@ describe('MessageViewer', () => {
           onPresentationChange={onPresentationChange}
           inline
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     expect(screen.getByRole('dialog', { name: /Message viewer/ })).toBeInTheDocument();
@@ -135,18 +135,18 @@ describe('MessageViewer', () => {
       inline: true,
     };
     const view = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer {...props} presentation="pane" />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     const paneContent = view.container.querySelector('.viewer-content') as HTMLDivElement;
     paneContent.scrollTop = 320;
     fireEvent.scroll(paneContent);
 
     view.rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer {...props} presentation="fullscreen" />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     const focusedContent = document.body.querySelector('.viewer-shell--takeover .viewer-content') as HTMLDivElement;
     expect(focusedContent.scrollTop).toBe(320);
@@ -154,9 +154,9 @@ describe('MessageViewer', () => {
     fireEvent.scroll(focusedContent);
 
     view.rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer {...props} presentation="pane" />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     const restoredPane = view.container.querySelector('.viewer-content') as HTMLDivElement;
     expect(restoredPane.scrollTop).toBe(740);
@@ -166,7 +166,7 @@ describe('MessageViewer', () => {
     const onClose = vi.fn();
     const onPresentationChange = vi.fn();
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer
           sequenceId={1}
           messages={[agentTextMessage(1, 'Review this line')]}
@@ -176,7 +176,7 @@ describe('MessageViewer', () => {
           canTogglePresentation
           onPresentationChange={onPresentationChange}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Close viewer' }));
@@ -188,7 +188,7 @@ describe('MessageViewer', () => {
     const onClose = vi.fn();
     const onPresentationChange = vi.fn();
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer
           sequenceId={1}
           messages={[agentTextMessage(1, 'Review this line')]}
@@ -198,7 +198,7 @@ describe('MessageViewer', () => {
           canTogglePresentation
           onPresentationChange={onPresentationChange}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add note to line 1' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Please revise' } });
@@ -215,7 +215,7 @@ describe('MessageViewer', () => {
     let rejectSend: ((reason: Error) => void) | undefined;
     const onPresentationChange = vi.fn();
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer
           sequenceId={1}
           messages={[agentTextMessage(1, 'Review this line')]}
@@ -225,7 +225,7 @@ describe('MessageViewer', () => {
           canTogglePresentation
           onPresentationChange={onPresentationChange}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add note to line 1' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Please revise' } });
@@ -244,7 +244,7 @@ describe('MessageViewer', () => {
   it('keeps fullscreen notes and announces a send failure', async () => {
     const onPresentationChange = vi.fn();
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MessageViewer
           sequenceId={1}
           messages={[agentTextMessage(1, 'Review this line')]}
@@ -254,7 +254,7 @@ describe('MessageViewer', () => {
           canTogglePresentation
           onPresentationChange={onPresentationChange}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add note to line 1' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Please revise' } });

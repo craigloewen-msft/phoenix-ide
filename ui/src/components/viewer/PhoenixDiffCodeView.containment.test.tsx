@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { PhoenixDiffCodeView } from './PhoenixDiffCodeView';
-import { ReviewNotesProvider } from '../../contexts/ReviewNotesContext';
+import { ReviewNotesHarness } from '../../contexts/__testutils__/reviewNotesHarness';
 
 // Pierre lays a diff out inside a layout effect and throws there when it is
 // handed a file it cannot measure. React treats a throw in that phase as fatal
@@ -29,7 +29,7 @@ const DIFF = [
 describe('PhoenixDiffCodeView — renderer failure containment', () => {
   it('reports the failing diff instead of taking the session down with it', () => {
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <div>
           <span>conversation still here</span>
           <PhoenixDiffCodeView
@@ -42,7 +42,7 @@ describe('PhoenixDiffCodeView — renderer failure containment', () => {
             onAnnotateFile={() => undefined}
           />
         </div>
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     // The surrounding UI is intact — this is what "the whole screen goes blank"

@@ -2,7 +2,7 @@ import mermaid from 'mermaid';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MetaViewer } from './MetaViewer';
-import { ReviewNotesProvider } from '../../contexts/ReviewNotesContext';
+import { ReviewNotesHarness } from '../../contexts/__testutils__/reviewNotesHarness';
 import type { MetaViewerPayload } from './metaViewerTypes';
 import { codeViewMockState, resetCodeViewMock } from './__testutils__/codeViewMock';
 
@@ -25,9 +25,9 @@ vi.mock('@pierre/diffs/react', async () => {
 
 function renderViewer(payload: MetaViewerPayload) {
   return render(
-    <ReviewNotesProvider>
+    <ReviewNotesHarness>
       <MetaViewer payload={payload} />
-    </ReviewNotesProvider>,
+    </ReviewNotesHarness>,
   );
 }
 
@@ -322,9 +322,9 @@ describe('MetaViewer payload routing', () => {
     fireEvent.scroll(paneContent);
 
     view.rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...payload, presentation: 'fullscreen' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     const focusedContent = document.body.querySelector('.viewer-shell--takeover .viewer-content') as HTMLDivElement;
@@ -333,9 +333,9 @@ describe('MetaViewer payload routing', () => {
     fireEvent.scroll(focusedContent);
 
     view.rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={payload} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     const restoredPaneContent = view.container.querySelector('.viewer-content') as HTMLDivElement;
@@ -344,7 +344,7 @@ describe('MetaViewer payload routing', () => {
 
   it('shows fullscreen controls only for image payloads', () => {
     const { rerender } = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer
           payload={{
             ...common,
@@ -354,7 +354,7 @@ describe('MetaViewer payload routing', () => {
             fileName: 'thing.png',
           }}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     expect(screen.getByRole('link', { name: 'Open in new tab' })).toHaveAttribute('href', '/preview/tmp/project/thing.png');
@@ -367,9 +367,9 @@ describe('MetaViewer payload routing', () => {
     expect(screen.getByTestId('image-preview-surface')).toBe(imageSurface);
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'text', content: 'plain line' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     expect(screen.queryByRole('button', { name: /fullscreen image viewer/i })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open in new tab' })).toBeNull();
@@ -445,7 +445,7 @@ describe('MetaViewer payload routing', () => {
 
   it('keeps HTML preview ineligible while allowing decorated HTML source and rendered Markdown find', () => {
     const { unmount } = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer
           payload={{
             ...textCommon,
@@ -455,7 +455,7 @@ describe('MetaViewer payload routing', () => {
             previewUrl: '/preview/tmp/project/thing',
           }}
         />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     expect(screen.getByRole('button', { name: 'Find in file' })).toBeInTheDocument();
@@ -468,9 +468,9 @@ describe('MetaViewer payload routing', () => {
 
     unmount();
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'markdown', content: '# Title\n\nparagraph alpha' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     expect(screen.getByRole('button', { name: 'Find in file' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Find in file' }));
@@ -482,18 +482,18 @@ describe('MetaViewer payload routing', () => {
 
   it('treats rendered and source-style Markdown as different find surfaces', () => {
     const { rerender } = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'markdown', content: '# alpha' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Find in file' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Find in viewer' }), { target: { value: 'alpha' } });
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'markdown', content: '# alpha', renderMode: 'plainLargeText' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
     expect(screen.queryByRole('textbox', { name: 'Find in viewer' })).toBeNull();
   });
@@ -524,9 +524,9 @@ describe('MetaViewer payload routing', () => {
 
   it('resets find state when the viewed absolutePath changes', async () => {
     const { rerender } = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'text', content: 'alpha\nbeta' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Find in file' }));
@@ -534,9 +534,9 @@ describe('MetaViewer payload routing', () => {
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, absolutePath: '/tmp/project/other', kind: 'text', content: 'alpha\nbeta' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Find in viewer' })).toBeNull());
@@ -544,9 +544,9 @@ describe('MetaViewer payload routing', () => {
 
   it('replaces results when the viewed content changes under the same path and kind', async () => {
     const { rerender } = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'text', content: 'alpha\nbeta' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Find in file' }));
@@ -554,9 +554,9 @@ describe('MetaViewer payload routing', () => {
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'text', content: 'gamma\ndelta' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Find in viewer' })).toHaveValue('alpha'));
@@ -565,9 +565,9 @@ describe('MetaViewer payload routing', () => {
 
   it('preserves and re-reveals the semantic active match when insertions move it', async () => {
     const { rerender } = render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'text', content: 'alpha\nbeta\ngamma' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Find in file' }));
@@ -582,9 +582,9 @@ describe('MetaViewer payload routing', () => {
     codeViewMockState.scrollToCalls.length = 0;
 
     rerender(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'text', content: 'intro\nalpha\nbeta\ngamma' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     await waitFor(() => expect(screen.getByText('1 of 1')).toBeInTheDocument());
@@ -595,9 +595,9 @@ describe('MetaViewer payload routing', () => {
 
   it('keeps repeated identical file matches distinct', async () => {
     render(
-      <ReviewNotesProvider>
+      <ReviewNotesHarness>
         <MetaViewer payload={{ ...textCommon, kind: 'text', content: 'same\nsame\nsame' }} />
-      </ReviewNotesProvider>,
+      </ReviewNotesHarness>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Find in file' }));

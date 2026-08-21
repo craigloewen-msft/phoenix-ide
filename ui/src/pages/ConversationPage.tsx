@@ -118,7 +118,7 @@ const CommissionReviewViewer = lazy(() =>
   import('../features/commissionReview/CommissionReviewViewer').then((m) => ({ default: m.CommissionReviewViewer })),
 );
 
-import { ReviewNotesProvider } from '../contexts/ReviewNotesContext';
+import { ReviewNotesScope } from '../contexts/ReviewNotesContext';
 import { useViewerSlot } from '../contexts/ViewerSlotContext';
 import { isReviewFocusEligible, resolvePaneContent, type PaneContent } from './conversationPaneContent';
 import { useConversationReadiness } from '../contexts/useConversationReadiness';
@@ -214,16 +214,22 @@ export function ConversationPage({ routePrefix = '/c', composerQuickAction }: Co
       .catch(() => {});
     return () => { cancelled = true; };
   }, [location.hash, navigate, routePrefix, slug]);
-  return (
-    <ReviewNotesProvider scopeKey={slug}>
+  // The notes store itself lives in App, above the router, so a pile survives
+  // leaving this route. This only declares which conversation's pile is active.
+  const page = (
+    <>
       {/* The viewer slot (prose / diff / browser) is provided by DesktopLayout,
           which wraps every conversation route. Mounted above
           ConversationPageContent's viewer early-returns so draft persistence
           survives composer unmounts. */}
       {slug && <DraftLifecycle slug={slug} />}
       <ConversationPageContent routePrefix={routePrefix} composerQuickAction={composerQuickAction} />
-    </ReviewNotesProvider>
+    </>
   );
+  // No slug is no conversation, so there is nothing to anchor notes to. Leaving
+  // the scope unmounted makes a review-note consumer throw rather than write to
+  // a pile no conversation owns.
+  return slug ? <ReviewNotesScope scopeKey={slug}>{page}</ReviewNotesScope> : page;
 }
 
 function RecoveryBanner({ message, recoveryKind }: { message: string; recoveryKind: string }) {
