@@ -19,6 +19,12 @@ const TerminalPanel = lazy(() =>
   import('../components/TerminalPanel').then((m) => ({ default: m.TerminalPanel })),
 );
 
+// Lazy for the same reason as the terminal: the map is only meaningful on this
+// page, and its SVG scene plus camera code should not weigh on any other route.
+const KingdomMap = lazy(() =>
+  import('../components/Kingdom/KingdomMap').then((m) => ({ default: m.KingdomMap })),
+);
+
 const GLOBAL_TERMINAL_COLLAPSED_PX = 32;
 
 function formatBytes(bytes: number): string {
@@ -246,6 +252,30 @@ export function NewConversationPage({ desktopMode }: NewConversationPageProps = 
       )}
 
       <main className="new-conv-main" data-app-scroll-owner>
+        {/* The kingdom: every land and the houses standing in it. Placed above
+            the composer because choosing *where* to work precedes saying what
+            to work on, and clicking a land sets the composer's directory. */}
+        <section className="new-conv-kingdom desktop-only" aria-label="Your kingdom">
+          <Suspense fallback={<div className="new-conv-kingdom__placeholder" />}>
+            <KingdomMap
+              onChooseLand={(path) => {
+                conv.setCwd(path);
+                textareaRef.current?.focus();
+              }}
+              onOpenTask={(land, house) => {
+                // Selecting a standing house sets the land and seeds the
+                // composer with that task, so the map is a way *into* work
+                // rather than a read-only picture of it.
+                conv.setCwd(land.path);
+                handleDraftChange(
+                  `I want to work on task ${house.taskId} (${house.slug}).`,
+                );
+                textareaRef.current?.focus();
+              }}
+            />
+          </Suspense>
+        </section>
+
         {/* Desktop: workbench card */}
         <div className="new-conv-card desktop-only">
           <ConversationSettings

@@ -17,6 +17,7 @@ import {
   getConversationProjectLabel,
   isLowValueIdentifier,
 } from '../utils/conversationIdentity';
+import { emitKingdomHighlight } from './Kingdom/kingdomHighlight';
 import './ConversationList.css';
 
 
@@ -232,7 +233,20 @@ export const ConversationRow = memo(function ConversationRow({
     && (isCompactCompletedChainMember || isChainLatest || isActive || isActionableDisplayState(displayState));
 
   return (
-    <li className={classes} data-id={conv.id}>
+    <li
+      className={classes}
+      data-id={conv.id}
+      // Hovering a conversation lights up the house it is building on the
+      // Kingdom map. Bound at the <li> so the whole row is the target, and
+      // emitted rather than lifted into shared state because the map may not
+      // be mounted at all (see kingdomHighlight).
+      onMouseEnter={() => emitKingdomHighlight({
+        kind: 'conversation',
+        conversationSlug: conv.slug,
+        projectId: conv.project_id ?? null,
+      })}
+      onMouseLeave={() => emitKingdomHighlight(null)}
+    >
       <div
         className="conv-item-main"
         onClick={() => onClick(conv)}
@@ -768,11 +782,11 @@ export function ConversationList({
               type="button"
               className="conversation-list-brand"
               onClick={() => navigate('/')}
-              title="Phoenix"
-              aria-label="Phoenix home"
+              title="TheDome"
+              aria-label="TheDome home"
             >
-              <img src="/phoenix.svg" alt="" className="conversation-list-brand-logo" />
-              <span>Phoenix</span>
+              <img src="/dome.svg" alt="" className="conversation-list-brand-logo" />
+              <span>TheDome</span>
             </button>
             <div className="conversation-list-subnav">
               <button

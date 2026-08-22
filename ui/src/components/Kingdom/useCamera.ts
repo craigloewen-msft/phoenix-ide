@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+
+export interface Camera {
+  scale: number;
+  x: number;
+  y: number;
+}
+
+export const MIN_SCALE = 0.25;
+export const MAX_SCALE = 2.5;
+
+export function clampScale(scale: number): number {
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+}
+
+/**
+ * Zoom toward a focal point, keeping the world position under that point fixed.
+ *
+ * Zooming about the viewport centre instead would drift whatever the user is
+ * looking at off-screen, which is the difference between a map that feels
+ * direct and one that feels like it is fighting back.
+ */
+export function zoomAt(camera: Camera, factor: number, fx: number, fy: number): Camera {
+  const scale = clampScale(camera.scale * factor);
+  // Solve for the pan that leaves (fx, fy) over the same world point:
+  //   (f - x) / s  ==  (f - x') / s'
+  const ratio = scale / camera.scale;
+  return {
+    scale,
+    x: fx - (fx - camera.x) * ratio,
+    y: fy - (fy - camera.y) * ratio,
+  };
+}
+
+interface UseCameraResult {
+  camera: Camera;
+  /** True while a drag-pan is in flight, for cursor affordance. */
+  panning: boolean;
+  zoomBy: (factor: number) => void;
+  fit: (worldW: number, worldH: number, worldMinX: number, worldMinY: number) => void;
+}
+
+/**
+ * Pointer-driven camera for the Kingdom map.
+ *
+ * Wheel zooms about the cursor; drag pans. The wheel listener is attached
+ * natively rather than through React's `onWheel` because React attaches wheel
+ * passively at the root, and a passive listener cannot call `preventDefault` —
+ * without which the browser scrolls the page while the user is zooming the map.
+ */
+export function useCamera(viewportRef: RefObject<HTMLElement | null>): UseCameraResult {
+  const [camera, setCamera] = useState<Camera>({ scale: 1, x: 0, y: 0 });
+  const [panning, setPanning] = useState(false);
+  const dragRef = useRef<{ id: number; startX: number; startY: number; camX: number; camY: number } | null>(null);
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return undefined;
+
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const rect = el.getBoundingClientRect();
+      // deltaY is in lines for some devices and pixels for others; exponentiating
+      // a per-notch constant keeps the zoom rate perceptually even across both,
+      // and makes zoom-in and zoom-out exact inverses.
+      const factor = Math.exp(-event.deltaY * 0.0015);
+      setCamera((prev) =>
+        zoomAt(prev, factor, event.clientX - rect.left, event.clientY - rect.top),
+      );
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [viewportRef]);
+
+  useEffect(() => {
+    const onMove = (event: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || drag.id !== event.pointerId) return;
+      setCamera((prev) => ({
+        ...prev,
+        x: drag.camX + (event.clientX - drag.startX),
+        y: drag.camY + (event.clientY - drag.startY),
+      }));
+    };
+    const onUp = (event: PointerEvent) => {
+      if (dragRef.current?.id !== event.pointerId) return;
+      dragRef.current = null;
+      setPanning(false);
+    };
+    // Bound on window, not the viewport: a pan that leaves the element must keep
+    // tracking, and must still end if the pointer is released outside it.
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return undefined;
+    const onDown = (event: PointerEvent) => {
+      // Primary button only, and never when the press begins on an interactive
+      // element: dragging off a house button would otherwise swallow its click.
+      if (event.button !== 0) return;
+      if ((event.target as HTMLElement).closest('button, a')) return;
+      dragRef.current = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        camX: camera.x,
+        camY: camera.y,
+      };
+      setPanning(true);
+    };
+    el.addEventListener('pointerdown', onDown);
+    return () => el.removeEventListener('pointerdown', onDown);
+  }, [viewportRef, camera.x, camera.y]);
+
+  const zoomBy = useCallback((factor: number) => {
+    const el = viewportRef.current;
+    const cx = el ? el.clientWidth / 2 : 0;
+    const cy = el ? el.clientHeight / 2 : 0;
+    setCamera((prev) => zoomAt(prev, factor, cx, cy));
+  }, [viewportRef]);
+
+  const fit = useCallback(
+    (worldW: number, worldH: number, worldMinX: number, worldMinY: number) => {
+      const el = viewportRef.current;
+      if (!el || worldW <= 0 || worldH <= 0) return;
+      const pad = 72;
+      const scale = clampScale(
+        Math.min(
+          (el.clientWidth - pad * 2) / worldW,
+          (el.clientHeight - pad * 2) / worldH,
+        ),
+      );
+      setCamera({
+        scale,
+        x: el.clientWidth / 2 - (worldMinX + worldW / 2) * scale,
+        y: el.clientHeight / 2 - (worldMinY + worldH / 2) * scale,
+      });
+    },
+    [viewportRef],
+  );
+
+  return { camera, panning, zoomBy, fit };
+}

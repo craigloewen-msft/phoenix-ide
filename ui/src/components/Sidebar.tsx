@@ -14,6 +14,7 @@ import { subscribeModels } from '../modelsPoller';
 import { ConversationContext } from '../conversation/ConversationContext';
 import { getDisambiguatedPathLabels } from '../utils/conversationIdentity';
 import { useOptionalFileExplorer } from '../hooks/useFileExplorer';
+import { emitKingdomHighlight } from './Kingdom/kingdomHighlight';
 
 const PROJECT_FILTER_KEY = 'phoenix:sidebar-project-filter';
 const COLLAPSED_DOT_LIMIT = 9;
@@ -349,8 +350,8 @@ export function Sidebar({
         <button className="sidebar-icon-btn sidebar-toggle" onClick={onToggle} title="Expand sidebar">
           <ChevronRight />
         </button>
-        <button className="sidebar-icon-btn" onClick={handleHomeClick} title="Phoenix">
-          <img src="/phoenix.svg" alt="Phoenix" className="sidebar-logo-icon" />
+        <button className="sidebar-icon-btn" onClick={handleHomeClick} title="TheDome">
+          <img src="/dome.svg" alt="TheDome" className="sidebar-logo-icon" />
         </button>
         <button
           className={`sidebar-icon-btn sidebar-new-btn ${isOnNewPage ? 'disabled' : ''}`}
@@ -425,8 +426,8 @@ export function Sidebar({
           <ChevronLeft />
         </button>
         <button className="sidebar-brand" onClick={handleHomeClick}>
-          <img src="/phoenix.svg" alt="Phoenix" className="sidebar-logo" />
-          <span className="sidebar-brand-text">Phoenix</span>
+          <img src="/dome.svg" alt="TheDome" className="sidebar-logo" />
+          <span className="sidebar-brand-text">TheDome</span>
         </button>
         <button
           className={`btn-primary sidebar-new-btn ${isOnNewPage ? 'disabled' : ''}`}
@@ -476,6 +477,9 @@ export function Sidebar({
                   key={p.id}
                   className={`project-tab ${activeProjectId === p.id ? 'active' : ''}`}
                   onClick={() => setActiveProjectId(p.id)}
+                  // Hovering a project tab lights its whole land on the map.
+                  onMouseEnter={() => emitKingdomHighlight({ kind: 'land', projectId: p.id })}
+                  onMouseLeave={() => emitKingdomHighlight(null)}
                   title={p.canonical_path}
                   aria-pressed={activeProjectId === p.id}
                 >

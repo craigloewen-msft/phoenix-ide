@@ -1,0 +1,468 @@
+/*
+ * The Kingdom map.
+ *
+ * Colour comes from the app's existing tokens rather than a private palette, so
+ * the map follows the user's theme. Land and house fills are derived from the
+ * accent tokens at low alpha, which keeps the scene tinted rather than
+ * introducing a second colour system to maintain.
+ */
+
+.kingdom {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(88 166 255 / 9%) 0%, transparent 60%),
+    var(--bg-primary);
+}
+
+/* --- chrome --------------------------------------------------------------- */
+
+.kingdom__chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  flex: 0 0 auto;
+}
+
+.kingdom__seat {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kingdom__seat-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-purple);
+}
+
+.kingdom__seat-path {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kingdom__tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.kingdom__stat {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.kingdom__zoom {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  min-width: 42px;
+  text-align: center;
+}
+
+.kingdom__btn {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.kingdom__btn:hover {
+  background: var(--bg-primary);
+  border-color: var(--accent-blue);
+}
+
+.kingdom__btn--wide {
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* --- viewport ------------------------------------------------------------- */
+
+.kingdom__viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.kingdom__viewport--panning {
+  cursor: grabbing;
+}
+
+.kingdom__world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.kingdom__svg {
+  overflow: visible;
+  display: block;
+}
+
+.kingdom__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
+}
+
+/* --- land ----------------------------------------------------------------- */
+
+.kingdom-land {
+  transition: opacity 200ms ease;
+}
+
+.kingdom-land--dimmed {
+  opacity: 0.28;
+}
+
+.kingdom-land__ground {
+  fill: color-mix(in srgb, var(--accent-green) 12%, var(--bg-tertiary));
+  stroke: none;
+}
+
+.kingdom-land__edge {
+  fill: none;
+  stroke: var(--border-color);
+  stroke-width: 1.5;
+  transition: stroke 200ms ease, stroke-width 200ms ease;
+}
+
+.kingdom-land--highlighted .kingdom-land__edge {
+  stroke: var(--accent-blue);
+  stroke-width: 2.5;
+}
+
+.kingdom-land--highlighted .kingdom-land__ground {
+  fill: color-mix(in srgb, var(--accent-blue) 16%, var(--bg-tertiary));
+}
+
+.kingdom-land__name {
+  fill: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kingdom-land__count {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.kingdom-land__banner {
+  pointer-events: none;
+}
+
+/* --- build plot ----------------------------------------------------------- */
+
+.kingdom-land__build {
+  cursor: pointer;
+}
+
+.kingdom-land__build-plot {
+  fill: transparent;
+  stroke: var(--accent-blue);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  opacity: 0.45;
+  transition: opacity 150ms ease, fill 150ms ease;
+}
+
+.kingdom-land__build-plus {
+  stroke: var(--accent-blue);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.6;
+  transition: opacity 150ms ease;
+}
+
+.kingdom-land__build:hover .kingdom-land__build-plot,
+.kingdom-land__build:focus-visible .kingdom-land__build-plot {
+  opacity: 1;
+  fill: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+}
+
+.kingdom-land__build:hover .kingdom-land__build-plus,
+.kingdom-land__build:focus-visible .kingdom-land__build-plus {
+  opacity: 1;
+}
+
+/* --- houses --------------------------------------------------------------- */
+
+.kingdom-house {
+  cursor: pointer;
+  transition: opacity 200ms ease, transform 150ms ease;
+}
+
+.kingdom-house:focus {
+  outline: none;
+}
+
+.kingdom-house__shadow {
+  fill: rgb(0 0 0 / 26%);
+  filter: blur(1px);
+}
+
+.kingdom-house__wall {
+  stroke: rgb(0 0 0 / 22%);
+  stroke-width: 0.6;
+}
+
+.kingdom-house__wall--left {
+  fill: color-mix(in srgb, var(--text-muted) 55%, #000);
+}
+
+.kingdom-house__wall--right {
+  fill: color-mix(in srgb, var(--text-muted) 72%, #000);
+}
+
+.kingdom-house__roof {
+  fill: var(--text-secondary);
+  stroke: rgb(0 0 0 / 26%);
+  stroke-width: 0.6;
+}
+
+.kingdom-house__ridge {
+  stroke: rgb(0 0 0 / 18%);
+  stroke-width: 0.6;
+}
+
+.kingdom-house__window {
+  fill: rgb(0 0 0 / 30%);
+}
+
+.kingdom-house__plot {
+  fill: transparent;
+  stroke: var(--text-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  opacity: 0.55;
+}
+
+/* Settled: finished work. Muted and low-contrast so completed work recedes
+   without disappearing -- it is the history of the land. */
+.kingdom-house--settled .kingdom-house__roof {
+  fill: color-mix(in srgb, var(--accent-green) 34%, var(--bg-tertiary));
+}
+
+.kingdom-house--settled {
+  opacity: 0.72;
+}
+
+/* Lit: in progress. The only state that emits light, because it is the only
+   state where something is happening right now. */
+.kingdom-house--lit .kingdom-house__roof {
+  fill: color-mix(in srgb, var(--accent-blue) 62%, var(--bg-tertiary));
+}
+
+.kingdom-house--lit .kingdom-house__window {
+  fill: var(--accent-yellow);
+  animation: kingdom-window-flicker 3.2s ease-in-out infinite;
+}
+
+.kingdom-house--lit .kingdom-house__wall--right {
+  fill: color-mix(in srgb, var(--accent-blue) 26%, #000);
+}
+
+/* Halted: blocked. Warning-coloured roof, no light. */
+.kingdom-house--halted .kingdom-house__roof {
+  fill: color-mix(in srgb, var(--accent-red) 48%, var(--bg-tertiary));
+}
+
+.kingdom-house--halted .kingdom-house__window {
+  fill: rgb(0 0 0 / 45%);
+}
+
+.kingdom-house--dimmed {
+  opacity: 0.22;
+}
+
+.kingdom-house--highlighted {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.kingdom-house--highlighted .kingdom-house__roof {
+  fill: var(--accent-purple);
+  stroke: var(--text-primary);
+  stroke-width: 1.2;
+}
+
+.kingdom-house--highlighted .kingdom-house__window {
+  fill: var(--text-primary);
+}
+
+.kingdom-house:hover .kingdom-house__roof,
+.kingdom-house:focus-visible .kingdom-house__roof {
+  stroke: var(--accent-blue);
+  stroke-width: 1.4;
+}
+
+/* A house that arrived after load rises from its plot once. */
+.kingdom-house--fresh {
+  animation: kingdom-raise 700ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.kingdom__svg--focusing .kingdom-house--highlighted {
+  animation: kingdom-beacon 1.2s ease-in-out infinite;
+}
+
+/* --- legend --------------------------------------------------------------- */
+
+.kingdom__legend {
+  display: flex;
+  gap: 14px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  flex: 0 0 auto;
+}
+
+.kingdom__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.kingdom__legend-item::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: currentcolor;
+}
+
+.kingdom__legend-item--lit::before {
+  background: var(--accent-blue);
+}
+
+.kingdom__legend-item--halted::before {
+  background: var(--accent-red);
+}
+
+.kingdom__legend-item--settled::before {
+  background: var(--accent-green);
+}
+
+.kingdom__legend-item--foundation::before {
+  background: transparent;
+  border: 1px dashed var(--text-muted);
+}
+
+/* --- empty / error -------------------------------------------------------- */
+
+.kingdom--message {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  padding: 32px;
+}
+
+.kingdom__message-text {
+  color: var(--text-primary);
+  font-size: 14px;
+  margin: 0;
+}
+
+.kingdom__message-hint {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 0;
+  max-width: 44ch;
+}
+
+/* --- animation ------------------------------------------------------------ */
+
+@keyframes kingdom-window-flicker {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  45% {
+    opacity: 0.55;
+  }
+
+  60% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes kingdom-raise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kingdom-beacon {
+  0%, 100% {
+    filter: none;
+  }
+
+  50% {
+    filter: drop-shadow(0 0 7px var(--accent-purple));
+  }
+}
+
+/* The map's motion is decorative: a flickering window and a pulsing beacon
+   convey nothing that the colour and shape do not already carry, so removing
+   them costs no information. */
+@media (prefers-reduced-motion: reduce) {
+  .kingdom-house--lit .kingdom-house__window,
+  .kingdom__svg--focusing .kingdom-house--highlighted,
+  .kingdom-house--fresh {
+    animation: none;
+  }
+}
+
+/* The kingdom map on the new-conversation page. A fixed viewport height rather
+   than flex-grow: the composer below it must stay reachable without scrolling
+   past a map that would otherwise absorb all available space. */
+.new-conv-kingdom {
+  height: clamp(280px, 42vh, 520px);
+  margin: 0 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.new-conv-kingdom__placeholder {
+  height: 100%;
+  background: var(--bg-secondary);
+}
