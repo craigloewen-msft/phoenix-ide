@@ -1,14 +1,14 @@
 /**
- * Pure mapping layer between Phoenix file review-note anchors and Pierre's
+ * Pure mapping layer between TheDome file review-note anchors and Pierre's
  * `@pierre/diffs` *file* model (the non-diff `CodeViewFileItem`). Mirror of
  * `pierreDiffMapping` for the single-file viewer: nothing here touches the DOM,
  * React, or Pierre's rendered output — it only converts a file's raw text and
- * Phoenix `kind: 'file'` anchors into a Pierre `CodeViewFileItem` /
+ * TheDome `kind: 'file'` anchors into a Pierre `CodeViewFileItem` /
  * `LineAnnotation`s and back. Unit-tested in `pierreFileMapping.test.ts`.
  *
  * A file viewer shows exactly one file, so identity is trivial: a single item
  * id derived from the absolute path. Annotations carry no side (unlike diffs):
- * a file note anchors on a bare 1-based line number, and the full Phoenix
+ * a file note anchors on a bare 1-based line number, and the full TheDome
  * anchor rides in the annotation metadata so jump/indicator logic reads typed
  * data rather than reconstructing it.
  */
@@ -17,7 +17,7 @@ import type { CodeViewFileItem, LineAnnotation } from '@pierre/diffs';
 import type { NoteAnchor, ReviewNote } from '../../contexts/ReviewNotesContext';
 
 /**
- * Metadata stored on every Pierre file annotation. The full Phoenix anchor is
+ * Metadata stored on every Pierre file annotation. The full TheDome anchor is
  * kept verbatim so jump/indicator logic reads typed data rather than
  * re-deriving it from the line number.
  */
@@ -65,7 +65,7 @@ export function lineTextAt(content: string, lineNumber: number): string {
   return content.slice(start, end === -1 ? content.length : end);
 }
 
-/** Convert a single Phoenix review note into a Pierre file line annotation.
+/** Convert a single TheDome review note into a Pierre file line annotation.
  *  Returns null for anything that isn't a file-anchored note for this path. */
 export function noteToAnnotation(note: ReviewNote, filePath: string): PhoenixFileAnnotation | null {
   const a = note.anchor;

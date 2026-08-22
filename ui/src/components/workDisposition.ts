@@ -19,7 +19,7 @@ import type { PrStatusResponse } from '../api';
 /**
  * The push-forward verb in the RESOLVE zone. External-link variants carry the
  * PR's GitHub url + number so the component renders an honest `<a>` (REQ-WAB-010);
- * Phoenix has no merge API and never opens a non-passing PR as "Merge".
+ * TheDome has no merge API and never opens a non-passing PR as "Merge".
  */
 export type ResolveVerb =
   | { kind: 'address_feedback' }

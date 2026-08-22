@@ -74,7 +74,7 @@ export function StreamingMessage({
 
 interface StreamingMessageViewProps {
   buffer: StreamingBuffer | null;
-  // Render the Phoenix/timestamp header iff this stream is the turn's first agent
+  // Render the TheDome/timestamp header iff this stream is the turn's first agent
   // message, so the header row is present during streaming and does not pop in
   // (shifting content down) on finalize. Defaults true for tests/standalone use.
   isFirstInTurn?: boolean;
@@ -108,7 +108,7 @@ export function StreamingMessageView({ buffer, isFirstInTurn = true, rootDir, on
     <div className="message agent">
       {isFirstInTurn && (
         <div className="message-header">
-          <span className="message-sender">Phoenix</span>
+          <span className="message-sender">TheDome</span>
           <span className="message-time" title={new Date(buffer.startedAt).toLocaleString()}>
             {formatMessageTime(startedAtIso)}
           </span>

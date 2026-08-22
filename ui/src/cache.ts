@@ -1,4 +1,4 @@
-// Phoenix IDE Cache Layer using IndexedDB
+// TheDome IDE Cache Layer using IndexedDB
 // Simplified: Pure get/put storage, no TTL or staleness logic
 
 import { generateUUID } from './utils/uuid';
@@ -63,7 +63,7 @@ export class CacheDB {
       // and the app shows an empty sidebar with no /api/conversations request.
       const timeoutId = window.setTimeout(() => {
         console.warn(
-          '[cacheDB] IDB open timed out after 5s — likely blocked by another Phoenix tab. ' +
+          '[cacheDB] IDB open timed out after 5s — likely blocked by another TheDome tab. ' +
             'Aborting cache; live network refresh will proceed.',
         );
         reject(new Error('cacheDB: IDB open timed out'));
@@ -81,7 +81,7 @@ export class CacheDB {
       request.onblocked = () => {
         // Stays open until either the holding tab closes or the timeout above fires.
         console.warn(
-          '[cacheDB] IDB open blocked — another Phoenix tab is holding the DB at a different version. Will time out in 5s.',
+          '[cacheDB] IDB open blocked — another TheDome tab is holding the DB at a different version. Will time out in 5s.',
         );
       };
 

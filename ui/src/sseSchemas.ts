@@ -464,7 +464,7 @@ export const SseWorkScopeUpdateDataSchema = v.pipe(
 ) satisfies v.GenericSchema<unknown, WireWorkScopeUpdateData>;
 
 // ---------------------------------------------------------------------------
-// Chain Q&A wire-event schemas (Phoenix Chains v1, REQ-CHN-004 / 005).
+// Chain Q&A wire-event schemas (TheDome Chains v1, REQ-CHN-004 / 005).
 //
 // Distinct from the conversation-scoped events above because chain
 // broadcasters carry a per-question demux discriminator (`chain_qa_id`)

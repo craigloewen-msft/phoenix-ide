@@ -776,7 +776,7 @@ interface AgentMessageProps {
   activeToolUseId?: string | undefined;
   liveBashProgress?: import('../conversation/atom').ConversationAtom['liveBashProgress'];
   /**
-   * When false, suppresses the "Phoenix HH:MM" header row. Used by the list
+   * When false, suppresses the "TheDome HH:MM" header row. Used by the list
    * to collapse repeated headers across a run of consecutive agent messages
    * within the same turn. Defaults to true so callers that don't set it keep
    * the original behavior.
@@ -1019,12 +1019,12 @@ function AgentMessageImpl({ message, toolResults, onOpenFile, onOpenCommissionRe
     <div id={`message-${message.message_id}`} className="message agent" data-sequence-id={message.sequence_id}>
       {!isFirstInTurn && (
         <div className="message-mobile-copy-row">
-          <MessageCopyButton message={message} title="Copy Phoenix message" />
+          <MessageCopyButton message={message} title="Copy TheDome message" />
         </div>
       )}
       {isFirstInTurn && (
         <div className="message-header">
-          <span className="message-sender">Phoenix</span>
+          <span className="message-sender">TheDome</span>
           {timestamp && (
             <span className="message-time" title={new Date(timestamp).toLocaleString()}>
               {formatMessageTime(timestamp)}
@@ -1053,7 +1053,7 @@ function AgentMessageImpl({ message, toolResults, onOpenFile, onOpenCommissionRe
             return null;
           })()}
           <span className="message-header-actions">
-            <MessageCopyButton message={message} title="Copy Phoenix message" />
+            <MessageCopyButton message={message} title="Copy TheDome message" />
           </span>
         </div>
       )}

@@ -71,7 +71,7 @@ export function CommissionReviewApproval({
             <p className="commission-review-approval__eyebrow">Capital spend request</p>
             <h2 id={headingId} className="commission-review-approval__title">Commission code review?</h2>
             <p id={summaryId} className="commission-review-approval__summary">
-              Review tokens will be spent only after explicit approval. Phoenix reviews committed changes only.
+              Review tokens will be spent only after explicit approval. TheDome reviews committed changes only.
             </p>
           </div>
           <div className="commission-review-approval__state" aria-live="polite">

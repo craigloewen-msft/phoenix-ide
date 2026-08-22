@@ -97,7 +97,7 @@ export function DesktopMultiPrConversationFixture({ scenario }: { scenario: Desk
           />
         </ViewerSlotProvider>
         <section className="desktop-multi-pr-conversation-input" aria-label="Message input preview">
-          <span>Message Phoenix…</span><button type="button">Send</button>
+          <span>Message TheDome…</span><button type="button">Send</button>
         </section>
       </main>
     </MemoryRouter>

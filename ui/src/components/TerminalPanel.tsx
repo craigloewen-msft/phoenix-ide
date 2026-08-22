@@ -100,7 +100,7 @@ function readXtermTheme(): ITheme {
  *   endpoint and gets reclaimed onto the shared session.
  * - `global`: the singleton terminal surfaced on `/new`. Not bound to
  *   any conversation; survives every individual conversation; lives for
- *   the lifetime of the Phoenix process.
+ *   the lifetime of the TheDome process.
  */
 export type TerminalScope =
   | { kind: 'conversation'; conversationId: string }
@@ -132,11 +132,11 @@ interface TerminalPanelProps {
   cwd?: string;
   /** Server-user's $SHELL, used to tailor the absent-state hint snippet. */
   shell?: string | undefined;
-  /** Server-user's $HOME, used by the "let Phoenix set this up for me"
+  /** Server-user's $HOME, used by the "let TheDome set this up for me"
    *  button as the seeded conversation's working directory (REQ-TERM-020). */
   homeDir?: string | undefined;
   /**
-   * Called when the user clicks "Let Phoenix set this up for me" in the
+   * Called when the user clicks "Let TheDome set this up for me" in the
    * snippet modal. The parent owns navigation and the createConversation
    * API call because it has the conversation id, model, and router context.
    * TerminalPanel just builds the prompt and hands it off.
@@ -249,7 +249,7 @@ function formatDuration(ms: number): string {
 
 /**
  * REQ-TERM-020: build the initial prompt that the seeded conversation will
- * hydrate into its input area. The prompt asks Phoenix to investigate the
+ * hydrate into its input area. The prompt asks TheDome to investigate the
  * user's dotfiles setup, pick the right target file, and apply the OSC 133
  * snippet safely without touching unrelated configuration.
  *
@@ -257,7 +257,7 @@ function formatDuration(ms: number): string {
  * hits Send (REQ-SEED-001).
  */
 function buildAssistPrompt(shellPath: string, snippet: ShellSnippet): string {
-  return `I want to enable OSC 133 shell integration in my shell so Phoenix IDE's terminal HUD can track my commands (running, exit codes, durations). My shell is ${shellPath}.
+  return `I want to enable OSC 133 shell integration in my shell so TheDome IDE's terminal HUD can track my commands (running, exit codes, durations). My shell is ${shellPath}.
 
 Please:
 
@@ -265,7 +265,7 @@ Please:
    - Whether ~/.zshrc (or equivalent for bash/fish) exists and whether it's a regular file or a symlink
    - Framework markers: oh-my-zsh, prezto, zim, powerlevel10k, starship
    - Dotfile managers: chezmoi (~/.local/share/chezmoi/), yadm (~/.yadm/ or ~/.config/yadm/), stow/dotbot/rcm (symlinked targets to a git repo), home-manager / NixOS (read-only generated configs)
-   - Existing "Phoenix terminal integration" marker comments (idempotency — if already installed, tell me and exit)
+   - Existing "TheDome terminal integration" marker comments (idempotency — if already installed, tell me and exit)
 
 2. DECIDE the right place to write the snippet:
    - oh-my-zsh → create ~/.oh-my-zsh/custom/phoenix-integration.zsh (auto-sourced)
@@ -276,7 +276,7 @@ Please:
    - plain → append to ~/.zshrc (or ~/.bashrc for bash)
    - NixOS / home-manager → DO NOT EDIT. Tell me where to manually add the snippet in my home.nix.
 
-3. VERIFY BEFORE WRITE. Check if the snippet is already present (grep for "Phoenix terminal integration" or \`__phoenix_precmd\`). If so, confirm with me and exit without changes.
+3. VERIFY BEFORE WRITE. Check if the snippet is already present (grep for "TheDome terminal integration" or \`__phoenix_precmd\`). If so, confirm with me and exit without changes.
 
 4. APPLY the edit. Do not touch unrelated configuration.
 
@@ -1082,7 +1082,7 @@ export function TerminalPanel({
   };
 
   // REQ-TERM-020: build a detailed prompt for a seeded conversation that
-  // asks Phoenix to investigate the user's dotfiles setup and apply the
+  // asks TheDome to investigate the user's dotfiles setup and apply the
   // integration snippet safely. The parent handles the API call + navigation.
   const [assistInFlight, setAssistInFlight] = useState(false);
   const canAssist =
@@ -1291,7 +1291,7 @@ export function TerminalPanel({
                 <>
                   <p className="terminal-snippet-modal-help">
                     Paste this into <code>{snippet.rcFile}</code>, then re-source
-                    it (or restart your shell). Phoenix will detect the markers
+                    it (or restart your shell). TheDome will detect the markers
                     on the next terminal session.
                   </p>
                   <pre className="terminal-snippet-modal-pre">{snippet.snippet}</pre>
@@ -1314,14 +1314,14 @@ export function TerminalPanel({
                           : 'Shell or home directory unknown'
                       }
                     >
-                      {assistInFlight ? 'Starting…' : 'Let Phoenix set this up for me'}
+                      {assistInFlight ? 'Starting…' : 'Let TheDome set this up for me'}
                     </button>
                   </div>
                 </>
               ) : (
                 <p className="terminal-snippet-modal-help">
-                  Phoenix doesn't ship a built-in shell integration snippet for{' '}
-                  <code>{shellLabel}</code>. Phoenix consumes OSC 133 (FinalTerm
+                  TheDome doesn't ship a built-in shell integration snippet for{' '}
+                  <code>{shellLabel}</code>. TheDome consumes OSC 133 (FinalTerm
                   shell integration) and OSC 7 (cwd reporting); if your shell can
                   emit those sequences, the rich HUD will activate automatically.
                 </p>

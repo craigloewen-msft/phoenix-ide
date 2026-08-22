@@ -91,7 +91,7 @@ export function ContextIndicator({ used, max, conversationId, onTriggerContinuat
 
   const usageText = `Context window usage: ${formatTokens(used)} / ${formatTokens(max)} tokens (${percent.toFixed(1)}%).`;
   const tooltipText = canTrigger
-    ? `${usageText} Phoenix can prepare a handoff summary for a continuation conversation.`
+    ? `${usageText} TheDome can prepare a handoff summary for a continuation conversation.`
     : usageText;
 
   const handleTrigger = () => {

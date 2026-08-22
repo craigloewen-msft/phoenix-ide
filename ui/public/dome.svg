@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The Dome: a protective shell over the ground it covers -->
+  <defs>
+    <linearGradient id="domeGlass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a371f7" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#58a6ff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#58a6ff" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="domeRim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#58a6ff"/>
+      <stop offset="50%" stop-color="#a371f7"/>
+      <stop offset="100%" stop-color="#58a6ff"/>
+    </linearGradient>
+  </defs>
+  <!-- Dome shell -->
+  <path d="M4 23 A12 12 0 0 1 28 23 Z" fill="url(#domeGlass)"/>
+  <path d="M4 23 A12 12 0 0 1 28 23" fill="none" stroke="url(#domeRim)" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Meridian, so the shell reads as a volume rather than an arch -->
+  <path d="M16 11 A7.5 12 0 0 1 16 23" fill="none" stroke="#a371f7" stroke-width="0.9" opacity="0.5"/>
+  <path d="M16 11 A7.5 12 0 0 0 16 23" fill="none" stroke="#58a6ff" stroke-width="0.9" opacity="0.5"/>
+  <!-- The house it protects -->
+  <path d="M13 23 v-4.2 l3-2.4 3 2.4 V23 Z" fill="#e6edf3" opacity="0.92"/>
+  <!-- Ground: the dome sits on it, does not replace it -->
+  <path d="M3 23 h26" stroke="#3fb950" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

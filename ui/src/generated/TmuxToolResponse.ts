@@ -8,7 +8,7 @@
  */
 export type TmuxToolResponse = { 
 /**
- * `ok` (subprocess exited normally), `timed_out` (Phoenix-side
+ * `ok` (subprocess exited normally), `timed_out` (TheDome-side
  * `wait_seconds` expired), or `cancelled` (turn cancellation token).
  */
 status: string, exit_code: number | null, duration_ms: number, stdout: string, stderr: string, truncated: boolean, };

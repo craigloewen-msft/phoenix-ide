@@ -53,7 +53,7 @@ export function LocalServicesPanel() {
   if (visibleServices.length === 0) return null;
 
   return (
-    <section className="local-services" aria-label="Local services discovered on the Phoenix host">
+    <section className="local-services" aria-label="Local services discovered on the TheDome host">
       <button className="local-services-header" onClick={toggleExpanded} aria-expanded={expanded}>
         <span>Local Services</span>
         <span className="local-services-count">{visibleServices.length}</span>

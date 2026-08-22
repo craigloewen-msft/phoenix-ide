@@ -3,9 +3,9 @@
  * tests. The real CodeView tokenizes asynchronously through Shiki/worker pools
  * and renders into a virtualized `<diffs-container>`, so its line text isn't
  * synchronously queryable under happy-dom. This mock renders each item's
- * Phoenix-owned slots (header prefix/metadata, annotations, gutter utility) and
+ * TheDome-owned slots (header prefix/metadata, annotations, gutter utility) and
  * exposes buttons to fire the line-click and gutter callbacks, so tests can
- * exercise Phoenix's wiring without depending on Pierre's render pipeline.
+ * exercise TheDome's wiring without depending on Pierre's render pipeline.
  *
  * Use via:
  *   vi.mock('@pierre/diffs/react', async () => {
@@ -94,7 +94,7 @@ export function makeCodeViewMock() {
         {(props.items ?? []).map((item: any) => {
           // The mock mirrors both Pierre item shapes: a diff item carries a
           // side per line, a file item is sideless. Tests for either viewer fire
-          // the same callbacks Phoenix wires.
+          // the same callbacks TheDome wires.
           const isFile = item.type === 'file';
           const lineProps = isFile
             ? { lineNumber: 1, type: 'line' }

@@ -1,5 +1,5 @@
 /**
- * reviewKeymap - the vim-style binding table for Phoenix's diff-review
+ * reviewKeymap - the vim-style binding table for TheDome's diff-review
  * surfaces, plus the pure resolver that turns key events into commands.
  *
  * Pure by construction: no React, no DOM, no side effects. The React shell

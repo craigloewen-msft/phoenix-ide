@@ -399,7 +399,7 @@ function NotificationsSection() {
           type="button"
           className="settings-inline-btn"
           onClick={requestPermission}
-          title="Ask this browser to allow Phoenix notifications"
+          title="Ask this browser to allow TheDome notifications"
         >
           Grant browser permission
         </button>
@@ -485,7 +485,7 @@ function LlmLanguageSection({ onCloseMenu }: { onCloseMenu: () => void }) {
   // completions don't overwrite the user's current selection.
   const latestSaveRef = useRef(0);
   // Live mirror of `setting`, read in the click handler so rapid clicks
-  // (Phoenix → Caveman → Phoenix) compare against the value the previous
+  // (TheDome → Caveman → TheDome) compare against the value the previous
   // click just installed rather than a stale closure capture — without
   // putting side effects inside a setState updater.
   const settingRef = useRef<LlmLanguageSetting | null>(null);
@@ -557,7 +557,7 @@ function LlmLanguageSection({ onCloseMenu }: { onCloseMenu: () => void }) {
     <section className="settings-section">
       <h3 className="settings-section__title">LLM Language</h3>
       <div className="settings-section__hint">
-        Sets the voice Phoenix uses with the model (system prompt, tool
+        Sets the voice TheDome uses with the model (system prompt, tool
         descriptions). Applies to new conversations only.
       </div>
       {setting && (
