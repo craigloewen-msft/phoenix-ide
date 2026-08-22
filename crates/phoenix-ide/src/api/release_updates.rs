@@ -2,7 +2,7 @@
 //!
 //! The native deployment status file is the sole transaction-state authority.
 //! This module resolves an immutable release preview and launches the selected
-//! release's deployment controller; it never replaces or restarts Phoenix.
+//! release's deployment controller; it never replaces or restarts TheDome.
 
 use super::{
     installation_ownership::{self, InstallationOwnership},
@@ -322,7 +322,7 @@ async fn discover_release() -> Result<ReleasePreview, String> {
         ));
     }
     let current = version_triplet(env!("CARGO_PKG_VERSION"))
-        .ok_or_else(|| "running Phoenix version is not semantic x.y.z".to_string())?;
+        .ok_or_else(|| "running TheDome version is not semantic x.y.z".to_string())?;
     let version = release.tag_name.trim_start_matches('v').to_string();
     let released = version_triplet(&version)
         .ok_or_else(|| format!("release {} is not semantic x.y.z", release.tag_name))?;

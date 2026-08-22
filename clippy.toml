@@ -1,0 +1,9 @@
+# `TheDome` is the product name. Its internal capital makes clippy's
+# `doc_markdown` lint read it as a code identifier and demand backticks, but it
+# is prose in every doc comment it appears in. Listing it here keeps the lint
+# active for genuine identifiers instead of the alternative of switching
+# `doc_markdown` off workspace-wide.
+#
+# `..` extends clippy's default list rather than replacing it, so the built-in
+# entries (OAuth, GitHub, ...) keep working.
+doc-valid-idents = ["TheDome", ".."]

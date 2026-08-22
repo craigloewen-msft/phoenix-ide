@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Phase-1 spike for the per-project namespace jail (specs/project-sandbox).
+"""Phase-1 spike for The Dome (specs/dome).
 
-Proves, on the host it runs on, that the four mechanisms the jail depends on
+Proves, on the host it runs on, that the four mechanisms The Dome depends on
 actually work without root and without an image:
 
   1. rootless user namespace   (the enabler for all the others)
@@ -9,11 +9,11 @@ actually work without root and without an image:
   3. private PID namespace, whose teardown reaps every descendant
   4. private network namespace, so `localhost:3000` is per project
 
-Run:  ./scripts/project_jail_spike.py [--keep]
+Run:  ./scripts/dome_spike.py [--keep]
 Exit: 0 when every check passes, 1 otherwise (per-check results are printed).
 
 This is a diagnostic, not production code: the production supervisor is Rust
-(`phoenix_core::project_sandbox`). Keeping the spike runnable means a future
+(`phoenix_core::dome`). Keeping the spike runnable means a future
 reader can re-verify host support without reading the Rust.
 """
 
@@ -40,7 +40,7 @@ UNSHARE_FLAGS = [
     "--fork",
 ]
 
-# Runs as pid 1 of the jail. Mount order matters: rbind the host rootfs, mark it
+# Runs as pid 1 of the Dome. Mount order matters: rbind the host rootfs, mark it
 # rslave so nothing propagates back to the host, bind the project *before* the
 # read-only remount, then pivot_root so no path outside the new root is even
 # nameable.
@@ -94,11 +94,11 @@ def preflight(res: Results) -> bool:
     return limit > 0
 
 
-def jail_pid(outer: subprocess.Popen) -> int | None:
+def dome_pid(outer: subprocess.Popen) -> int | None:
     """The inner pid-1 whose /proc/<pid>/ns/* we join.
 
     `unshare --fork` keeps the outer process in the *host* namespaces; only its
-    child is inside. Joining the outer would silently give an unjailed process,
+    child is inside. Joining the outer would silently give an undomed process,
     so this resolves the child explicitly.
     """
     for _ in range(50):
@@ -112,7 +112,7 @@ def jail_pid(outer: subprocess.Popen) -> int | None:
     return None
 
 
-def run_in_jail(pid: int, script: str, timeout: float = 20.0) -> subprocess.CompletedProcess:
+def run_in_dome(pid: int, script: str, timeout: float = 20.0) -> subprocess.CompletedProcess:
     return subprocess.run(
         [
             "nsenter", "-t", str(pid),
@@ -132,10 +132,10 @@ def main() -> int:
     res = Results()
     print("preflight:")
     if not preflight(res):
-        print("\nhost cannot support the jail; tier would be `unavailable`")
+        print("\nhost cannot support The Dome; tier would be `unavailable`")
         return 1
 
-    root = Path(tempfile.mkdtemp(prefix="phoenix-jail-spike-"))
+    root = Path(tempfile.mkdtemp(prefix="phoenix-dome-spike-"))
     project = root / "project"
     newroot = root / "newroot"
     project.mkdir()
@@ -143,17 +143,17 @@ def main() -> int:
     escape_probe = root / "escape-probe"
     sup_script = root / "supervisor.sh"
     sup_script.write_text(
-        SUPERVISOR.format(hostname="phoenix-jail-spike", newroot=newroot, project=project, ttl=120)
+        SUPERVISOR.format(hostname="phoenix-dome-spike", newroot=newroot, project=project, ttl=120)
     )
 
-    print("\njail:")
+    print("\ndome:")
     outer = subprocess.Popen(
         ["unshare", *UNSHARE_FLAGS, "bash", str(sup_script)],
         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True, text=True,
     )
     inner = None
     try:
-        inner = jail_pid(outer)
+        inner = dome_pid(outer)
         res.check("supervisor started", inner is not None)
         if inner is None:
             return 1
@@ -161,44 +161,44 @@ def main() -> int:
 
         pid_ns = os.readlink(f"/proc/{inner}/ns/pid")
         res.check(
-            "jail namespaces differ from host",
+            "Dome namespaces differ from host",
             pid_ns != os.readlink("/proc/self/ns/pid")
             and os.readlink(f"/proc/{inner}/ns/net") != os.readlink("/proc/self/ns/net"),
         )
 
-        got = run_in_jail(inner, "hostname")
-        res.check("host process can join the jail", got.returncode == 0, got.stdout.strip() or got.stderr.strip())
+        got = run_in_dome(inner, "hostname")
+        res.check("host process can enter the Dome", got.returncode == 0, got.stdout.strip() or got.stderr.strip())
         if got.returncode != 0:
             return 1
-        res.check("UTS isolated (own hostname)", got.stdout.strip() == "phoenix-jail-spike")
+        res.check("UTS isolated (own hostname)", got.stdout.strip() == "phoenix-dome-spike")
 
-        got = run_in_jail(inner, f"cd {project} && echo written > marker && cat marker")
+        got = run_in_dome(inner, f"cd {project} && echo written > marker && cat marker")
         res.check("project dir is writable", got.stdout.strip() == "written")
 
-        got = run_in_jail(inner, f"touch {escape_probe} 2>&1 || true")
+        got = run_in_dome(inner, f"touch {escape_probe} 2>&1 || true")
         res.check(
             "cannot write outside the project",
             not escape_probe.exists(),
             got.stdout.strip().split(":")[-1].strip(),
         )
 
-        got = run_in_jail(inner, "command -v python3 uv cargo node 2>/dev/null | head -4")
+        got = run_in_dome(inner, "command -v python3 uv cargo node 2>/dev/null | head -4")
         tools = [t for t in got.stdout.split() if t]
         res.check("host toolchain visible without an image", bool(tools), ", ".join(tools[:3]))
 
-        # A dev server bound in the jail must be reachable by a *later* jail
+        # A dev server bound in the Dome must be reachable by a *later* Dome
         # process (proving the netns persists across tool calls) and invisible
         # to the host (proving per-project localhost).
-        run_in_jail(
+        run_in_dome(
             inner,
             "nohup python3 -m http.server 3000 --bind 127.0.0.1 >/dev/null 2>&1 & sleep 1",
         )
-        got = run_in_jail(
+        got = run_in_dome(
             inner,
             'python3 -c "import urllib.request;'
             'print(urllib.request.urlopen(\'http://127.0.0.1:3000\').status)"',
         )
-        res.check("later jail process reaches the jail's :3000", got.stdout.strip() == "200")
+        res.check("later Dome process reaches the Dome's :3000", got.stdout.strip() == "200")
 
         import socket
 
@@ -210,12 +210,12 @@ def main() -> int:
                 host_free = False
         res.check("host :3000 stays free (netns isolated)", host_free)
 
-        members = jail_members(pid_ns)
-        res.check("jail owns the dev-server process", members > 1, f"{members} procs")
+        members = dome_members(pid_ns)
+        res.check("Dome owns the dev-server process", members > 1, f"{members} procs")
 
         os.kill(inner, signal.SIGKILL)
         time.sleep(1.0)
-        res.check("teardown reaps every descendant", jail_members(pid_ns) == 0)
+        res.check("teardown reaps every descendant", dome_members(pid_ns) == 0)
         inner = None
     finally:
         for pid in (inner, outer.pid):
@@ -234,7 +234,7 @@ def main() -> int:
     return 0 if res.ok else 1
 
 
-def jail_members(pid_ns: str) -> int:
+def dome_members(pid_ns: str) -> int:
     count = 0
     for entry in Path("/proc").iterdir():
         if not entry.name.isdigit():

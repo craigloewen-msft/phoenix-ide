@@ -317,7 +317,7 @@ pub struct ModelSpec {
     /// Route-aware effort capabilities. Built-in specs describe the native
     /// provider defaults, while external specs carry validated optional metadata
     /// when an operator knows the target route's support. When absent on an
-    /// external model, Phoenix represents that absence honestly instead of
+    /// external model, TheDome represents that absence honestly instead of
     /// fabricating unsupported/optional/native.
     pub effort_capabilities: EffortCapabilities,
 }
@@ -543,7 +543,7 @@ pub fn merge_model_specs(mut builtins: Vec<ModelSpec>, external: &[ModelSpec]) -
 
 /// Build the local GPT-OSS model specification after Ollama discovery proves
 /// that `wire_model` is installed and a capability probe reports what it serves.
-/// The registry owns the stable Phoenix ID; Ollama owns both the configurable
+/// The registry owns the stable TheDome ID; Ollama owns both the configurable
 /// wire tag and `context_window`, which is whatever that tag actually serves
 /// rather than the architecture ceiling.
 #[must_use]

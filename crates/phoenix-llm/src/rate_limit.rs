@@ -9,7 +9,7 @@
 //! The 429 JSON body additionally provides `resets_at` (no header
 //! equivalent) and historically also `plan_type` (now also in a header).
 //!
-//! Phoenix obtains the authoritative account snapshot from Codex's authenticated
+//! TheDome obtains the authoritative account snapshot from Codex's authenticated
 //! usage endpoint. HTTP response headers and WebSocket `codex.rate_limits`
 //! events provide partial per-turn updates that are normalized into the same shape.
 //!

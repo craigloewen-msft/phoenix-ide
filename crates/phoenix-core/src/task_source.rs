@@ -1,4 +1,4 @@
-//! `TaskSource` — the narrow seam between Phoenix's Explore→Work lifecycle and
+//! `TaskSource` — the narrow seam between TheDome's Explore→Work lifecycle and
 //! the kind of file the agent points `propose_task` at (task 13009).
 //!
 //! Exactly two kinds, no more (KISS):
@@ -28,7 +28,7 @@ use taskmd_core::constants::Status;
 ///
 /// Newtype wrapper around `taskmd_core::constants::Priority` so the
 /// authoritative enum is reused (no parallel set of variants), with serde
-/// support added at the Phoenix-side type. The wire/persisted form is the
+/// support added at the TheDome-side type. The wire/persisted form is the
 /// same lowercase string (`"p0"` .. `"p4"`) that taskmd filenames carry, so
 /// existing DB rows round-trip unchanged; a payload with any other value
 /// fails deserialisation loudly rather than being threaded through as bare

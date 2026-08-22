@@ -1,4 +1,4 @@
-//! Shared domain vocabulary for Phoenix IDE.
+//! Shared domain vocabulary for TheDome IDE.
 //!
 //! This crate is the acyclic base of the workspace: it holds serializable
 //! domain *types* (the nouns) and deliberately no business logic (the verbs).
@@ -6,12 +6,12 @@
 //! workspace. See `specs/` for the layering rationale.
 
 pub mod domain;
+pub mod dome;
 pub mod file_viewer;
 pub mod git;
 pub mod llm_language;
 pub mod llm_service;
 pub mod platform;
-pub mod project_sandbox;
 pub mod runtime_env;
 pub mod task_handoff;
 pub mod task_source;

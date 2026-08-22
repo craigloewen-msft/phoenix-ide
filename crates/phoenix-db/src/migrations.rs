@@ -1944,7 +1944,7 @@ const MIGRATION_003: &str = r"
 ALTER TABLE conversations ADD COLUMN continued_in_conv_id TEXT REFERENCES conversations(id);
 ";
 
-/// Phoenix Chains v1 (task 02686): chain identity/name + Q&A history.
+/// TheDome Chains v1 (task 02686): chain identity/name + Q&A history.
 ///
 /// Adds nullable `chain_name` to `conversations` (REQ-CHN-007: user-editable
 /// chain name persisted on the chain root) and creates `chain_qa` for the

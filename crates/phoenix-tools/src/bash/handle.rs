@@ -72,7 +72,7 @@ pub use phoenix_core::domain::kill_signal::KillSignal;
 pub enum FinalCause {
     /// Process exited with a kernel-supplied status code.
     Exited { exit_code: Option<i32> },
-    /// Process terminated by signal — Phoenix-sent or external (oom-killer,
+    /// Process terminated by signal — TheDome-sent or external (oom-killer,
     /// external kill). `signal_number` is `None` when the kernel did not
     /// report one.
     Killed {
@@ -96,7 +96,7 @@ pub struct LiveData {
     pub ring: Mutex<RingBuffer>,
 }
 
-/// Phoenix-side bookkeeping for a kill that is still pending in the kernel.
+/// TheDome-side bookkeeping for a kill that is still pending in the kernel.
 #[derive(Debug, Clone, Copy)]
 pub struct KillAttempt {
     pub signal_sent: KillSignal,

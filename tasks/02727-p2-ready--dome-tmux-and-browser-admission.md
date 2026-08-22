@@ -1,6 +1,6 @@
-Phase 4 of specs/project-sandbox (ADR-031). Close the sandbox bypasses: make every process-spawning subsystem a member.
+Phase 4 of specs/dome (ADR-031). Close the sandbox bypasses: make every process-spawning subsystem a member.
 
-Scope: REQ-PSBX-013. A single subsystem left outside is a complete bypass -- a shell obtained through it has exactly the unrestricted access the sandbox exists to remove. Where a subsystem cannot be made a member, disable it for that project rather than run it outside, and make the disablement visible.
+Scope: REQ-DOME-013. A single subsystem left outside is a complete bypass -- a shell obtained through it has exactly the unrestricted access the sandbox exists to remove. Where a subsystem cannot be made a member, disable it for that project rather than run it outside, and make the disablement visible.
 
 Subsystems and their known sharp edges:
 - crates/phoenix-terminal/src/spawn.rs -- PTY child joins the supervisor.

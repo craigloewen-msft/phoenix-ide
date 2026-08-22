@@ -38,7 +38,7 @@ pub struct RevealRequest {
 ///
 /// A *loopback* peer is ambiguous: it is either genuine localhost, or a
 /// same-host proxy forwarding for someone else (the Vite dev proxy forwards
-/// `/api` to Phoenix on `127.0.0.1`; a same-host reverse proxy does likewise).
+/// `/api` to TheDome on `127.0.0.1`; a same-host reverse proxy does likewise).
 /// So when the peer is loopback and an `X-Forwarded-For` header is present, the
 /// original client is the first entry and locality is decided from *it*. This is
 /// not spoofable from off-host: reaching this branch requires a loopback peer,

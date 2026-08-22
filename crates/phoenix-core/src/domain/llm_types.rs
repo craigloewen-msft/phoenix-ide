@@ -561,7 +561,7 @@ pub enum ContentBlock {
     },
 
     // ---- Server-handled blocks (Anthropic) ----
-    // These blocks are executed by the API, not by Phoenix. They MUST be
+    // These blocks are executed by the API, not by TheDome. They MUST be
     // preserved in conversation history for multi-turn correctness (e.g.
     // tool search discovers deferred tools on turn N; turn N+1 needs the
     // server_tool_use + tool_search_tool_result blocks in history or the

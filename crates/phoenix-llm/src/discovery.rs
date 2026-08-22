@@ -166,9 +166,9 @@ pub async fn discover_unauthenticated_model_ids(
     Ok(models.data.into_iter().map(|model| model.id).collect())
 }
 
-/// Serving capabilities Phoenix must confirm before advertising a local model.
+/// Serving capabilities TheDome must confirm before advertising a local model.
 ///
-/// Phoenix cannot set per-request `num_gpu`/`num_ctx` over the OpenAI-compatible
+/// TheDome cannot set per-request `num_gpu`/`num_ctx` over the OpenAI-compatible
 /// route, so the wire tag's own persisted parameters decide both whether a
 /// request lands fully on the GPU and how much context it really serves. Both
 /// facts come from one probe and both are required: a partial answer is
@@ -241,7 +241,7 @@ fn architecture_context_length(
 /// Returns [`OllamaProbeError::Discovery`] when the endpoint cannot be reached,
 /// returns a non-success status, or exceeds the size limit; and
 /// [`OllamaProbeError::MissingCapability`] when the tag does not publish the
-/// `num_gpu`, `num_ctx`, or architecture context values Phoenix requires.
+/// `num_gpu`, `num_ctx`, or architecture context values TheDome requires.
 pub async fn probe_ollama_model_capabilities(
     url: &str,
     model: &str,

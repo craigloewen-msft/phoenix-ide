@@ -123,13 +123,13 @@ pub struct ExploreSandboxCommand {
 pub struct ExploreSandboxLauncher;
 
 impl ExploreSandboxLauncher {
-    /// Build the Phoenix child-process command that applies the Explore
+    /// Build the TheDome child-process command that applies the Explore
     /// sandbox and execs `bash -c cmd`.
     ///
     /// # Errors
     ///
     /// Returns an error when the policy cannot be constructed or the current
-    /// Phoenix executable cannot be resolved.
+    /// TheDome executable cannot be resolved.
     pub fn command(cmd: &str, working_dir: &Path) -> Result<ExploreSandboxCommand, String> {
         let policy = ExploreReadOnlyPolicy::discover(working_dir)
             .map_err(|e| format!("failed to create explore sandbox policy: {e}"))?;
@@ -214,7 +214,7 @@ fn scratch_dir(scratch_root: &Path, protected_dirs: &[PathBuf]) -> std::io::Resu
         return Err(std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,
             format!(
-                "explore bash scratch root {} overlaps protected repository/Git/Phoenix state",
+                "explore bash scratch root {} overlaps protected repository/Git/TheDome state",
                 scratch_root.display()
             ),
         ));

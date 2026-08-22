@@ -63,7 +63,7 @@ pub struct LlmServiceImpl {
     pub openai_chat_completions_base_url: Option<String>,
     pub custom_headers: Vec<(String, String)>,
     /// Free-form metadata pairs injected as a top-level `tags` object on
-    /// every outbound request. Phoenix doesn't interpret these — they're a
+    /// every outbound request. TheDome doesn't interpret these — they're a
     /// pass-through channel for whatever proxy the request is routed
     /// through. Attached only when the request is going to a non-default
     /// endpoint (`*_base_url`); direct provider APIs reject unknown top-level
@@ -241,7 +241,7 @@ impl LlmServiceImpl {
     /// Build the custom headers for a request, auto-injecting `provider` based on the model spec.
     /// When the codex bridge is in use, the live `chatgpt-account-id` is read
     /// from the credential at every request so a mid-session account switch
-    /// (signing in with Codex from Phoenix) reaches the wire.
+    /// (signing in with Codex from TheDome) reaches the wire.
     fn headers_for_provider(&self) -> Vec<(String, String)> {
         let mut headers = self.custom_headers.clone();
         if self.auth.is_required()
@@ -273,7 +273,7 @@ impl LlmServiceImpl {
             // OpenAI-Beta is required by the ChatGPT-backend Responses
             // endpoint for the experimental Responses surface; Codex CLI
             // and Pi both send it. `originator` is OpenAI's telemetry-
-            // attribution channel so traffic from Phoenix is identifiable
+            // attribution channel so traffic from TheDome is identifiable
             // alongside Codex CLI and Pi traffic.
             if !headers
                 .iter()

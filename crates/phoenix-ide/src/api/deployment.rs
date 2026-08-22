@@ -380,14 +380,14 @@ async fn cleanup_managed_worktree_inner(
     if owners.is_empty() {
         return Err((
             StatusCode::BAD_REQUEST,
-            "worktree path is not known to Phoenix".to_string(),
+            "worktree path is not known to TheDome".to_string(),
         ));
     }
     let worktree = Path::new(path);
     let repo_root = exact_phoenix_worktree_root(worktree).ok_or_else(|| {
         (
             StatusCode::BAD_REQUEST,
-            "worktree path is not a Phoenix-managed worktree path".to_string(),
+            "worktree path is not a TheDome-managed worktree path".to_string(),
         )
     })?;
     if owners
@@ -499,7 +499,7 @@ async fn build_disk_info(state: &AppState) -> DeploymentDiskInfo {
 async fn managed_worktrees_disk(
     db: &crate::db::Database,
 ) -> (DiskEntry, Vec<ManagedWorktreeDiskEntry>) {
-    const LABEL: &str = "Phoenix-managed worktrees";
+    const LABEL: &str = "TheDome-managed worktrees";
     const PATTERN: &str = ".phoenix/worktrees/*";
 
     let paths = match db.managed_worktree_paths().await {
@@ -786,7 +786,7 @@ fn pr_context_entry_from_paths<'a>(
     }
 }
 
-/// Phoenix's native Codex credential location, reported absent before login.
+/// TheDome's native Codex credential location, reported absent before login.
 fn active_codex_credentials_location(
     runtime_env: &phoenix_core::runtime_env::PhoenixRuntimeEnvironment,
 ) -> DiskLocation {
@@ -829,7 +829,7 @@ async fn sample_about_resources(state: &AppState) -> AboutResourcesSnapshot {
         unavailable_category(
             ManagedResourceCategoryKind::Api,
             "API",
-            "Phoenix API native process identity unavailable",
+            "TheDome API native process identity unavailable",
         )
     } else {
         build_category_from_observations(
@@ -891,7 +891,7 @@ async fn sample_about_resources(state: &AppState) -> AboutResourcesSnapshot {
                 ManagedResourceCategoryKind::Mcp,
                 "MCP",
                 if has_mcp {
-                    "MCP servers are configured or connected, but Phoenix does not currently surface native process identity for attribution"
+                    "MCP servers are configured or connected, but TheDome does not currently surface native process identity for attribution"
                 } else {
                     "no MCP server identities available"
                 },

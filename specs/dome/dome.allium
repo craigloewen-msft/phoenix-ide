@@ -1,9 +1,9 @@
 -- allium: 3
--- project-sandbox.allium
+-- dome.allium
 --
--- Per-project sandbox ("jail"): behavioural specification.
+-- The Dome: behavioural specification.
 --
--- Scope: the lifecycle of one project sandbox -- host tier detection, creation,
+-- Scope: the lifecycle of one Dome -- host tier detection, raising,
 --   membership admission, port forwarding, and teardown.
 -- Excludes:
 --   - The per-command Explore bash sandbox (specs/bash REQ-BASH-012), a
@@ -13,38 +13,38 @@
 --     the containment states below.
 --   - Which tools exist in a given mode (specs/projects).
 --
--- Requirement traceability: REQ-PSBX-001 through REQ-PSBX-014.
+-- Requirement traceability: REQ-DOME-001 through REQ-DOME-014.
 
 ------------------------------------------------------------
 -- Value Types
 ------------------------------------------------------------
 
--- Why a host cannot host a sandbox at all. Typed rather than prose because the
--- UI branches on it to offer remediation (REQ-PSBX-001).
+-- Why a Dome cannot be raised on a host at all. Typed rather than prose because the
+-- UI branches on it to offer remediation (REQ-DOME-001).
 enum UnavailableReason {
     not_linux
     | user_namespaces_disabled
     | missing_namespace_tool
 }
 
--- The userspace proxy that gives a sandbox outbound network access. Absence is
--- a distinct tier, never a silent omission (REQ-PSBX-002, REQ-PSBX-008).
+-- The userspace proxy that gives a Dome outbound network access. Absence is
+-- a distinct tier, never a silent omission (REQ-DOME-002, REQ-DOME-008).
 enum EgressBackend {
     pasta
     | slirp4netns
 }
 
 -- What the host can offer. Exactly one holds at a time, decided once at server
--- start and constant for the process lifetime (REQ-PSBX-001).
+-- start and constant for the process lifetime (REQ-DOME-001).
 enum HostTier {
     full
     | no_egress
     | unavailable
 }
 
--- How a host toolchain cache is exposed to a sandbox (REQ-PSBX-011).
---   shared:  bound read-write; writes are visible to every sandbox and the host
---   overlaid: host content readable, writes visible only inside this sandbox
+-- How a host toolchain cache is exposed under a Dome (REQ-DOME-011).
+--   shared:  bound read-write; writes are visible under every Dome and on the host
+--   overlaid: host content readable, writes visible only under this Dome
 --   private: empty; no host content at all
 enum CacheExposure {
     shared
@@ -52,22 +52,38 @@ enum CacheExposure {
     | private
 }
 
--- A discovered listener inside the sandbox and the host port that reaches it.
+-- A discovered listener under the Dome and the host port that reaches it.
 -- Discovered, never declared, so a project needs no Phoenix-specific config
--- (REQ-PSBX-009).
+-- (REQ-DOME-009).
 value PortMapping {
-    sandbox_port: Integer
+    dome_port: Integer
     host_port:    Integer
+}
+
+-- The process-spawning subsystems that must be admitted under a Dome. Named
+-- individually rather than left as an open String because REQ-DOME-013 turns on
+-- the set being closed: an unenumerated subsystem is one nobody decided about,
+-- and "nobody decided" resolves to "runs outside", which is a silent bypass.
+--
+-- `terminal` is the interactive PTY the user types into. It is the most
+-- consequential member of this set: a shell outside the Dome is a
+-- human-operated hole straight through it, and unlike the others it is driven
+-- by someone who can improvise around any restriction they notice.
+enum Subsystem {
+    bash
+    | terminal
+    | tmux_server
+    | browser
 }
 
 ------------------------------------------------------------
 -- Entities
 ------------------------------------------------------------
 
--- The host's sandboxing capability, resolved once at server start by pure
+-- The host's Dome capability, resolved once at server start by pure
 -- inspection. It is an entity rather than a value because the rest of the spec
 -- reads it as a precondition, and because detection must be observable
--- (REQ-PSBX-001, REQ-PSBX-002).
+-- (REQ-DOME-001, REQ-DOME-002).
 entity HostCapability {
     tier: HostTier
 
@@ -78,26 +94,32 @@ entity HostCapability {
     reason: UnavailableReason?
 
     -- Always present, for every tier. A tier the user cannot read about is a
-    -- silent downgrade (REQ-PSBX-002).
+    -- silent downgrade (REQ-DOME-002).
     explanation: String
 }
 
--- One project's sandbox. Keyed by WorkScope: at most one exists per WorkScope,
--- and it lives exactly as long as that WorkScope (REQ-PSBX-004).
+-- One project's Dome. Keyed by WorkScope: at most one exists per WorkScope,
+-- and it lives exactly as long as that WorkScope (REQ-DOME-004).
 --
--- `supervisor_pid` is the sandbox's own process 1 as the host sees it. It is
+-- `supervisor_pid` is the Dome's own process 1 as the host sees it. It is
 -- the join handle (its /proc entry names the namespaces to enter) and the kill
 -- switch (its death ends the process namespace, and with it every member).
-entity ProjectSandbox {
+entity Dome {
     work_scope_id: String
     project_id:    String
     project_dir:   String
 
-    status: SandboxStatus
+    status: DomeStatus
 
     supervisor_pid: Integer?
     member_count:   Integer
     mappings:       List<PortMapping>
+
+    -- Subsystems disabled for this project because they could not be admitted
+    -- (REQ-DOME-013). Held as state rather than derived per spawn so the UI can
+    -- say what is unavailable and why *before* the user reaches for it, instead
+    -- of only at the moment it fails to appear (REQ-DOME-015).
+    disabled_subsystems: List<Subsystem>
 
     transitions status {
         requested -> provisioning
@@ -113,9 +135,9 @@ entity ProjectSandbox {
 }
 
 -- provisioning covers the ordered mount and namespace setup, during which the
--- sandbox is not yet safe to join: a process admitted midway could observe a
--- writable host root, defeating REQ-PSBX-005.
-enum SandboxStatus {
+-- Dome is not yet safe to enter: a process admitted midway could observe a
+-- writable host root, defeating REQ-DOME-005.
+enum DomeStatus {
     requested
     | provisioning
     | ready
@@ -124,18 +146,18 @@ enum SandboxStatus {
     | destroyed
 }
 
--- A project's opt-in, independent of whether a sandbox currently exists. It
+-- A project's opt-in, independent of whether a Dome currently stands. It
 -- persists across WorkScopes: enabling is a durable statement about the
--- project, not about one session (REQ-PSBX-003).
-entity ProjectSandboxSetting {
+-- project, not about one session (REQ-DOME-003).
+entity DomeSetting {
     project_id: String
     enabled:    Boolean
 }
 
--- One host toolchain cache as exposed to one sandbox. Modelled explicitly
+-- One host toolchain cache as exposed under one Dome. Modelled explicitly
 -- rather than left implicit in a mount list because the exposure decision is
 -- the load-bearing one: it is where the "share the host's toolchain" goal and
--- the "contain writes to the project" goal meet (REQ-PSBX-010, REQ-PSBX-011).
+-- the "contain writes to the project" goal meet (REQ-DOME-010, REQ-DOME-011).
 entity CacheBinding {
     work_scope_id: String
     path:          String
@@ -155,11 +177,11 @@ entity CacheBinding {
 --       configuration and PATH; creates no namespace, so it is safe in the
 --       long-running server process.
 --
---   sandbox_of(work_scope_id: String) -> ProjectSandbox
---       The WorkScope's sandbox. A WorkScope with sandboxing disabled has no
---       sandbox; this is not the same as one whose sandbox is destroyed.
+--   dome_of(work_scope_id: String) -> Dome
+--       The WorkScope's Dome. A WorkScope with the Dome disabled has no
+--       Dome; this is not the same as one whose Dome was dropped.
 --
---   setting_of(project_id: String) -> ProjectSandboxSetting
+--   setting_of(project_id: String) -> DomeSetting
 --       The project's opt-in. A project never configured has enabled = false.
 --
 --   cache_exposure(cache_path: String) -> CacheExposure
@@ -167,47 +189,47 @@ entity CacheBinding {
 --       Content-addressed stores on the curated allowlist are shared; caches
 --       holding credentials are private; anything unclassified is overlaid.
 --
---   can_join(subsystem: String) -> Boolean
+--   can_join(subsystem: Subsystem) -> Boolean
 --       Whether a Phoenix subsystem is able to place its processes inside a
---       sandbox. False for a subsystem whose processes Phoenix cannot admit.
+--       Dome. False for a subsystem whose processes Phoenix cannot admit.
 --
 --   listening_ports(work_scope_id: String) -> List<Integer>
---       Loopback ports currently listening inside the sandbox, observed from
+--       Loopback ports currently listening under the Dome, observed from
 --       its network namespace. Requires no cooperation from the project.
 
 ------------------------------------------------------------
 -- Rules -- enablement
 ------------------------------------------------------------
 
--- REQ-PSBX-003: enabling is explicit and refused on an incapable host. The
+-- REQ-DOME-003: enabling is explicit and refused on an incapable host. The
 -- refusal carries the detected reason so the user learns what to install
 -- rather than that it "didn't work".
 rule EnableRefusedOnIncapableHost {
-    when: UserEnablesProjectSandbox(project_id)
+    when: UserEnablesDome(project_id)
 
     let capability = host_capability()
 
     requires: capability.tier = unavailable
 
-    ensures: UserSeesSandboxUnavailable(
+    ensures: UserSeesDomeUnavailable(
         project_id: project_id,
         explanation: capability.explanation
     )
     ensures: setting_of(project_id).enabled = false
 }
 
--- REQ-PSBX-002, REQ-PSBX-003: enabling on a capable host records the opt-in and
+-- REQ-DOME-002, REQ-DOME-003: enabling on a capable host records the opt-in and
 -- states the tier up front. The no_egress tier is reported at enable time, not
 -- discovered later when a dependency fetch fails.
 rule EnableRecordsOptInAndTier {
-    when: UserEnablesProjectSandbox(project_id)
+    when: UserEnablesDome(project_id)
 
     let capability = host_capability()
 
     requires: capability.tier != unavailable
 
     ensures: setting_of(project_id).enabled = true
-    ensures: UserSeesSandboxTier(
+    ensures: UserSeesDomeTier(
         project_id: project_id,
         tier: capability.tier,
         explanation: capability.explanation
@@ -218,38 +240,38 @@ rule EnableRecordsOptInAndTier {
 -- Rules -- lifecycle
 ------------------------------------------------------------
 
--- REQ-PSBX-004: one sandbox per WorkScope, created on acquisition. A WorkScope
+-- REQ-DOME-004: one Dome per WorkScope, raised on acquisition. A WorkScope
 -- whose project has not opted in gets none.
-rule SandboxRequestedWithWorkScope {
+rule DomeRequestedWithWorkScope {
     when: WorkScopeAcquired(work_scope_id, project_id, project_dir)
 
     requires: setting_of(project_id).enabled
     requires: host_capability().tier != unavailable
 
-    ensures: sandbox_of(work_scope_id).status = requested
-    ensures: sandbox_of(work_scope_id).project_id = project_id
-    ensures: sandbox_of(work_scope_id).project_dir = project_dir
-    ensures: sandbox_of(work_scope_id).member_count = 0
+    ensures: dome_of(work_scope_id).status = requested
+    ensures: dome_of(work_scope_id).project_id = project_id
+    ensures: dome_of(work_scope_id).project_dir = project_dir
+    ensures: dome_of(work_scope_id).member_count = 0
 }
 
--- REQ-PSBX-005, REQ-PSBX-006, REQ-PSBX-007: provisioning establishes all three
--- containment properties before the sandbox is joinable.
-rule SandboxBecomesReady {
-    when: SandboxProvisioningSucceeded(work_scope_id, supervisor_pid)
+-- REQ-DOME-005, REQ-DOME-006, REQ-DOME-007: provisioning establishes all three
+-- containment properties before the Dome can be entered.
+rule DomeBecomesReady {
+    when: DomeProvisioningSucceeded(work_scope_id, supervisor_pid)
 
-    let sandbox = sandbox_of(work_scope_id)
+    let dome = dome_of(work_scope_id)
 
-    requires: sandbox.status = provisioning
+    requires: dome.status = provisioning
 
-    ensures: sandbox.status = ready
-    ensures: sandbox.supervisor_pid = supervisor_pid
+    ensures: dome.status = ready
+    ensures: dome.supervisor_pid = supervisor_pid
 
     @guidance
         -- Order is load-bearing, and each step's failure mode is why:
         --   1. unshare user, mount, pid, net, uts, ipc in one child. The user
         --      namespace is what makes the rest available without root; the
         --      child, not the caller, is the member -- joining the caller
-        --      would silently yield an unsandboxed process.
+        --      would silently yield a process outside the Dome.
         --   2. recursively bind the host root into the new root, then mark it
         --      rslave. Without rslave, later mount changes propagate back to
         --      the host.
@@ -258,27 +280,27 @@ rule SandboxBecomesReady {
         --      restored without reopening the whole root.
         --   4. remount the new root read-only, then the project read-write.
         --   5. pivot_root and detach the old root, so paths outside are
-        --      unnameable rather than merely unwritable (REQ-PSBX-005).
-        --   6. mount a fresh proc, so process listings reflect the sandbox's
+        --      unnameable rather than merely unwritable (REQ-DOME-005).
+        --   6. mount a fresh proc, so process listings reflect the Dome's
         --      own namespace rather than the host's.
-        --   7. bring up loopback, so localhost is usable (REQ-PSBX-007).
+        --   7. bring up loopback, so localhost is usable (REQ-DOME-007).
         -- Failure at any step leaves status = failed with the namespaces
-        -- discarded; a partially provisioned sandbox is never joinable.
+        -- discarded; a partially raised Dome can never be entered.
 }
 
--- REQ-PSBX-004: provisioning failure is terminal for this sandbox. It is not
--- retried in place and never falls back to running unsandboxed -- an
--- unsandboxed fallback would give exactly the unrestricted access the user
+-- REQ-DOME-004: provisioning failure is terminal for this Dome. It is not
+-- retried in place and never falls back to running outside the Dome -- an
+-- fallback outside would give exactly the unrestricted access the user
 -- asked to remove.
 rule ProvisioningFailureIsExplicit {
-    when: SandboxProvisioningFailed(work_scope_id, explanation)
+    when: DomeProvisioningFailed(work_scope_id, explanation)
 
-    let sandbox = sandbox_of(work_scope_id)
+    let dome = dome_of(work_scope_id)
 
-    requires: sandbox.status = provisioning
+    requires: dome.status = provisioning
 
-    ensures: sandbox.status = failed
-    ensures: UserSeesSandboxFailure(
+    ensures: dome.status = failed
+    ensures: UserSeesDomeFailure(
         work_scope_id: work_scope_id,
         explanation: explanation
     )
@@ -288,65 +310,118 @@ rule ProvisioningFailureIsExplicit {
 -- Rules -- membership
 ------------------------------------------------------------
 
--- REQ-PSBX-013: every process spawned for a sandboxed WorkScope becomes a
--- member. Admission requires ready: joining a provisioning sandbox could
+-- REQ-DOME-013: every process spawned for a domed WorkScope is admitted
+-- under it. Admission requires ready: entering a provisioning Dome could
 -- observe a writable host root.
-rule SpawnedProcessJoinsSandbox {
+--
+-- This covers the interactive terminal's PTY child identically to a bash tool
+-- call. The two differ in how they are driven, not in what they can do: both
+-- end in an exec that either happens under the Dome or does not.
+rule SpawnedProcessEntersDome {
     when: WorkScopeSpawnsProcess(work_scope_id, subsystem)
 
-    let sandbox = sandbox_of(work_scope_id)
+    let dome = dome_of(work_scope_id)
 
-    requires: sandbox.status = ready
+    requires: dome.status = ready
     requires: can_join(subsystem)
 
-    ensures: ProcessIsSandboxMember(
+    ensures: ProcessIsUnderDome(
         work_scope_id: work_scope_id,
         subsystem: subsystem
     )
-    ensures: sandbox.member_count = sandbox.member_count + 1
+    ensures: dome.member_count = dome.member_count + 1
+
+    @guidance
+        -- Admission happens between fork and exec, so the process is never
+        -- observable outside the Dome even briefly: the child calls setns
+        -- against the supervisor's namespace fds, then execs. Entering the
+        -- user namespace first is required -- the other namespaces are only
+        -- enterable once it is joined, and a partial entry fails rather than
+        -- degrading, which is the outcome to want.
+        --
+        -- For the terminal this slots into the existing PTY sequence, which
+        -- already forks and execs by hand: fork -> setsid -> TIOCSCTTY ->
+        -- dup2 -> [enter Dome] -> exec. For tmux, the *server* must be started
+        -- under the Dome; admitting only the client leaves every pane outside
+        -- it, which looks correct from the attaching side and is not.
 }
 
--- REQ-PSBX-013: a subsystem that cannot join is disabled, never run outside.
+-- REQ-DOME-013: a subsystem that cannot join is disabled, never run outside.
 -- One subsystem left outside is a complete bypass: a shell obtained through it
--- has the access the sandbox exists to remove.
+-- has the access the Dome exists to remove.
+--
+-- REQ-DOME-015: the disablement names the Dome as its cause. A terminal that
+-- is simply absent reads as a bug; one that says the Dome is why reads as the
+-- system working.
 rule UnjoinableSubsystemIsDisabled {
     when: WorkScopeSpawnsProcess(work_scope_id, subsystem)
 
-    let sandbox = sandbox_of(work_scope_id)
+    let dome = dome_of(work_scope_id)
 
-    requires: sandbox.status = ready
+    requires: dome.status = ready
     requires: not can_join(subsystem)
 
     ensures: SubsystemDisabledForWorkScope(
         work_scope_id: work_scope_id,
-        subsystem: subsystem
+        subsystem: subsystem,
+        attributed_to_dome: true
     )
-    ensures: sandbox.member_count = sandbox.member_count
+    ensures: subsystem in dome.disabled_subsystems
+    ensures: dome.member_count = dome.member_count
+}
+
+------------------------------------------------------------
+-- Rules -- legibility
+------------------------------------------------------------
+
+-- REQ-DOME-015: a surface acting on a domed project says so, where the work
+-- happens. Without this the boundary is invisible until something fails, and
+-- an ordinary failure gets misattributed to the Dome (or worse, the Dome's
+-- protection is assumed where it does not apply).
+--
+-- `containment_is_directional` carries the correction the name itself invites:
+-- a physical dome keeps things out as well as in, while this one only keeps
+-- things in. Reads pass inward freely -- that is what makes the host toolchain
+-- usable (REQ-DOME-010) -- so a user who reasons from the metaphor alone will
+-- assume a symmetry that is not there and may store a secret under the Dome
+-- believing the Dome is what protects it.
+rule DomedSurfaceIsLabelled {
+    when: SurfaceRendersForWorkScope(work_scope_id, surface)
+
+    let dome = dome_of(work_scope_id)
+
+    requires: dome.status = ready
+
+    ensures: UserSeesSurfaceIsDomed(
+        work_scope_id: work_scope_id,
+        surface: surface,
+        containment_is_directional: true
+    )
 }
 
 ------------------------------------------------------------
 -- Rules -- networking
 ------------------------------------------------------------
 
--- REQ-PSBX-009: a listener is discovered and forwarded without the project
+-- REQ-DOME-009: a listener is discovered and forwarded without the project
 -- declaring anything. The browser may be on a different machine than the
--- server, so a sandbox-internal port is no more reachable to it than a
+-- server, so a port under a Dome is no more reachable to it than a
 -- server-local file path.
 rule ListenerIsForwardedToHost {
-    when: SandboxListenerObserved(work_scope_id, sandbox_port, host_port)
+    when: DomeListenerObserved(work_scope_id, dome_port, host_port)
 
-    let sandbox = sandbox_of(work_scope_id)
+    let dome = dome_of(work_scope_id)
 
-    requires: sandbox.status = ready
-    requires: sandbox_port in listening_ports(work_scope_id)
+    requires: dome.status = ready
+    requires: dome_port in listening_ports(work_scope_id)
 
     ensures: PortMapping{
-        sandbox_port: sandbox_port,
+        dome_port: dome_port,
         host_port: host_port
-    } in sandbox.mappings
+    } in dome.mappings
     ensures: UserSeesPortMapping(
         work_scope_id: work_scope_id,
-        sandbox_port: sandbox_port,
+        dome_port: dome_port,
         host_port: host_port
     )
 }
@@ -355,25 +430,26 @@ rule ListenerIsForwardedToHost {
 -- Rules -- teardown
 ------------------------------------------------------------
 
--- REQ-PSBX-006: teardown is a single kill, not a process-tree walk. Ending the
+-- REQ-DOME-006: teardown is a single kill, not a process-tree walk. Ending the
 -- process namespace ends every member, including one that detached from the
 -- command that started it -- which is precisely the case a tree walk misses.
 rule TeardownReapsEveryMember {
     when: WorkScopeReleased(work_scope_id)
 
-    let sandbox = sandbox_of(work_scope_id)
+    let dome = dome_of(work_scope_id)
 
-    requires: sandbox.status = ready or sandbox.status = failed
+    requires: dome.status = ready or dome.status = failed
 
-    ensures: sandbox.status = destroyed
-    ensures: sandbox.member_count = 0
-    ensures: sandbox.mappings = []
+    ensures: dome.status = destroyed
+    ensures: dome.member_count = 0
+    ensures: dome.mappings = []
+    ensures: dome.disabled_subsystems = []
 
     @guidance
         -- Signal the supervisor, not the outer launcher: the launcher stays in
-        -- the host namespaces and killing it orphans the sandbox rather than
+        -- the host namespaces and killing it orphans the Dome rather than
         -- ending it. Host-side port forwarders are stopped as part of the same
-        -- teardown; a forwarder outliving its sandbox would leave a host port
+        -- teardown; a forwarder outliving its Dome would leave a host port
         -- bound with nothing behind it.
 }
 
@@ -381,34 +457,34 @@ rule TeardownReapsEveryMember {
 -- Invariants
 ------------------------------------------------------------
 
--- REQ-PSBX-004: the identity that makes localhost project-scoped. Two sandboxes
+-- REQ-DOME-004: the identity that makes localhost project-scoped. Two Domes
 -- sharing a supervisor would share a network namespace, and their loopback
 -- ports would collide -- the exact problem this feature removes.
-invariant SupervisorIdentifiesExactlyOneSandbox {
-    for a in ProjectSandbox:
-        not ProjectSandbox.exists(b =>
+invariant SupervisorIdentifiesExactlyOneDome {
+    for a in Dome:
+        not Dome.exists(b =>
             b.supervisor_pid = a.supervisor_pid
             and b.work_scope_id != a.work_scope_id
         )
 }
 
--- REQ-PSBX-006, REQ-PSBX-009: a destroyed sandbox retains nothing. A surviving
+-- REQ-DOME-006, REQ-DOME-009: a dropped Dome retains nothing. A surviving
 -- member would be an orphan the WorkScope can no longer reach; a surviving
 -- mapping would be a host port bound to nothing.
-invariant DestroyedSandboxRetainsNothing {
-    for s in ProjectSandbox where s.status = destroyed:
-        s.member_count = 0 and s.mappings = []
+invariant DroppedDomeRetainsNothing {
+    for s in Dome where s.status = destroyed:
+        s.member_count = 0 and s.mappings = [] and s.disabled_subsystems = []
 }
 
--- REQ-PSBX-013: membership is only ever granted by a ready sandbox, so a
--- non-ready sandbox with members would mean a process was admitted before
+-- REQ-DOME-013: admission is only ever granted by a ready Dome, so a
+-- non-ready Dome with processes under it would mean admission happened before
 -- containment was established.
 invariant MembersOnlyExistWhileReady {
-    for s in ProjectSandbox where s.member_count > 0:
+    for s in Dome where s.member_count > 0:
         s.status = ready or s.status = tearing_down
 }
 
--- REQ-PSBX-002: every tier explains itself, including the ones that work. A
+-- REQ-DOME-002: every tier explains itself, including the ones that work. A
 -- capable-but-degraded tier with no explanation is indistinguishable from a
 -- full one until something fails.
 invariant EveryTierIsExplained {
@@ -416,7 +492,7 @@ invariant EveryTierIsExplained {
         c.explanation != ""
 }
 
--- REQ-PSBX-001: the tier's payload matches its discriminant, so no consumer can
+-- REQ-DOME-001: the tier's payload matches its discriminant, so no consumer can
 -- read an egress backend off a host that has none, or a reason off one that
 -- works.
 invariant EgressBackendExistsExactlyWhenTierIsFull {
@@ -439,19 +515,19 @@ invariant AvailableTierCarriesNoReason {
         c.reason = null
 }
 
--- REQ-PSBX-003: a sandbox exists only for a project that opted in. Sandboxing
+-- REQ-DOME-003: a Dome stands only over a project that opted in. Doming
 -- is never inferred from a project's shape or applied as a default, so a
--- sandbox without a matching opt-in would mean containment was imposed on a
+-- Dome without a matching opt-in would mean containment was imposed on a
 -- user who did not ask for it -- and would break their expectations about what
 -- their own tools can reach.
-invariant SandboxesOnlyExistForOptedInProjects {
-    for s in ProjectSandbox:
-        ProjectSandboxSetting.exists(p =>
+invariant DomesOnlyExistForOptedInProjects {
+    for s in Dome:
+        DomeSetting.exists(p =>
             p.project_id = s.project_id and p.enabled
         )
 }
 
--- REQ-PSBX-011: an unclassified cache is overlaid, never shared. The safe
+-- REQ-DOME-011: an unclassified cache is overlaid, never shared. The safe
 -- default matters more than the fast one: a wrong `shared` silently couples two
 -- projects, while a wrong `overlaid` only costs a re-download.
 invariant UnclassifiedCachesAreOverlaid {
@@ -465,9 +541,9 @@ invariant UnclassifiedCachesAreOverlaid {
 
 config {
     shared_cache_allowlist: List<String> = []
-    -- Host toolchain caches bound read-write and shared across sandboxes.
+    -- Host toolchain caches bound read-write and shared across Domes.
     -- Restricted to content-addressed stores, where an entry's name is derived
-    -- from its contents, so a write from one sandbox cannot change what another
+    -- from its contents, so a write under one Dome cannot change what another
     -- reads under an existing name. Empty is the safe configuration: every
     -- cache is then overlaid.
 }

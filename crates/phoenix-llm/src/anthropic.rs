@@ -1004,7 +1004,7 @@ struct AnthropicRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     stream: Option<bool>,
     /// Free-form metadata forwarded to the gateway/proxy in front of the
-    /// model. Phoenix does not interpret these — they're a pass-through
+    /// model. TheDome does not interpret these — they're a pass-through
     /// channel for request-scoped instructions a proxy may consume (e.g.
     /// routing, telemetry, compliance flags). Direct provider APIs reject
     /// unknown top-level fields, so this is set only when a gateway is
@@ -1065,7 +1065,7 @@ pub(crate) enum AnthropicContentBlock {
         cache_control: Option<CacheControl>,
     },
     /// Server-side tool invocation (tool search, web search, code execution).
-    /// Handled by Anthropic -- Phoenix preserves these for multi-turn history.
+    /// Handled by Anthropic -- TheDome preserves these for multi-turn history.
     ServerToolUse {
         id: String,
         name: String,

@@ -1,7 +1,7 @@
 //! Tmux pass-through agent tool.
 //!
 //! REQ-TMUX-003 (pure pass-through), REQ-TMUX-009 (description text),
-//! REQ-TMUX-010 (cancellation/output limits), REQ-TMUX-011 (Phoenix-
+//! REQ-TMUX-010 (cancellation/output limits), REQ-TMUX-011 (TheDome-
 //! injected `-S` first), REQ-TMUX-012 (response shape), REQ-TMUX-013
 //! (`ToolContext::tmux()` accessor).
 //!
@@ -121,7 +121,7 @@ is available; provide the subcommand + flags as `args`.
 
 This conversation's tmux server is isolated from every other conversation
 and from any tmux server you may have running on the host: the socket path
-is fixed by Phoenix and cannot be overridden by passing -L or -S in args.
+is fixed by TheDome and cannot be overridden by passing -L or -S in args.
 If you do pass them, tmux will reject the duplicate server-selection flag
 with a usage error.
 
@@ -132,7 +132,7 @@ pane inspectable after exit by default.
 
 Use this raw tmux tool for detailed tmux operations: `capture-pane`,
 `send-keys`, `list-windows`, `kill-window`, or lower-level tmux commands.
-Raw tmux is pass-through except for Phoenix's socket/config injection; it does
+Raw tmux is pass-through except for TheDome's socket/config injection; it does
 not enforce a cwd for newly-created windows or panes.
 
 Common subcommands:
@@ -157,7 +157,7 @@ to stderr).
 
 Combined stdout+stderr beyond {max_kb} KB is middle-truncated.
 
-Persistence is across Phoenix restart only, not system reboot. After a
+Persistence is across TheDome restart only, not system reboot. After a
 host reboot, this server's state is lost; the next operation creates a
 fresh server."#
         )
@@ -230,7 +230,7 @@ fresh server."#
         //
         // `-f` only loads when tmux must spawn a fresh server. For a
         // running server the flag is benign; we include it so any
-        // auto-spawn path uses the Phoenix config.
+        // auto-spawn path uses the TheDome config.
         let mut full_args: Vec<String> = vec![
             "-f".into(),
             config_path.to_string_lossy().into(),
@@ -532,7 +532,7 @@ mod tests {
     #[tokio::test]
     async fn fresh_session_starts_in_supplied_cwd() {
         // Regression: tmux new-session was being issued without `-c
-        // <cwd>`, so the pane shell inherited Phoenix's own working
+        // <cwd>`, so the pane shell inherited TheDome's own working
         // directory instead of the conversation's project. The agent
         // and the in-app terminal then both landed in /home/bits/dev/
         // phoenix-ide regardless of which conversation they were
@@ -542,7 +542,7 @@ mod tests {
         }
         let owner = TestTmuxServerOwner::new();
         // Use a directory that's NOT the test process's cwd so the
-        // assertion catches the pre-fix "tmux inherits Phoenix's CWD"
+        // assertion catches the pre-fix "tmux inherits TheDome's CWD"
         // behavior.
         let cwd_tmp = TempDir::new().unwrap();
         let cwd = cwd_tmp.path().canonicalize().unwrap();
@@ -620,7 +620,7 @@ mod tests {
             .run(json!({"args": ["list-sessions"]}), ctx.clone())
             .await;
 
-        // Drop in-memory registry entry to simulate a Phoenix restart;
+        // Drop in-memory registry entry to simulate a TheDome restart;
         // the on-disk socket persists and the OS-owned tmux server keeps
         // running. The next operation must probe `Live` and re-use it.
         let registry2 = Arc::new(owner.registry());
@@ -668,12 +668,12 @@ mod tests {
         let registry = Arc::new(owner.registry());
         let ctx = ctx_with_registry_for("conv-dashL", registry);
 
-        // Phoenix prepends `-S <sock>`. The agent's `-L weird` follows.
+        // TheDome prepends `-S <sock>`. The agent's `-L weird` follows.
         // The exact handling of the duplicate flag is tmux-version-
         // specific: some versions reject with a usage error, some let
-        // the first flag win (Phoenix's `-S`), some let the last flag
+        // the first flag win (TheDome's `-S`), some let the last flag
         // win. The structural property we verify here is that the
-        // work scope's socket — at the path Phoenix chose — is the
+        // work scope's socket — at the path TheDome chose — is the
         // ONLY socket that ever gets created. The agent cannot escape
         // to a `weird`-labeled socket regardless of tmux's CLI parser
         // behaviour.
@@ -684,7 +684,7 @@ mod tests {
         let scope_sock = test_work_scope_socket(&socket_dir);
         let scope_socket_name = scope_sock.file_name().unwrap().to_string_lossy();
         // Permitted entries in the owner root: the work scope's own socket,
-        // the Phoenix-shipped tmux config, and the watchdog's armed marker. Anything
+        // the TheDome-shipped tmux config, and the watchdog's armed marker. Anything
         // else (e.g. a `weird`-labeled socket the agent tried to coerce
         // tmux into creating) is a structural escape and fails the
         // test.
@@ -703,7 +703,7 @@ mod tests {
             .collect();
         assert!(
             unexpected.is_empty(),
-            "only owner metadata, the work-scope socket, and Phoenix tmux config should appear under {socket_dir:?}; \
+            "only owner metadata, the work-scope socket, and TheDome tmux config should appear under {socket_dir:?}; \
              unexpected entries: {unexpected:?}"
         );
 
@@ -774,7 +774,7 @@ mod tests {
             .await;
 
         // Fill the pane buffer with > 128 KB. We use `printf` inside
-        // `new-window` rather than running a Phoenix-side bash because
+        // `new-window` rather than running a TheDome-side bash because
         // we want tmux to emit it via `capture-pane`.
         let _spawn = TmuxTool
             .run(

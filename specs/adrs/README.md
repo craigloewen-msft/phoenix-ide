@@ -42,7 +42,7 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [028](028_expansion-resolution-route-is-stated-not-inferred.md) | The expansion resolution route is stated by the caller, not inferred from the diff section | Accepted | REQ-DIFFEXP-002, REQ-DIFFEXP-004 |
 | [029](029_local-llm-routes-own-auth-and-delegation-metadata.md) | Local LLM routes own authentication and delegation metadata | Accepted | REQ-LLM-002, REQ-LLM-003, REQ-LLM-003a, REQ-SA-011 |
 | [030](030_review-notes-are-discarded-only-by-explicit-intent.md) | Pending review notes are discarded only by explicit user intent | Accepted | REQ-PF-008, REQ-PF-009, REQ-PF-010, REQ-PF-011, REQ-PF-017 |
-| [031](031_project-containment-uses-host-rootfs-namespaces.md) | Project containment uses host-rootfs namespaces, not container images | Accepted | REQ-PSBX-001 through REQ-PSBX-014 |
+| [031](031_the-dome-uses-host-rootfs-namespaces.md) | The Dome is host-rootfs namespaces, not a container image | Accepted | REQ-DOME-001 through REQ-DOME-015 |
 
 ## For agents: which decisions bind your task
 
@@ -76,7 +76,7 @@ Consult the relevant ADRs before starting work of each kind.
 | Showing file content alongside a diff, or any content whose version must match a captured snapshot | 027, 028 |
 | Scoping client-side user work (review notes, drafts) to a conversation, or deciding what may discard it | 030 |
 | Adding a local LLM route or exposing model suitability to delegating agents | 029 |
-| Isolating a project's processes, filesystem writes, or network from the host | 031 |
+| Raising the Dome over a project, or admitting a subsystem into it | 031 |
 
 ## Decision dependencies
 

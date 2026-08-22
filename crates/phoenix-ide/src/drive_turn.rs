@@ -156,7 +156,7 @@ async fn shutdown_browser_sessions(manager: &Arc<RuntimeManager>) -> Result<(), 
 }
 
 /// Drive one user turn through the same runtime, provider adapters, and tool
-/// registry used by the Phoenix server.
+/// registry used by the TheDome server.
 ///
 /// # Errors
 /// Returns an error if validation/bootstrap fails or the runtime does not reach

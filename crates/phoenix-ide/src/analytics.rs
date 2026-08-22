@@ -1,6 +1,6 @@
-//! Phoenix-native analytics projections.
+//! TheDome-native analytics projections.
 //!
-//! The projection reads Phoenix history (`conversations`, `messages`, and
+//! The projection reads TheDome history (`conversations`, `messages`, and
 //! `turn_usage`) and produces typed analytics facts without persisting a second
 //! transcript or tool I/O store.
 

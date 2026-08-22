@@ -1,4 +1,4 @@
-//! HTTP API for Phoenix IDE
+//! HTTP API for TheDome IDE
 //!
 //! REQ-API-001 through REQ-API-010
 
@@ -86,7 +86,7 @@ pub struct AppState {
     /// startup. Served read-only by `GET /api/deployment`. See [`deployment`].
     pub deployment: Arc<DeploymentConfig>,
     /// Filesystem-environment paths (`$HOME` / `$CODEX_HOME` / `temp_dir` and
-    /// the Phoenix layout under them) resolved once at startup. The single
+    /// the TheDome layout under them) resolved once at startup. The single
     /// authority handlers read on-disk locations from. See
     /// [`PhoenixRuntimeEnvironment`].
     pub runtime_env: Arc<PhoenixRuntimeEnvironment>,

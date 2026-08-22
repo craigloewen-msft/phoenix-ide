@@ -1,7 +1,7 @@
 #![allow(clippy::wildcard_enum_match_arm)]
 //! First-party `ChatGPT`/Codex `OAuth` login (browser + device code flows).
 //!
-//! Phoenix's `codex_credential` module reads `~/.codex/auth.json` produced by
+//! TheDome's `codex_credential` module reads `~/.codex/auth.json` produced by
 //! the Codex CLI. This module produces the same file natively, removing the
 //! Codex-CLI installation prerequisite and adding a headless option:
 //!
@@ -19,7 +19,7 @@
 //!   Wire format follows Codex CLI's `device_code_auth.rs` exactly.
 //!
 //! These primitives are storage-agnostic — the caller passes the destination
-//! path. Phoenix's API layer (`api/codex_login.rs`) writes to
+//! path. TheDome's API layer (`api/codex_login.rs`) writes to
 //! `~/.phoenix-ide/codex-auth.json`. Writes are atomic and 0600 on Unix; the
 //! on-disk shape is compatible with the native `CodexCredential` loader.
 //!
@@ -29,7 +29,7 @@
 //!   SSH'd or container hosts where the loopback bind would only resolve
 //!   inside the container, the manual paste fallback receives the auth code
 //!   from the user copying it out of the post-redirect URL bar.
-//! - **Device code flow** requires no browser on the host running Phoenix —
+//! - **Device code flow** requires no browser on the host running TheDome —
 //!   the user signs in on a separate device. It is gated by the issuer; the
 //!   hosted `ChatGPT` issuer at `auth.openai.com` enables it. Self-hosted forks
 //!   may return 404 from `/deviceauth/usercode`, surfaced as
@@ -49,13 +49,13 @@ pub const ISSUER_BASE: &str = "https://auth.openai.com";
 pub const CALLBACK_PORT: u16 = 1455;
 pub const REDIRECT_URI: &str = "http://localhost:1455/auth/callback";
 pub const CLIENT_ID: &str = "app_EMoamEEZ73f0CkXaXp7hrann";
-/// Identifies Phoenix to the `OAuth` backend. Codex CLI uses `"codex_cli_rs"`;
+/// Identifies TheDome to the `OAuth` backend. Codex CLI uses `"codex_cli_rs"`;
 /// the value is informational and lets `OpenAI` distinguish first-party clients
 /// from forks like ours.
 pub const ORIGINATOR: &str = "phoenix-ide";
 
 /// Scope set must match what Codex CLI requests, otherwise the access token's
-/// granted scopes won't include the connector permissions Phoenix relies on
+/// granted scopes won't include the connector permissions TheDome relies on
 /// when it routes through the `ChatGPT` backend.
 pub const SCOPE: &str =
     "openid profile email offline_access api.connectors.read api.connectors.invoke";
@@ -840,19 +840,19 @@ async fn callback_handler(
 }
 
 const SUCCESS_HTML: &str = r#"<!doctype html>
-<html><head><meta charset="utf-8"><title>Phoenix — signed in</title>
+<html><head><meta charset="utf-8"><title>TheDome — signed in</title>
 <style>body{font-family:system-ui,-apple-system,sans-serif;max-width:480px;margin:80px auto;padding:0 16px;color:#111}
 h1{margin:0 0 8px}p{color:#555;line-height:1.5}</style></head>
 <body><h1>You're signed in.</h1>
-<p>You can close this tab and return to Phoenix IDE.</p></body></html>
+<p>You can close this tab and return to TheDome IDE.</p></body></html>
 "#;
 
 const ERROR_HTML: &str = r#"<!doctype html>
-<html><head><meta charset="utf-8"><title>Phoenix — sign-in failed</title>
+<html><head><meta charset="utf-8"><title>TheDome — sign-in failed</title>
 <style>body{font-family:system-ui,-apple-system,sans-serif;max-width:480px;margin:80px auto;padding:0 16px;color:#111}
 h1{margin:0 0 8px}p{color:#555;line-height:1.5}</style></head>
 <body><h1>Sign-in didn't complete.</h1>
-<p>Return to Phoenix IDE for details. You can close this tab.</p></body></html>
+<p>Return to TheDome IDE for details. You can close this tab.</p></body></html>
 "#;
 
 // ---------------------------------------------------------------------------

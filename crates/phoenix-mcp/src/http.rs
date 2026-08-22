@@ -3593,7 +3593,7 @@ mod tests {
 
     #[tokio::test]
     async fn cold_start_de_oauthed_config_discards_the_stored_token() {
-        // The auth mode moved to a static credential while Phoenix was down,
+        // The auth mode moved to a static credential while TheDome was down,
         // so no reload rule saw the transition: connect must still discard
         // the OAuth-era token rather than leave it to restore if the config
         // later flips back.

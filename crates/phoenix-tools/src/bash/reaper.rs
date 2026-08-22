@@ -1,7 +1,7 @@
 //! Child process reaper.
 //!
 //! REQ-BASH-007: at startup, set the subreaper bit so descendants whose
-//! parent dies (double-forks, setsid daemons) reparent to Phoenix rather
+//! parent dies (double-forks, setsid daemons) reparent to TheDome rather
 //! than init. At shutdown, walk the live handle table and SIGKILL every
 //! process group as a final cleanup pass.
 
@@ -9,13 +9,13 @@ use std::time::Duration;
 
 use super::registry::BashHandleRegistry;
 
-/// Time Phoenix waits at shutdown for SIGKILL'd groups to exit before
+/// Time TheDome waits at shutdown for SIGKILL'd groups to exit before
 /// returning control (REQ-BASH-007: `SHUTDOWN_KILL_GRACE_SECONDS`).
 pub const SHUTDOWN_KILL_GRACE_SECONDS: u64 = 2;
 
 /// Set `PR_SET_CHILD_SUBREAPER` on Linux; log-and-degrade elsewhere.
 ///
-/// Must be called once at Phoenix startup, before any tool routes accept
+/// Must be called once at TheDome startup, before any tool routes accept
 /// calls. Idempotent — `prctl` with the same value is a no-op the second
 /// time. Errors are logged at WARN level; the process continues either
 /// way (a missing reaper bit only weakens the cleanup guarantee for
@@ -31,7 +31,7 @@ pub fn install_reaper() {
             tracing::warn!(
                 error = %err,
                 "PR_SET_CHILD_SUBREAPER failed; orphaned descendants will reparent to init \
-                 instead of Phoenix — bash handle cleanup may leak escapees"
+                 instead of TheDome — bash handle cleanup may leak escapees"
             );
         } else {
             tracing::info!("PR_SET_CHILD_SUBREAPER installed (subreaper bit set)");
@@ -41,7 +41,7 @@ pub fn install_reaper() {
     {
         tracing::warn!(
             "PR_SET_CHILD_SUBREAPER unavailable on this OS; descendants that escape \
-             their process group may leak on Phoenix exit"
+             their process group may leak on TheDome exit"
         );
     }
 }
@@ -50,9 +50,9 @@ pub fn install_reaper() {
 /// briefly (up to [`SHUTDOWN_KILL_GRACE_SECONDS`]) for the kernel to
 /// deliver before returning.
 ///
-/// SIGKILL rather than SIGTERM (REQ-BASH-007 rationale): Phoenix is
+/// SIGKILL rather than SIGTERM (REQ-BASH-007 rationale): TheDome is
 /// exiting, so graceful-shutdown handlers in children would race with
-/// Phoenix's own exit. Reaping is the goal; courtesy is not.
+/// TheDome's own exit. Reaping is the goal; courtesy is not.
 pub async fn shutdown_kill_tree(registry: &BashHandleRegistry) {
     let pgids = registry.snapshot_live_pgids().await;
     if pgids.is_empty() {

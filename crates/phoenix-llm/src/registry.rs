@@ -30,7 +30,7 @@ pub trait CredentialSource: Send + Sync + std::fmt::Debug {
     async fn invalidate(&self) -> bool;
     /// Optional source-specific hint to surface on auth failures, used by
     /// `LlmAuth::resolve()` to enrich the generic "credential unavailable"
-    /// message with actionable recovery guidance (e.g. "sign in with Codex from Phoenix").
+    /// message with actionable recovery guidance (e.g. "sign in with Codex from TheDome").
     /// Returns `None` to fall back to the generic message. Default-impl `None`
     /// keeps existing implementations unchanged.
     async fn last_error_hint(&self) -> Option<String> {
@@ -65,10 +65,10 @@ impl CredentialSource for StaticCredential {
     }
 }
 
-/// Ollama wire tag Phoenix will ask for, and how that choice was made.
+/// Ollama wire tag TheDome will ask for, and how that choice was made.
 ///
-/// Phoenix's stable model ID is deliberately separate from Ollama's wire tag,
-/// and the *provenance* of the tag changes what Phoenix is allowed to do with
+/// TheDome's stable model ID is deliberately separate from Ollama's wire tag,
+/// and the *provenance* of the tag changes what TheDome is allowed to do with
 /// it: an operator pin must be honoured exactly, while automatic selection may
 /// choose among known-good candidates. Keeping provenance in the type stops
 /// that distinction from being re-derived later by comparing against a magic
@@ -85,7 +85,7 @@ pub enum OllamaWireModel {
 ///
 /// Only GPU-forced aliases qualify. The plain `gpt-oss:120b` tag is absent by
 /// design: without persisted `num_gpu`, Ollama's scheduler is free to spill
-/// mixture-of-experts weights into host RAM, which Phoenix cannot prevent over
+/// mixture-of-experts weights into host RAM, which TheDome cannot prevent over
 /// the OpenAI-compatible route and cannot detect before the request fails.
 const AUTOMATIC_OLLAMA_WIRE_MODELS: &[&str] = &["gpt-oss:120b-gpu"];
 
@@ -147,7 +147,7 @@ impl LlmAuth {
             });
         }
         let recovering = self.source.is_recovering().await;
-        // Prefer the source's own hint (e.g. "sign in with Codex from Phoenix") over the
+        // Prefer the source's own hint (e.g. "sign in with Codex from TheDome") over the
         // generic message; fall back to the recovery / generic text.
         let message = if let Some(hint) = self.source.last_error_hint().await {
             hint
@@ -224,7 +224,7 @@ pub struct LlmConfig {
     /// Free-form metadata pairs forwarded as a top-level `tags` object on
     /// every outbound LLM request routed through a base URL override. Parsed from
     /// `LLM_REQUEST_TAGS` env var as comma-separated `key=value` pairs.
-    /// Phoenix doesn't interpret these — they're a pass-through channel for
+    /// TheDome doesn't interpret these — they're a pass-through channel for
     /// whatever proxy sits in front of the model.
     pub request_tags: std::collections::BTreeMap<String, String>,
     /// How credential helper output should be sent in HTTP headers.
@@ -235,7 +235,7 @@ pub struct LlmConfig {
     /// complete catalog.
     pub external_models: Vec<super::ModelSpec>,
     /// Restrict the registry to `PHOENIX_LLM_MODELS` entries instead of
-    /// merging them with Phoenix's built-in catalog.
+    /// merging them with TheDome's built-in catalog.
     pub external_models_only: bool,
     /// User has signed into the native `ChatGPT` bridge.
     /// When true, `OpenAI` models route through the bridge; when true but
@@ -244,10 +244,10 @@ pub struct LlmConfig {
     pub use_codex_auth: bool,
     /// When populated, `OpenAI` models are routed through the
     /// `ChatGPT` backend (`https://chatgpt.com/backend-api/codex`) using
-    /// Phoenix's native OAuth credential.
+    /// TheDome's native OAuth credential.
     /// `Anthropic` and `Mock` providers are unaffected.
     pub codex_credential: Option<Arc<CodexCredential>>,
-    /// Filesystem path of Phoenix's native Codex credential.
+    /// Filesystem path of TheDome's native Codex credential.
     /// `None` whenever `codex_credential` is `None`. Surfaced so the login
     /// preflight can answer "do you need to restart after signing in?": if
     /// the loaded path equals the path the in-app login writes to, the mtime
@@ -428,7 +428,7 @@ impl LlmConfig {
         let external_models_only =
             std::env::var("PHOENIX_LLM_MODELS_ONLY").is_ok_and(|value| value == "1");
 
-        // Resolve Phoenix's native ChatGPT credential at startup.
+        // Resolve TheDome's native ChatGPT credential at startup.
         let active_auth_path = codex_credential::resolve_active_auth_path(&runtime_env);
         let (codex_credential, codex_credential_path) = match active_auth_path.as_ref() {
             Some(path) => match CodexCredential::load(path.clone()) {
@@ -547,7 +547,7 @@ fn warn_if_endpoint_url_has_no_path(name: &str, url: &str) {
     if !has_path {
         tracing::warn!(
             env_var = name,
-            "LLM base URL override has no path; Phoenix uses endpoint URLs as-is and will not append a provider path"
+            "LLM base URL override has no path; TheDome uses endpoint URLs as-is and will not append a provider path"
         );
     }
 }
@@ -625,7 +625,7 @@ fn derive_ollama_show_url(base_url: &str) -> Option<String> {
     Some(format!("{}/api/show", &path[..root_end]))
 }
 
-/// Layers a wire tag must pin to the GPU before Phoenix will advertise it.
+/// Layers a wire tag must pin to the GPU before TheDome will advertise it.
 ///
 /// Ollama expresses "offload every layer" as a `num_gpu` far above any real
 /// layer count (the `~/local-ai-gpu` aliases use 999). Requiring a high floor
@@ -642,7 +642,7 @@ const fn codex_bridge_transport() -> LlmTransport {
 /// Most state is frozen at construction. The Codex/ChatGPT bridge bits are
 /// interior-mutable (RwLock-protected) so [`Self::reload_codex_credential`]
 /// can swap the `OpenAI` bridge services in atomically after an in-app login —
-/// no Phoenix restart needed. Reads of the bridged services go through the
+/// no TheDome restart needed. Reads of the bridged services go through the
 /// same `services` map readers already use; the lock gates a per-OpenAI-model
 /// rebuild on the write side only.
 pub struct ModelRegistry {
@@ -1078,7 +1078,7 @@ impl ModelRegistry {
         }
 
         // ChatGPT bridge: when the user has signalled intent to use the
-        // bridge — either by logging in via Phoenix's `/codex/login` flow
+        // bridge — either by logging in via TheDome's `/codex/login` flow
         // (which writes ~/.phoenix-ide/codex-auth.json) or by setting
         // models route through the ChatGPT backend. If intent was signalled
         // but the credential failed to load, OpenAI models are unavailable
@@ -1554,7 +1554,7 @@ impl ModelRegistry {
     /// Re-resolve the active Codex/ChatGPT credential and rebuild the `OpenAI`
     /// bridge services in place. Called from the login completion handlers
     /// (`settle_pkce` / `settle_device`) after a successful in-app login so
-    /// the next `OpenAI` request picks up the new account without a Phoenix
+    /// the next `OpenAI` request picks up the new account without a TheDome
     /// restart.
     ///
     /// On reload:
@@ -2926,7 +2926,7 @@ mod tests {
 
     /// A registry that booted with no Codex credential must register `OpenAI`
     /// bridge services after `reload_codex_credential_with` resolves to a valid
-    /// auth file — no Phoenix restart required for the next `OpenAI` request to
+    /// auth file — no TheDome restart required for the next `OpenAI` request to
     /// succeed.
     #[test]
     fn reload_registers_openai_after_first_login() {

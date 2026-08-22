@@ -608,7 +608,7 @@ impl From<SseEvent> for SseWireEvent {
     }
 }
 
-/// Wire-format chain Q&A events (Phoenix Chains v1, REQ-CHN-004).
+/// Wire-format chain Q&A events (TheDome Chains v1, REQ-CHN-004).
 ///
 /// Distinct from [`SseWireEvent`] because chain broadcasters carry their
 /// own demux discriminator (`chain_qa_id`) rather than a per-conversation

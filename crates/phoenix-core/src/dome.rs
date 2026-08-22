@@ -1,6 +1,6 @@
-//! Per-project sandbox ("jail") host-capability detection.
+//! The Dome: per-project host-capability detection.
 //!
-//! REQ-PSBX-001 / REQ-PSBX-002. Probed once at server startup alongside
+//! REQ-DOME-001 / REQ-DOME-002. Probed once at server startup alongside
 //! [`crate::platform::PlatformCapability`], which answers a different question:
 //! `PlatformCapability` asks whether a *single command* can be wrapped in a
 //! `nono` sandbox, while this module asks whether a *long-lived project domain*
@@ -13,28 +13,28 @@
 use std::fmt;
 use std::path::Path;
 
-/// Why the jail is unavailable on this host.
+/// Why a Dome cannot be raised on this host.
 ///
 /// A typed reason rather than a string: the UI renders it, and a future
 /// remediation hint ("install `pasta`") must key off the discriminant, not off
 /// prose that would drift.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum JailUnavailable {
+pub enum DomeUnavailable {
     /// Namespaces are a Linux kernel feature; there is no equivalent elsewhere.
     NotLinux { platform: &'static str },
     /// The kernel forbids unprivileged user namespaces, so nothing else can be
     /// unshared without root.
     UserNamespacesDisabled,
-    /// `util-linux` is not installed, so the jail cannot be entered.
+    /// `util-linux` is not installed, so a Dome cannot be entered.
     MissingTool { tool: &'static str },
 }
 
-impl fmt::Display for JailUnavailable {
+impl fmt::Display for DomeUnavailable {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotLinux { platform } => write!(
                 f,
-                "project sandboxing requires Linux namespaces; this host is {platform}"
+                "the Dome requires Linux namespaces; this host is {platform}"
             ),
             Self::UserNamespacesDisabled => f.write_str(
                 "unprivileged user namespaces are disabled in this kernel (user.max_user_namespaces = 0)",
@@ -46,9 +46,9 @@ impl fmt::Display for JailUnavailable {
     }
 }
 
-/// How a jailed project reaches the network beyond its own loopback.
+/// How a domed project reaches the network beyond its own loopback.
 ///
-/// A jailed project always gets a private loopback — that is what makes
+/// A domed project always gets a private loopback — that is what makes
 /// `localhost:3000` project-scoped. Egress is the separable question of whether
 /// it can also reach the outside world.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,25 +73,25 @@ impl EgressBackend {
     const PREFERENCE: [Self; 2] = [Self::Pasta, Self::Slirp4netns];
 }
 
-/// What a jailed project gets on this host.
+/// What a Dome provides on this host.
 ///
 /// The variants are ordered by capability, and each carries what a caller needs
 /// to act: `Full` names the egress backend to launch, `NoEgress` and
 /// `Unavailable` name the reason to surface. There is deliberately no
 /// "available but unspecified" state — a silent downgrade would be
-/// indistinguishable from a working jail until a network call failed.
+/// indistinguishable from a working Dome until a network call failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ProjectSandboxTier {
+pub enum DomeTier {
     /// Private PID/mount/net/UTS/IPC namespaces plus proxied network egress.
     Full { egress: EgressBackend },
     /// Namespaces available, but nothing on this host can proxy egress, so a
-    /// jailed project cannot reach the internet.
+    /// domed project cannot reach the internet.
     NoEgress,
-    /// The jail cannot be created at all.
-    Unavailable { reason: JailUnavailable },
+    /// No Dome can be raised at all.
+    Unavailable { reason: DomeUnavailable },
 }
 
-impl ProjectSandboxTier {
+impl DomeTier {
     /// Probe the current host. Called once at server startup.
     #[must_use]
     pub fn detect() -> Self {
@@ -101,25 +101,25 @@ impl ProjectSandboxTier {
     /// Detection against an injected probe. Exists so tests can exercise every
     /// tier without depending on the host they run on.
     #[must_use]
-    pub fn detect_with(probe: &dyn JailProbe) -> Self {
+    pub fn detect_with(probe: &dyn DomeProbe) -> Self {
         if !probe.is_linux() {
             return Self::Unavailable {
-                reason: JailUnavailable::NotLinux {
+                reason: DomeUnavailable::NotLinux {
                     platform: probe.platform_name(),
                 },
             };
         }
         if !probe.user_namespaces_enabled() {
             return Self::Unavailable {
-                reason: JailUnavailable::UserNamespacesDisabled,
+                reason: DomeUnavailable::UserNamespacesDisabled,
             };
         }
-        // `unshare` creates the jail; `nsenter` joins it. Without both, a jail
+        // `unshare` raises the Dome; `nsenter` enters it. Without both, a Dome
         // could be created that no later tool call could enter.
         for tool in ["unshare", "nsenter"] {
             if !probe.has_tool(tool) {
                 return Self::Unavailable {
-                    reason: JailUnavailable::MissingTool { tool },
+                    reason: DomeUnavailable::MissingTool { tool },
                 };
             }
         }
@@ -129,36 +129,36 @@ impl ProjectSandboxTier {
             .map_or(Self::NoEgress, |egress| Self::Full { egress })
     }
 
-    /// Whether a project may be jailed at all.
+    /// Whether a Dome can be raised over a project at all.
     #[must_use]
     pub fn is_available(&self) -> bool {
         !matches!(self, Self::Unavailable { .. })
     }
 
     /// One line for the UI. Every tier explains itself, including the good ones
-    /// — a user who enabled the jail needs to know egress is off *before* a
+    /// — a user who raised a Dome needs to know egress is off *before* a
     /// `cargo fetch` fails inside it.
     #[must_use]
     pub fn summary(&self) -> String {
         match self {
             Self::Full { egress } => format!(
-                "project sandbox available with proxied network egress via `{}`",
+                "the Dome is available, with proxied network egress via `{}`",
                 egress.tool()
             ),
             Self::NoEgress => format!(
-                "project sandbox available, but jailed projects cannot reach the network: install {} to enable egress",
+                "the Dome is available, but a domed project cannot reach the network: install {} to enable egress",
                 EgressBackend::PREFERENCE
                     .map(|b| format!("`{}`", b.tool()))
                     .join(" or "),
             ),
-            Self::Unavailable { reason } => format!("project sandbox unavailable: {reason}"),
+            Self::Unavailable { reason } => format!("the Dome is unavailable: {reason}"),
         }
     }
 }
 
 /// The host facts detection depends on, behind a trait so tests need not run on
 /// a host with any particular configuration.
-pub trait JailProbe {
+pub trait DomeProbe {
     fn is_linux(&self) -> bool;
     fn platform_name(&self) -> &'static str;
     fn user_namespaces_enabled(&self) -> bool;
@@ -168,7 +168,7 @@ pub trait JailProbe {
 /// Reads the real host.
 pub struct HostProbe;
 
-impl JailProbe for HostProbe {
+impl DomeProbe for HostProbe {
     fn is_linux(&self) -> bool {
         cfg!(target_os = "linux")
     }
@@ -214,7 +214,7 @@ mod tests {
         }
     }
 
-    impl JailProbe for FakeProbe {
+    impl DomeProbe for FakeProbe {
         fn is_linux(&self) -> bool {
             self.linux
         }
@@ -234,8 +234,8 @@ mod tests {
         let mut probe = FakeProbe::capable();
         probe.tools.push("slirp4netns");
         assert_eq!(
-            ProjectSandboxTier::detect_with(&probe),
-            ProjectSandboxTier::Full {
+            DomeTier::detect_with(&probe),
+            DomeTier::Full {
                 egress: EgressBackend::Pasta
             },
         );
@@ -248,8 +248,8 @@ mod tests {
             ..FakeProbe::capable()
         };
         assert_eq!(
-            ProjectSandboxTier::detect_with(&probe),
-            ProjectSandboxTier::Full {
+            DomeTier::detect_with(&probe),
+            DomeTier::Full {
                 egress: EgressBackend::Slirp4netns
             },
         );
@@ -261,23 +261,23 @@ mod tests {
             tools: vec!["unshare", "nsenter"],
             ..FakeProbe::capable()
         };
-        let tier = ProjectSandboxTier::detect_with(&probe);
-        assert_eq!(tier, ProjectSandboxTier::NoEgress);
-        assert!(tier.is_available(), "a jail without egress is still a jail");
+        let tier = DomeTier::detect_with(&probe);
+        assert_eq!(tier, DomeTier::NoEgress);
+        assert!(tier.is_available(), "a Dome without egress is still a Dome");
     }
 
     #[test]
     fn missing_nsenter_is_unavailable_even_though_unshare_exists() {
-        // A jail that can be created but not joined is useless: every tool call
+        // A Dome that can be raised but not entered is useless: every tool call
         // after creation needs to enter it.
         let probe = FakeProbe {
             tools: vec!["unshare", "pasta"],
             ..FakeProbe::capable()
         };
         assert_eq!(
-            ProjectSandboxTier::detect_with(&probe),
-            ProjectSandboxTier::Unavailable {
-                reason: JailUnavailable::MissingTool { tool: "nsenter" }
+            DomeTier::detect_with(&probe),
+            DomeTier::Unavailable {
+                reason: DomeUnavailable::MissingTool { tool: "nsenter" }
             },
         );
     }
@@ -289,9 +289,9 @@ mod tests {
             ..FakeProbe::capable()
         };
         assert_eq!(
-            ProjectSandboxTier::detect_with(&probe),
-            ProjectSandboxTier::Unavailable {
-                reason: JailUnavailable::UserNamespacesDisabled
+            DomeTier::detect_with(&probe),
+            DomeTier::Unavailable {
+                reason: DomeUnavailable::UserNamespacesDisabled
             },
         );
     }
@@ -302,7 +302,7 @@ mod tests {
             linux: false,
             ..FakeProbe::capable()
         };
-        let tier = ProjectSandboxTier::detect_with(&probe);
+        let tier = DomeTier::detect_with(&probe);
         assert!(!tier.is_available());
         assert!(tier.summary().contains("macos"));
     }
@@ -310,12 +310,12 @@ mod tests {
     #[test]
     fn every_tier_explains_itself() {
         for tier in [
-            ProjectSandboxTier::Full {
+            DomeTier::Full {
                 egress: EgressBackend::Pasta,
             },
-            ProjectSandboxTier::NoEgress,
-            ProjectSandboxTier::Unavailable {
-                reason: JailUnavailable::UserNamespacesDisabled,
+            DomeTier::NoEgress,
+            DomeTier::Unavailable {
+                reason: DomeUnavailable::UserNamespacesDisabled,
             },
         ] {
             assert!(
@@ -327,6 +327,6 @@ mod tests {
 
     #[test]
     fn host_detection_does_not_panic() {
-        let _ = ProjectSandboxTier::detect().summary();
+        let _ = DomeTier::detect().summary();
     }
 }

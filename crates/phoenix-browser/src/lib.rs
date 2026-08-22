@@ -1,4 +1,4 @@
-//! Headless-browser engine for Phoenix IDE.
+//! Headless-browser engine for TheDome IDE.
 //!
 //! This crate owns the Chrome `DevTools` Protocol driver — the chromiumoxide
 //! browser/page lifecycle, per-`ResourceScopeKey` session management, console and

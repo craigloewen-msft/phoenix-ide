@@ -1,11 +1,11 @@
-//! `phx` — the terminal-side companion to the Phoenix server.
+//! `phx` — the terminal-side companion to the TheDome server.
 //!
 //! The server materializes a `phx` symlink to its own binary on the PTY `PATH`
 //! (see [`crate::terminal::spawn::PtyEnvInjection`]), so `phx` is guaranteed
 //! available in every terminal session without shipping a second artifact or
 //! depending on a runtime that might be absent. When the binary is invoked
 //! through that symlink it runs this thin client instead of starting the
-//! server: it asks the local Phoenix server for shell-command suggestions and
+//! server: it asks the local TheDome server for shell-command suggestions and
 //! prints them as click-to-run OSC 8 hyperlinks the terminal turns into
 //! drop-onto-prompt affordances.
 //!
@@ -51,7 +51,7 @@ async fn run_inner() -> Result<(), String> {
     }
 
     let base = std::env::var("PHOENIX_API_URL").map_err(|_| {
-        "PHOENIX_API_URL is not set — run this inside a Phoenix terminal".to_string()
+        "PHOENIX_API_URL is not set — run this inside a TheDome terminal".to_string()
     })?;
     let token = std::env::var("PHOENIX_SUGGEST_TOKEN").unwrap_or_default();
 
@@ -73,7 +73,7 @@ async fn run_inner() -> Result<(), String> {
 
     let resp = client
         .post(format!("{}/api/suggest", base.trim_end_matches('/')))
-        .header("X-Phoenix-Suggest-Token", token)
+        .header("X-TheDome-Suggest-Token", token)
         .json(&payload)
         .send()
         .await

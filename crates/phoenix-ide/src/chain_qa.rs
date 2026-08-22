@@ -114,7 +114,7 @@ pub type ChainQaId = String;
 ///
 /// `submit_question` returns the `chain_qa_id` synchronously — once the
 /// `chain_qa` row is inserted in `in_flight` — and runs the agent loop plus DB
-/// finalize in a detached `tokio::spawn`'d task, mirroring how Phoenix's
+/// finalize in a detached `tokio::spawn`'d task, mirroring how TheDome's
 /// per-conversation runtime returns a handle synchronously and runs the
 /// executor in a spawned task.
 #[derive(Clone)]

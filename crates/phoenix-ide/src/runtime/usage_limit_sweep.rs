@@ -33,7 +33,7 @@ const SWEEP_INTERVAL: Duration = Duration::from_secs(30);
 
 /// Run the sweep loop forever. Spawn once at startup; the first tick fires
 /// immediately. The sweep's job is the live-process case — a window that
-/// elapses while Phoenix stays up. (A process restart resets Error rows to
+/// elapses while TheDome stays up. (A process restart resets Error rows to
 /// Idle via `Database::reset_all_to_idle` before this runs, so there is nothing
 /// to clear at boot. An executor evicted mid-run — e.g. a model upgrade — still
 /// clears correctly: `determine_resume_state` restores the usage-limit Error on

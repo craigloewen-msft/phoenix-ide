@@ -1,8 +1,8 @@
-# ADR-031: Project containment uses host-rootfs namespaces, not container images
+# ADR-031: The Dome is host-rootfs namespaces, not a container image
 
 - **Status:** Accepted
 - **Date:** 2026-05-20
-- **Affects:** REQ-PSBX-001 through REQ-PSBX-014
+- **Affects:** REQ-DOME-001 through REQ-DOME-015
 
 ## Context
 
@@ -61,7 +61,7 @@ caches, version skew against the developer's own tools) for the isolation.
 
 Option 4. The insight that decides it is that a container is namespaces *plus* a private
 rootfs, and only the rootfs carries the costs that conflict with the toolchain
-constraint. Dropping it keeps every isolation property while making the sandbox's
+constraint. Dropping it keeps every isolation property while making the Dome's
 userland *identical* to the host's — the same binaries at the same paths, the same warm
 caches, nothing downloaded, and no version boundary to reason about.
 
@@ -73,40 +73,49 @@ project-scoped, which is the property with no workaround elsewhere in the stack.
 
 Within option 4, three sub-decisions:
 
-- **A long-lived supervisor per WorkScope, not a jail per command.** The supervisor is the
-  sandbox's process 1; its `/proc` entry is the join handle and its death is the kill
-  switch. Per-command jails would recreate exactly the limitation that rules out option 3.
+- **A long-lived supervisor per WorkScope, not a Dome per command.** The supervisor is the
+  Dome's process 1; its `/proc` entry is the entry handle and its death is the kill
+  switch. Per-command Domes would recreate exactly the limitation that rules out option 3.
 - **Egress is proxied through `pasta`/`slirp4netns` by default, and its absence is a named
-  tier rather than a silent condition.** A sandbox that cannot fetch dependencies is
+  tier rather than a silent condition.** A Dome that cannot fetch dependencies is
   usable but must announce itself; discovering it through a failed `cargo fetch`
   misattributes the failure to the network.
-- **Sandboxing is opt-in per project.** Containment changes what a user's own tools can
+- **The Dome is opt-in per project.** Containment changes what a user's own tools can
   reach. Making that the default would surprise users in a way that is hard to diagnose
-  from inside the sandbox.
+  from under the Dome.
+- **The name is "the Dome", and the metaphor is corrected where it misleads.** A dome is
+  raised over a *place*, sits on the ground it covers rather than replacing it, and comes
+  down all at once — which map exactly onto per-project scoping, host-rootfs passthrough,
+  and namespace teardown. The metaphor fails on symmetry: a physical dome keeps things out
+  as well as in, while this one is a one-way membrane where reads pass inward freely. That
+  asymmetry is not incidental, it is what makes host-toolchain reuse possible, so the
+  correction is specified (REQ-DOME-015) rather than left to the name to imply.
 
 ## Consequences
 
-- **Positive:** no image to build, download, or maintain; the sandbox's userland is the
+- **Positive:** no image to build, download, or maintain; the Dome's userland is the
   developer's own; startup is process-spawn fast; `localhost:3000` becomes project-scoped
   with no per-project configuration; orphan cleanup becomes structural (namespace
   teardown) rather than heuristic (process-tree walking).
 - **Negative:** Linux only — macOS and Windows hosts are classified unavailable and keep
   the narrower per-command Explore sandbox. Depends on unprivileged user namespaces, which
   some hardened distributions disable. Loses the reproducibility an image provides: two
-  machines with different host toolchains get different sandboxes, so this is a
+  machines with different host toolchains get different Domes, so this is a
   containment mechanism, not a build-reproducibility one. The writable-cache problem
-  becomes explicit design work (REQ-PSBX-011) rather than being answered by an image's
+  becomes explicit design work (REQ-DOME-011) rather than being answered by an image's
   isolation.
-- **Neutral:** every process-spawning subsystem (bash, tmux, terminal, browser) must be
-  taught to join the sandbox. Because one subsystem left outside is a complete bypass, an
-  unjoinable subsystem is disabled for the project rather than run outside
-  (REQ-PSBX-013) — a visible functionality loss that is preferable to a silent hole.
+- **Neutral:** every process-spawning subsystem (bash, the interactive terminal, tmux,
+  browser) must be taught to enter the Dome. The interactive terminal is the sharpest of
+  these: it is a human-driven shell, so leaving it outside would not be a partial Dome but
+  no Dome at all. Because one subsystem left outside is a complete bypass, an unenterable
+  subsystem is disabled for the project rather than run outside (REQ-DOME-013) — a visible
+  functionality loss that is preferable to a silent hole.
 
 ## References
 
-- `specs/project-sandbox/requirements.md`, `specs/project-sandbox/project-sandbox.allium`
+- `specs/dome/requirements.md`, `specs/dome/dome.allium`
 - `specs/bash` REQ-BASH-012 — the per-command Explore sandbox this generalizes from
 - `specs/projects` REQ-PROJ-013 — the existing precedent for surfacing a detected host
   capability rather than silently varying behaviour
-- `phoenix_core::project_sandbox::ProjectSandboxTier` — the tier detector
-- `scripts/project_jail_spike.py` — reproduces the mechanism check on any host
+- `phoenix_core::dome::DomeTier` — the tier detector
+- `scripts/dome_spike.py` — reproduces the mechanism check on any host

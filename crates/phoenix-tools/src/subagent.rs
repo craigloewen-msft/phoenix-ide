@@ -152,7 +152,7 @@ impl Tool for SpawnAgentsTool {
     }
 
     fn description(&self) -> String {
-        "Spawn sub-agents to execute tasks in parallel. Each sub-agent runs independently and returns a result. Omit agent_type for a generic Phoenix sub-agent, or set agent_type to one of the discovered named personas. Use for: multiple perspectives on code review, exploring unfamiliar parts of a codebase, parallel research or analysis tasks, or divide-and-conquer problem solving.".to_string()
+        "Spawn sub-agents to execute tasks in parallel. Each sub-agent runs independently and returns a result. Omit agent_type for a generic TheDome sub-agent, or set agent_type to one of the discovered named personas. Use for: multiple perspectives on code review, exploring unfamiliar parts of a codebase, parallel research or analysis tasks, or divide-and-conquer problem solving.".to_string()
     }
 
     fn input_schema(&self) -> Value {
@@ -233,7 +233,7 @@ impl Tool for SpawnAgentsTool {
             use std::fmt::Write as _;
             let names: Vec<&str> = self.agents.iter().map(|a| a.name.as_str()).collect();
             let mut description = String::from(
-                "Named agent persona to spawn. Omit this field for a generic Phoenix sub-agent. When set, it supplies the sub-agent's persona and its default model/mode. Available named personas:",
+                "Named agent persona to spawn. Omit this field for a generic TheDome sub-agent. When set, it supplies the sub-agent's persona and its default model/mode. Available named personas:",
             );
             for agent in &self.agents {
                 let _ = write!(description, "\n- {}: {}", agent.name, agent.description);
@@ -258,7 +258,7 @@ impl Tool for SpawnAgentsTool {
                     },
                     "minItems": 1,
                     "maxItems": 10,
-                    "description": "List of tasks to execute in parallel (max 10). Omit agent_type on a task to spawn a generic Phoenix sub-agent."
+                    "description": "List of tasks to execute in parallel (max 10). Omit agent_type on a task to spawn a generic TheDome sub-agent."
                 }
             }
         })
@@ -427,7 +427,7 @@ mod tests {
         let schema = tool.input_schema();
         let tool_desc = tool.description();
         assert!(
-            tool_desc.contains("Omit agent_type for a generic Phoenix sub-agent"),
+            tool_desc.contains("Omit agent_type for a generic TheDome sub-agent"),
             "tool description should advertise generic sub-agents: {tool_desc}"
         );
 
@@ -447,7 +447,7 @@ mod tests {
         );
         let desc = agent_type["description"].as_str().unwrap();
         assert!(
-            desc.contains("Omit this field for a generic Phoenix sub-agent"),
+            desc.contains("Omit this field for a generic TheDome sub-agent"),
             "agent_type description should not imply named personas are exhaustive: {desc}"
         );
         assert!(desc.contains("docs-writer: Writes docs"));

@@ -148,9 +148,9 @@ Pick one operation via `op`:
               a second TERM is a no-op.)
 
 If you peek a handle and get error="handle_not_found", it likely means
-Phoenix restarted between when you ran the command and now — bash
-handles do NOT survive Phoenix process restart. For processes that need
-to survive Phoenix restart, that need a TTY, that need stdin, or that
+TheDome restarted between when you ran the command and now — bash
+handles do NOT survive TheDome process restart. For processes that need
+to survive TheDome restart, that need a TTY, that need stdin, or that
 are interactive REPLs, use the tmux tool instead.
 
 IMPORTANT: Keep commands concise. The cmd input must be < 60k tokens.
@@ -260,7 +260,7 @@ fn sandboxed_bash_description(base: &str) -> String {
          The repository/worktree, Git metadata, and task files are read-only \
          to bash; use non-bash tools available in the current context for \
          task drafts or other writes. $PHOENIX_SANDBOX_SCRATCH and TMPDIR \
-         point at writable Phoenix-owned scratch/temp locations; HOME is \
+         point at writable TheDome-owned scratch/temp locations; HOME is \
          the user's real home (read-only under the sandbox); network access \
          is blocked."
     )

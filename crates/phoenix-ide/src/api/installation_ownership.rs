@@ -127,7 +127,7 @@ fn validate_bare_socket(path: &std::path::Path) -> Result<bool, String> {
     {
         Ok(true)
     } else {
-        Err("supervisor socket is not an owner-only socket owned by the Phoenix user".to_string())
+        Err("supervisor socket is not an owner-only socket owned by the TheDome user".to_string())
     }
 }
 
@@ -157,7 +157,7 @@ async fn request_bare_status(path: &std::path::Path) -> Result<(String, u32), St
         )
     };
     if result != 0 || credentials.uid != unsafe { libc::geteuid() } {
-        return Err("supervisor peer credentials do not match the Phoenix user".to_string());
+        return Err("supervisor peer credentials do not match the TheDome user".to_string());
     }
     let peer_pid =
         u32::try_from(credentials.pid).map_err(|_| "supervisor peer PID is invalid".to_string())?;

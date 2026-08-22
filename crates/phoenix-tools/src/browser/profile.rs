@@ -5,7 +5,7 @@
 //!
 //! ## Deliberate single-tool-with-action divergence
 //!
-//! Phoenix's norm is one struct per `Tool` name. This module deviates: a
+//! TheDome's norm is one struct per `Tool` name. This module deviates: a
 //! single [`BrowserProfileTool`] exposes many capabilities through an
 //! `action` discriminator. This is intentional and is mandated by
 //! REQ-BT-019 ("A single `browser_profile` tool exposes performance

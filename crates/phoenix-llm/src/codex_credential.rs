@@ -39,7 +39,7 @@ pub const CODEX_BRIDGE_CONTEXT_WINDOW: usize = 272_000;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CodexAuthError {
-    #[error("codex auth file not found at {0:?} — sign in with Codex from Phoenix first")]
+    #[error("codex auth file not found at {0:?} — sign in with Codex from TheDome first")]
     NotFound(PathBuf),
     #[error("expected auth_mode 'chatgpt' in {path:?}, got {found:?} — this provider only supports ChatGPT OAuth tokens")]
     WrongAuthMode {
@@ -48,10 +48,10 @@ pub enum CodexAuthError {
     },
     #[error("no access_token in {0:?}")]
     NoAccessToken(PathBuf),
-    #[error("no refresh_token in {0:?} — sign in with Codex from Phoenix again")]
+    #[error("no refresh_token in {0:?} — sign in with Codex from TheDome again")]
     NoRefreshToken(PathBuf),
     #[error(
-        "refresh token rejected ({reason}) — sign in with Codex from Phoenix to re-authenticate"
+        "refresh token rejected ({reason}) — sign in with Codex from TheDome to re-authenticate"
     )]
     RefreshTokenInvalid { reason: String },
     #[error("token refresh failed: {0}")]
@@ -110,7 +110,7 @@ struct RefreshError {
     error: Option<String>,
 }
 
-/// Return Phoenix's native Codex credential path when it exists.
+/// Return TheDome's native Codex credential path when it exists.
 #[must_use]
 pub fn resolve_active_auth_path(env: &PhoenixRuntimeEnvironment) -> Option<PathBuf> {
     env.codex_auth_path()
@@ -309,7 +309,7 @@ fn file_mtime(path: &PathBuf) -> Option<std::time::SystemTime> {
     std::fs::metadata(path).ok().and_then(|m| m.modified().ok())
 }
 
-/// Credential source for Phoenix's native `ChatGPT` OAuth session.
+/// Credential source for TheDome's native `ChatGPT` OAuth session.
 pub struct CodexCredential {
     auth_path: PathBuf,
     inner: Mutex<InnerState>,
@@ -319,7 +319,7 @@ pub struct CodexCredential {
     account_id: StdMutex<Option<String>>,
     /// Most recent fetch failure message, surfaced via the `CredentialSource`
     /// `last_error_hint()` trait method so the UI shows actionable recovery
-    /// guidance ("sign in with Codex from Phoenix") instead of the generic auth-failure
+    /// guidance ("sign in with Codex from TheDome") instead of the generic auth-failure
     /// message.
     last_error: StdMutex<Option<String>>,
 }
@@ -539,18 +539,18 @@ fn apply_refresh_response(auth: &mut AuthFile, response: RefreshResponse) {
 fn error_hint(err: &CodexAuthError) -> String {
     match err {
         CodexAuthError::NotFound(_) => {
-            "ChatGPT credentials not found at ~/.phoenix-ide/codex-auth.json — sign in with Codex from Phoenix".to_string()
+            "ChatGPT credentials not found at ~/.phoenix-ide/codex-auth.json — sign in with Codex from TheDome".to_string()
         }
         CodexAuthError::WrongAuthMode { .. } => {
-            "~/.phoenix-ide/codex-auth.json is in API-key mode, not ChatGPT — sign in with Codex from Phoenix to switch"
+            "~/.phoenix-ide/codex-auth.json is in API-key mode, not ChatGPT — sign in with Codex from TheDome to switch"
                 .to_string()
         }
         CodexAuthError::NoAccessToken(_) | CodexAuthError::NoRefreshToken(_) => {
-            "Codex credentials are missing fields — sign in with Codex from Phoenix to refresh".to_string()
+            "Codex credentials are missing fields — sign in with Codex from TheDome to refresh".to_string()
         }
         CodexAuthError::RefreshTokenInvalid { reason } => {
             format!(
-                "ChatGPT refresh token rejected ({reason}) — sign in with Codex from Phoenix to re-authenticate"
+                "ChatGPT refresh token rejected ({reason}) — sign in with Codex from TheDome to re-authenticate"
             )
         }
         CodexAuthError::RefreshFailed(msg) => {

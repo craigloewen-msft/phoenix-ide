@@ -1,4 +1,4 @@
-//! Database module for Phoenix IDE
+//! Database module for TheDome IDE
 //!
 //! Provides persistence for conversations and messages.
 
@@ -54,7 +54,7 @@ use thiserror::Error;
 /// platforms.
 ///
 /// Owner-only filesystem permission is the accepted at-rest control for these
-/// secrets: Phoenix is a single-user server, so the DB owner is the trust
+/// secrets: TheDome is a single-user server, so the DB owner is the trust
 /// boundary, and application-layer encryption would need a key stored next to
 /// the data on the same single-user host — moving, not closing, the exposure.
 /// Anyone who can read this file as its owner can already read the live
@@ -3647,7 +3647,7 @@ impl Database {
         Ok(out)
     }
 
-    /// Working directories Phoenix is serving, for `/preview` path containment.
+    /// Working directories TheDome is serving, for `/preview` path containment.
     ///
     /// Returns every conversation's `cwd` and managed `worktree_path` (archived
     /// included — the directory may still exist on disk). A preview request is
@@ -3689,11 +3689,11 @@ impl Database {
         Ok(rows.into_iter().flatten().collect())
     }
 
-    /// Distinct Phoenix-created worktree paths known to the database.
+    /// Distinct TheDome-created worktree paths known to the database.
     ///
     /// This is a disk-accounting inventory, not a liveness/ownership query: terminal
     /// and archived rows are included because an existing directory at a persisted
-    /// managed path is still Phoenix-created disk usage, even when normal lifecycle
+    /// managed path is still TheDome-created disk usage, even when normal lifecycle
     /// cleanup should already have removed it.
     ///
     /// # Errors
@@ -3710,7 +3710,7 @@ impl Database {
         .map_err(DbError::Sqlx)
     }
 
-    /// Conversations with persisted Phoenix-created worktree paths, including
+    /// Conversations with persisted TheDome-created worktree paths, including
     /// archived and terminal rows for disk disposition.
     ///
     /// # Errors
@@ -5781,7 +5781,7 @@ impl Database {
         let seed_content =
             MessageContent::User(UserContent::meta(approved_task_seed_message(approval)));
         let seed_content_str = serde_json::to_string(&seed_content.to_stored_json()).unwrap();
-        let seed_display = serde_json::json!({ "user_agent": "Phoenix Task Handoff" });
+        let seed_display = serde_json::json!({ "user_agent": "TheDome Task Handoff" });
         let seed_display_str = serde_json::to_string(&seed_display).unwrap();
         let handoff_summary = MessageContent::continuation(approved_task_handoff_summary(approval));
         let handoff_summary_str = serde_json::to_string(&handoff_summary.to_stored_json()).unwrap();
@@ -6423,7 +6423,7 @@ impl Database {
     ///
     /// An opening is a user-initiated message: a plain `user` message, or a
     /// `skill` invocation (a user action whose original trigger text is the
-    /// opening intent — Phoenix persists a skill-invoking prompt as
+    /// opening intent — TheDome persists a skill-invoking prompt as
     /// `message_type = 'skill'`, not `'user'`). System-generated user messages
     /// (task-approval seeds, `is_meta`) count too; agent/tool/continuation
     /// messages do not.
@@ -16003,7 +16003,7 @@ mod tests {
     }
 
     // ------------------------------------------------------------------
-    // Phoenix Chains v1 (task 02686): chain_name + chain walk methods
+    // TheDome Chains v1 (task 02686): chain_name + chain walk methods
     // ------------------------------------------------------------------
 
     /// Build a 3-member linear continuation chain `a -> b -> c` and return
@@ -16381,7 +16381,7 @@ mod tests {
     }
 
     // ------------------------------------------------------------------
-    // Phoenix Chains v1 (task 02687): chain_qa CRUD + startup sweep
+    // TheDome Chains v1 (task 02687): chain_qa CRUD + startup sweep
     // ------------------------------------------------------------------
 
     use chrono::TimeZone;

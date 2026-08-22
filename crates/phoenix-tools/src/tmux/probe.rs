@@ -8,7 +8,7 @@
 use std::path::Path;
 use std::process::Stdio;
 
-/// Result of probing an existing socket path. Phoenix issues
+/// Result of probing an existing socket path. TheDome issues
 /// `tmux -S <sock> ls` and inspects the result.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProbeResult {
