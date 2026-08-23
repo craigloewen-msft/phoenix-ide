@@ -85,15 +85,9 @@
   background: color-mix(in srgb, var(--text-muted) 18%, transparent);
 }
 
-.about-deployment-summary__badge--managed,
 .about-deployment-summary__badge--local {
   color: var(--accent-green);
   background: color-mix(in srgb, var(--accent-green) 14%, transparent);
-}
-
-.about-deployment-summary__badge--warning {
-  color: #d99a32;
-  background: color-mix(in srgb, #d99a32 14%, transparent);
 }
 
 .about-deployment-summary__badge--remote {

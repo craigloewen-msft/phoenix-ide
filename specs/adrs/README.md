@@ -29,8 +29,8 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [015](015_observation-receipt-and-runtime-acceptance-are-distinct.md) | Observation, receipt, and runtime acceptance are distinct durable facts | Accepted | REQ-DWF-001–002, REQ-DWF-007, REQ-DWF-012, REQ-DWF-017, profile acceptance |
 | [016](016_durable-workflow-boundaries-include-clients-and-adoption.md) | Durable-workflow boundaries include client acceptance and profile adoption | Accepted | REQ-DWF-013, REQ-DWF-019, REQ-DWF-022, REQ-DWF-029–032, creation acceptance, wake delivery |
 | [017](017_production-deployment-shares-preparation-not-activation-ownership.md) | Production deployment shares preparation but keeps backend-owned activation | Accepted | REQ-PD-001 through REQ-PD-017 |
-| [018](018_release-updates-use-published-release-previews-and-approval-bound-installations.md) | Release updates use published release previews and approval-bound installations | Accepted | REQ-RU-001 through REQ-RU-010 |
-| [019](019_runtime-ownership-requires-positive-evidence.md) | Runtime ownership requires positive evidence | Accepted | REQ-DEPLOY-002A, REQ-RU-004A |
+| [018](018_release-updates-use-published-release-previews-and-approval-bound-installations.md) | Release updates use published release previews and approval-bound installations | Superseded by ADR-033 | REQ-RU-001 through REQ-RU-010 |
+| [019](019_runtime-ownership-requires-positive-evidence.md) | Runtime ownership requires positive evidence | Superseded by ADR-033 | REQ-DEPLOY-002A, REQ-RU-004A |
 | [020](020_durable-workflow-core-matches-one-scheduler-and-durable-acknowledgement.md) | Durable-workflow core matches one scheduler authority and durable acknowledgement | Accepted | REQ-DWF-002, REQ-DWF-006, REQ-DWF-014, REQ-DWF-017, REQ-DWF-029–042, wake and creation profile reshaping |
 | [021](021_coordinator-surface-is-chat-only.md) | The Coordinator surface is chat-only | Accepted | REQ-GR-001, REQ-GR-004, REQ-GR-005, REQ-GR-010, REQ-GR-011 |
 | [022](022_coordinator-uses-relational-evidence.md) | The Coordinator uses bounded relational evidence | Accepted | REQ-GR-001–005, REQ-GR-007–011A |
@@ -44,6 +44,7 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [030](030_review-notes-are-discarded-only-by-explicit-intent.md) | Pending review notes are discarded only by explicit user intent | Accepted | REQ-PF-008, REQ-PF-009, REQ-PF-010, REQ-PF-011, REQ-PF-017 |
 | [031](031_the-dome-uses-host-rootfs-namespaces.md) | The Dome is host-rootfs namespaces, not a container image | Accepted | REQ-DOME-001 through REQ-DOME-015 |
 | [032](032_product-taxonomy-is-kingdom-land-house.md) | The product is a Kingdom, and its taxonomy is Kingdom / Land / House | Accepted | REQ-KGD-001 through REQ-KGD-008 |
+| [033](033_kingdom-is-a-locally-run-program.md) | Kingdom is a locally-run program, not a managed service | Accepted | REQ-RU-* (retired), REQ-DEPLOY-* (retired), REQ-DEPINFO-* (reduced) |
 
 ## For agents: which decisions bind your task
 

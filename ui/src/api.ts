@@ -5,9 +5,6 @@ import type { DeploymentInfo } from './generated/DeploymentInfo';
 import type { DeploymentDiskInfo } from './generated/DeploymentDiskInfo';
 import type { AboutResourcesSnapshot } from './generated/AboutResourcesSnapshot';
 import type { ManagedWorktreeCleanupResponse } from './generated/ManagedWorktreeCleanupResponse';
-import type { ReleaseUpdateSnapshot } from './generated/ReleaseUpdateSnapshot';
-import type { ReleaseTransactionStatus } from './generated/ReleaseTransactionStatus';
-import type { ApproveReleaseUpdateResponse } from './generated/ApproveReleaseUpdateResponse';
 import type { FileViewerKind } from './generated/FileViewerKind';
 import type { ConversationFileContentResponse } from './generated/ConversationFileContentResponse';
 import type { PutConversationFileResponse } from './generated/PutConversationFileResponse';
@@ -1385,39 +1382,6 @@ export const api = {
   async deploymentInfo(): Promise<DeploymentInfo> {
     const resp = await fetch('/api/deployment');
     if (!resp.ok) throw new Error('Failed to load deployment info');
-    return resp.json();
-  },
-
-  async releaseUpdateSnapshot(refresh = false): Promise<ReleaseUpdateSnapshot> {
-    const resp = await fetch(`/api/release-updates${refresh ? '?refresh=true' : ''}`);
-    if (!resp.ok) throw new Error('Failed to load release update status');
-    return resp.json();
-  },
-
-  async releaseUpdateTransaction(): Promise<ReleaseTransactionStatus> {
-    const resp = await fetch('/api/release-updates/transaction');
-    if (!resp.ok) throw new Error('Failed to load release transaction status');
-    return resp.json();
-  },
-
-  async approveReleaseUpdate(tag: string, commit: string, assetName: string, assetSha256: string): Promise<ApproveReleaseUpdateResponse> {
-    const resp = await fetch('/api/release-updates/approve', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tag, commit, asset_name: assetName, asset_sha256: assetSha256 }),
-    });
-    if (!resp.ok) {
-      let detail = 'Failed to start release update';
-      let code: string | undefined;
-      try {
-        const body = (await resp.json()) as { error?: string; code?: string };
-        if (body.error) detail = body.error;
-        code = body.code;
-      } catch {
-        // keep fallback
-      }
-      throw new ApiResponseError(detail, resp.status, code);
-    }
     return resp.json();
   },
 

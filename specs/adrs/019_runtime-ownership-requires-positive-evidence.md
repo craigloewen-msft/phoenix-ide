@@ -1,6 +1,6 @@
 # ADR-019: Runtime ownership requires positive evidence
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-033
 - **Date:** 2026-07-18
 - **Affects:** REQ-DEPLOY-002A, REQ-RU-004A
 

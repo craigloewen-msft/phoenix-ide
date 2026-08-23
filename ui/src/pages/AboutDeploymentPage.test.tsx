@@ -12,9 +12,6 @@ const { apiMock } = vi.hoisted(() => ({
     deploymentResources: vi.fn(),
     cleanupManagedWorktree: vi.fn(),
     revealPath: vi.fn(),
-    releaseUpdateSnapshot: vi.fn(),
-    releaseUpdateTransaction: vi.fn(),
-    approveReleaseUpdate: vi.fn(),
   },
 }));
 
@@ -49,7 +46,6 @@ function deployment(overrides: Partial<DeploymentInfo> = {}): DeploymentInfo {
       },
     },
     log: { stdout: true, file: null },
-    installation_ownership: { kind: 'development' },
     local_access: false,
     sampled_at: '2026-06-01T00:00:01Z',
     ...overrides,
@@ -213,17 +209,6 @@ describe('AboutDeploymentPage disk usage health', () => {
     apiMock.deploymentResources.mockReset();
     apiMock.cleanupManagedWorktree.mockReset();
     apiMock.revealPath.mockReset();
-    apiMock.releaseUpdateTransaction.mockReset().mockResolvedValue({ kind: 'none' });
-    apiMock.releaseUpdateSnapshot.mockReset().mockResolvedValue({
-      installation_ownership: { kind: 'development' },
-      current_version: '0.1.0',
-      current_git_sha: 'abc123',
-      preview: { kind: 'unavailable', reason: 'not checked' },
-      transaction: { kind: 'none' },
-      authority: { kind: 'not_production' },
-      sampled_at: '2026-06-01T00:00:04Z',
-    });
-    apiMock.approveReleaseUpdate.mockReset();
     Object.defineProperty(document, 'visibilityState', { configurable: true, writable: true, value: 'visible' });
   });
 
@@ -233,107 +218,23 @@ describe('AboutDeploymentPage disk usage health', () => {
     vi.clearAllMocks();
   });
 
-  it('presents running identity, ownership, and remote access as separate primary facts', async () => {
+  it('presents running identity and remote access as separate primary facts', async () => {
     renderPage(deployment({
-      installation_ownership: {
-        kind: 'ambiguous',
-        reason: 'supervisor status probe timed out',
-      },
       local_access: false,
     }));
 
     const summary = await screen.findByRole('region', { name: 'Version 0.1.0' });
     expect(within(summary).getByLabelText('Running git commit abc123')).toHaveAttribute('title', 'abc123');
-    expect(within(summary).getByText('Runtime manager is ambiguous')).toBeInTheDocument();
-    expect(within(summary).getByText('supervisor status probe timed out')).toBeInTheDocument();
     expect(within(summary).getByText('Viewing remotely')).toBeInTheDocument();
     expect(within(summary).getByText(/host-local actions are unavailable/i)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Build' })).not.toBeInTheDocument();
-  });
-
-  it('refreshes the single deployment summary when updates report a different running identity', async () => {
-    const initial = deployment();
-    const restarted = deployment({
-      build: { ...initial.build, version: '1.1.0', git_sha: 'def456' },
-    });
-    apiMock.deploymentInfo
-      .mockResolvedValueOnce(initial)
-      .mockResolvedValueOnce(restarted);
-    apiMock.deploymentDiskInfo.mockResolvedValue(deploymentDisk());
-    apiMock.deploymentResources.mockResolvedValue(resourcesSnapshot());
-    apiMock.releaseUpdateSnapshot.mockResolvedValueOnce({
-      installation_ownership: { kind: 'development' },
-      current_version: '1.1.0',
-      current_git_sha: 'def456',
-      preview: { kind: 'unavailable', reason: 'not checked' },
-      transaction: { kind: 'none' },
-      authority: { kind: 'not_production' },
-      sampled_at: '2026-06-01T00:00:04Z',
-    });
-    render(
-      <MemoryRouter>
-        <AboutDeploymentPage />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText('Version 0.1.0')).toBeInTheDocument();
-    expect(await screen.findByText('Version 1.1.0')).toBeInTheDocument();
-    expect(screen.getByLabelText('Running git commit def456')).toBeInTheDocument();
-    expect(apiMock.deploymentInfo).toHaveBeenCalledTimes(2);
-  });
-
-  it('refreshes the summary when ownership changes without a build change', async () => {
-    const initial = deployment({
-      installation_ownership: { kind: 'ambiguous', reason: 'supervisor busy' },
-    });
-    const managed = deployment({
-      installation_ownership: { kind: 'systemd_managed' },
-    });
-    apiMock.deploymentInfo
-      .mockResolvedValueOnce(initial)
-      .mockResolvedValueOnce(managed);
-    apiMock.deploymentDiskInfo.mockResolvedValue(deploymentDisk());
-    apiMock.deploymentResources.mockResolvedValue(resourcesSnapshot());
-    apiMock.releaseUpdateSnapshot.mockResolvedValueOnce({
-      installation_ownership: { kind: 'systemd_managed' },
-      current_version: initial.build.version,
-      current_git_sha: initial.build.git_sha,
-      preview: { kind: 'unavailable', reason: 'not checked' },
-      transaction: { kind: 'none' },
-      authority: { kind: 'allowed' },
-      sampled_at: '2026-06-01T00:00:04Z',
-    });
-    render(
-      <MemoryRouter>
-        <AboutDeploymentPage />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText('Runtime manager is ambiguous')).toBeInTheDocument();
-    expect(await screen.findByText('Managed by systemd')).toBeInTheDocument();
-    expect(apiMock.deploymentInfo).toHaveBeenCalledTimes(2);
   });
 
   it('uses non-alarming language for local development instances', async () => {
     renderPage(deployment({ local_access: true }));
 
     const summary = await screen.findByRole('region', { name: 'Version 0.1.0' });
-    expect(within(summary).getByText('Development instance')).toBeInTheDocument();
-    expect(within(summary).getByText(/production service management does not apply/i)).toBeInTheDocument();
     expect(within(summary).getByText('Viewing locally')).toBeInTheDocument();
-  });
-
-  it.each([
-    [{ kind: 'launchd_managed' } as const, 'Managed by launchd'],
-    [{ kind: 'systemd_managed' } as const, 'Managed by systemd'],
-    [{ kind: 'bare_supervisor_managed', supervisor_pid: 42 } as const, 'Managed by Kingdom supervisor'],
-    [{ kind: 'unmanaged', reason: 'started manually' } as const, 'Running without a proven manager'],
-    [{ kind: 'unsupported', platform: 'windows' } as const, 'Runtime manager unsupported'],
-  ])('renders truthful ownership copy for %s', async (installation_ownership, label) => {
-    renderPage(deployment({ installation_ownership }));
-
-    const summary = await screen.findByRole('region', { name: 'Version 0.1.0' });
-    expect(within(summary).getByText(label)).toBeInTheDocument();
   });
 
   it('explains missing reveal actions at the disk table for remote viewers', async () => {
@@ -405,7 +306,6 @@ describe('AboutDeploymentPage disk usage health', () => {
     );
 
     expect(await screen.findByText(/deployment facts unavailable — facts offline/i)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Kingdom release updates' })).toBeInTheDocument();
     expect(await screen.findByText('Managed CPU over time')).toBeInTheDocument();
     expect(await screen.findByText('Database')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Network & TLS' })).not.toBeInTheDocument();
