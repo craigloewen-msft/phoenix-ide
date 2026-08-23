@@ -472,14 +472,17 @@ WHEN a persisted conversation enters an error state whose typed error policy is 
 THE SYSTEM SHALL display a retry/resume affordance in the conversation error banner
 AND that affordance SHALL send `continue` through the normal chat message path
 
-WHEN a persisted conversation error is not user-resumable (for example usage-limit exhaustion or context exhaustion)
+WHEN a persisted conversation error is not user-resumable (for example context exhaustion)
 THE SYSTEM SHALL NOT display the same retry/resume affordance
 AND SHALL display recovery guidance appropriate to that error kind
 
 WHEN an authentication failure enters a persisted error state
 THE SYSTEM SHALL treat it as non-auto-retryable but user-resumable after credentials are refreshed or fixed
 
-**Rationale:** Runtime automatic retry safety and user-triggered resume are separate capabilities. Auth failures must not spin in an automatic retry loop, but users should not have to abandon a conversation after fixing credentials.
+WHEN a malformed-request, content-filter, or usage-limit failure enters a persisted error state
+THE SYSTEM SHALL treat it as non-auto-retryable but user-resumable
+
+**Rationale:** Runtime automatic retry safety and user-triggered resume are separate capabilities. Auth failures must not spin in an automatic retry loop, but users should not have to abandon a conversation after fixing credentials. The same separation applies to failures that look permanent: the conversation's error state accepts a new user message regardless of error kind, so withholding the affordance strands work that is already recoverable rather than protecting the user from a futile retry. See `specs/adrs/033_persisted-conversation-errors-are-resumable-by-construction.md`.
 
 ---
 

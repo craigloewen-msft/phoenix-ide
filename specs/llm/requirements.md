@@ -284,6 +284,10 @@ WHEN error is not retryable for automatic runtime retry but may be recovered by 
 THE SYSTEM SHALL classify automatic retry policy separately from user-resume policy
 AND SHALL NOT use automatic retry classification to hide a persisted conversation resume affordance
 
+WHEN an error kind can be persisted as a conversation error state that accepts a new user message
+THE SYSTEM SHALL classify that kind as user-resumable
+AND SHALL NOT classify it as non-resumable on the basis that the failure looks permanent
+
 WHEN error is a quota/usage-limit exhaustion (distinct from a transient throttle)
 THE SYSTEM SHALL classify it as a non-auto-retryable error category distinct from the transient rate-limit category
 AND SHALL classify it as user-resumable, because the quota window resets on a clock boundary and the user can resume the conversation once it clears
@@ -295,7 +299,7 @@ AND SHALL surface a message suggesting the user try a different model
 WHEN a new error condition is encountered
 THE SYSTEM SHALL require an explicit classification decision before it can be handled
 
-**Rationale:** Error classification enables the state machine to implement appropriate automatic retry logic. Exhaustive classification prevents accidental behavioral contracts where unknown errors silently become non-retryable, causing transient failures to be treated as permanent. Quota exhaustion and overloaded-model errors are distinct from transient throttles — automatic retrying them is wasted work and the user-facing recovery differs (wait for window reset / upgrade plan / pick another model). Automatic retry safety is not the same capability as user-triggered resume after external action; auth failures are non-auto-retryable but resumable after credentials are refreshed.
+**Rationale:** Error classification enables the state machine to implement appropriate automatic retry logic. Exhaustive classification prevents accidental behavioral contracts where unknown errors silently become non-retryable, causing transient failures to be treated as permanent. Quota exhaustion and overloaded-model errors are distinct from transient throttles — automatic retrying them is wasted work and the user-facing recovery differs (wait for window reset / upgrade plan / pick another model). Automatic retry safety is not the same capability as user-triggered resume after external action; auth failures are non-auto-retryable but resumable after credentials are refreshed. User-resume classification is a projection of what the conversation state machine already accepts, not an independent judgement about permanence: a kind marked non-resumable while the message path stays open does not prevent resumption, it only hides the affordances that reach it, stranding the conversation. See `specs/adrs/033_persisted-conversation-errors-are-resumable-by-construction.md`.
 
 ---
 
