@@ -3,7 +3,7 @@
 //! The protocol, transports, OAuth, and the multi-server [`McpClientManager`]
 //! live in the `phoenix-mcp` crate, which has no dependency on the [`Tool`]
 //! trait. This module is the thin adapter that exposes a discovered MCP tool as
-//! a TheDome [`Tool`]: [`McpTool`] wraps one `{server}__{tool}` and
+//! a Kingdom [`Tool`]: [`McpTool`] wraps one `{server}__{tool}` and
 //! [`create_mcp_tool_by_name`] resolves one live by name. The engine surface
 //! callers reach through `tools::mcp::` is re-exported here.
 
@@ -15,7 +15,7 @@ use std::sync::Arc;
 use phoenix_mcp::McpToolCallError;
 pub use phoenix_mcp::{oauth, McpClientManager};
 
-/// Wraps a single MCP tool as a TheDome Tool.
+/// Wraps a single MCP tool as a Kingdom Tool.
 pub struct McpTool {
     server_name: String,
     tool_name: String,

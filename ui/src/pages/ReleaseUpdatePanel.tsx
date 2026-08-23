@@ -22,7 +22,7 @@ function authorityText(authority: ReleaseUpdateAuthority): string | null {
     case 'remote_browser': return 'Approval is unavailable from this remote browser.';
     case 'not_production': return 'In-app updates are available only for production installations. Use dev.py for local HEAD builds.';
     case 'unsupported_host': return 'This host does not have a supported native deployment backend.';
-    case 'unmanaged_installation': return `Updates are disabled because this TheDome process has no supported runtime owner. ${authority.reason}`;
+    case 'unmanaged_installation': return `Updates are disabled because this Kingdom process has no supported runtime owner. ${authority.reason}`;
     case 'ambiguous_installation': return `Updates are disabled because runtime ownership is ambiguous. ${authority.reason}`;
     case 'missing_prerequisite': return authority.reason;
   }
@@ -278,10 +278,10 @@ export function ReleaseUpdatePanel({
         : 'unavailable';
 
   return (
-    <section className="settings-section release-update" aria-label="TheDome release updates">
+    <section className="settings-section release-update" aria-label="Kingdom release updates">
       <div className="settings-section__title-row">
         <div>
-          <h3 className="settings-section__title">TheDome updates</h3>
+          <h3 className="settings-section__title">Kingdom updates</h3>
           <div className="release-update__freshness-row">
             <span className={`release-update__freshness release-update__freshness--${discoveryFreshness}`}>
               {discoveryFreshness === 'loading' ? 'Loading' : discoveryFreshness === 'current' ? 'Current' : discoveryFreshness === 'stale' ? 'Stale' : 'Unavailable'}
@@ -338,7 +338,7 @@ export function ReleaseUpdatePanel({
               {discoveryFreshness === 'current' && snapshot.authority.kind === 'allowed' && snapshot.preview.newer_than_current && approvalStatusSafe && !committedReleaseIsPreview && (
                 confirming ? (
                   <div className="release-update__confirm">
-                    <span>Install {snapshot.preview.tag}? TheDome will reconnect after backend-owned verification or rollback.</span>
+                    <span>Install {snapshot.preview.tag}? Kingdom will reconnect after backend-owned verification or rollback.</span>
                     <button type="button" className="settings-inline-btn release-update__approve" onClick={() => { void approve(); }} disabled={approving}>
                       {approving ? 'Preparing handoff…' : 'Approve and install'}
                     </button>
@@ -356,7 +356,7 @@ export function ReleaseUpdatePanel({
           )}
         </>
       )}
-      {active && <div className="release-update__hint">An approved update is in progress. Transaction status refreshes every 2 seconds; TheDome may disconnect while the native backend activates, verifies, or rolls back.</div>}
+      {active && <div className="release-update__hint">An approved update is in progress. Transaction status refreshes every 2 seconds; Kingdom may disconnect while the native backend activates, verifies, or rolls back.</div>}
       {transaction && <TransactionStatus transaction={transaction} />}
     </section>
   );

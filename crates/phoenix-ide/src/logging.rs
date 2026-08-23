@@ -1,6 +1,6 @@
 //! Logging configuration and initialization.
 //!
-//! TheDome supports two independent log sinks, each toggled by its own env var:
+//! Kingdom supports two independent log sinks, each toggled by its own env var:
 //!
 //! - `PHOENIX_LOG_STDOUT` (bool, default `true`) — structured JSON to stdout.
 //! - `PHOENIX_LOG_FILE` (optional path) — structured JSON appended to that file,
@@ -101,7 +101,7 @@ pub fn init(config: &LogConfig) -> std::io::Result<TracingHandles> {
 
     // OTel has its own allowlist instead of inheriting RUST_LOG. Local sinks may
     // opt into verbose dependency diagnostics, but exported traces contain only
-    // TheDome's intentional, bounded spans and never tracing events.
+    // Kingdom's intentional, bounded spans and never tracing events.
     let otel_layer = tracer_provider.as_ref().map(|provider| {
         tracing_opentelemetry::layer()
             .with_tracer(provider.tracer("phoenix-ide"))
@@ -277,7 +277,7 @@ fn parse_otlp_protocol(name: &str, value: &str) -> std::io::Result<Protocol> {
     match value.trim().to_ascii_lowercase().as_str() {
         "" | "http/protobuf" => Ok(Protocol::HttpBinary),
         "grpc" => invalid_input(format!(
-            "OTLP gRPC is not compiled into TheDome; use {name}=http/protobuf and port 4318"
+            "OTLP gRPC is not compiled into Kingdom; use {name}=http/protobuf and port 4318"
         )),
         other => invalid_input(format!(
             "unsupported {name}={other:?}; expected http/protobuf"

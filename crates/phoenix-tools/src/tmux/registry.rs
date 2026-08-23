@@ -1,13 +1,13 @@
 //! Per-`ResourceScopeKey` tmux server registry.
 //!
 //! REQ-TMUX-001 (socket isolation), REQ-TMUX-002 (lazy spawn),
-//! REQ-TMUX-005 (TheDome-restart probe re-use), REQ-TMUX-006
+//! REQ-TMUX-005 (Kingdom-restart probe re-use), REQ-TMUX-006
 //! (stale-socket detection), REQ-TMUX-007 (hard-delete cascade),
 //! REQ-TMUX-013 (`ToolContext` accessor shape),
 //! REQ-TMUX-WS-001 (`ResourceScopeKey` ownership).
 //!
 //! Lifetime: registries live in process memory only. The tmux servers
-//! themselves are owned by the OS and survive TheDome restart; the in-
+//! themselves are owned by the OS and survive Kingdom restart; the in-
 //! memory `TmuxServer` entry is rebuilt on the first operation after
 //! restart by probing the socket.
 //!
@@ -49,13 +49,13 @@ pub const TMUX_DEFAULT_SESSION: &str = "main";
 const PANE_READY_MAX_ATTEMPTS: u32 = 50;
 const PANE_READY_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
-/// Filename for the TheDome-shipped tmux server config, written into
+/// Filename for the Kingdom-shipped tmux server config, written into
 /// the socket directory and passed via `tmux -f` on every invocation.
 /// The leading underscore avoids collision with the `conv-<id>.sock`
 /// socket-file naming pattern.
 const SERVER_CONFIG_FILENAME: &str = "_phoenix.tmux.conf";
 
-/// Embedded TheDome tmux server config. Source-of-truth lives in
+/// Embedded Kingdom tmux server config. Source-of-truth lives in
 /// `src/tools/tmux/server.conf`; the file is written into the socket
 /// directory at registry-init time (see [`TmuxRegistry::ensure_runtime_assets`]).
 pub const SERVER_CONFIG_TEXT: &str = include_str!("server.conf");
@@ -155,7 +155,7 @@ impl TmuxServer {
 /// Compute the deterministic socket path for a worktree-scoped session
 /// (Work/Branch/Explore modes). The worktree path is hashed with SHA-256
 /// (first 8 bytes → 16 hex chars) so the socket filename is filesystem-safe,
-/// bounded in length, **and stable across Rust/TheDome releases** —
+/// bounded in length, **and stable across Rust/Kingdom releases** —
 /// `std::collections::hash_map::DefaultHasher` is explicitly not a persistent
 /// hash and would re-key every existing tmux session on toolchain upgrade
 /// (task 03001).
@@ -186,7 +186,7 @@ pub fn socket_path_for(socket_dir: &Path, conversation_id: &str) -> PathBuf {
 }
 
 /// Compute the deterministic socket path for the singleton Global scope
-/// (REQ-TERM-WS-001). Only one global tmux server can exist per TheDome
+/// (REQ-TERM-WS-001). Only one global tmux server can exist per Kingdom
 /// process; the filename is a constant so the same server is reused
 /// across process restarts that find the socket already present.
 #[must_use]
@@ -218,7 +218,7 @@ pub struct TmuxLifecycleEvent {
 pub type TmuxLifecycleSink = tokio::sync::mpsc::UnboundedSender<TmuxLifecycleEvent>;
 
 /// Top-level registry: maps `ResourceScopeKey::stable_key()` → per-scope tmux
-/// server. One registry instance per TheDome process.
+/// server. One registry instance per Kingdom process.
 #[derive(Debug)]
 pub struct TmuxRegistry {
     /// Keyed by `ResourceScopeKey::stable_key()` so Worktree-scoped continuation
@@ -227,9 +227,9 @@ pub struct TmuxRegistry {
     inner: RwLock<HashMap<String, Arc<RwLock<TmuxServer>>>>,
     socket_dir: PathBuf,
     binary_available: bool,
-    /// Bootstrap of the socket dir + 0700 perms + TheDome server config
+    /// Bootstrap of the socket dir + 0700 perms + Kingdom server config
     /// file. Runs at most once per process — config-text bumps require a
-    /// TheDome restart anyway (existing tmux servers don't reload `-f`).
+    /// Kingdom restart anyway (existing tmux servers don't reload `-f`).
     /// `OnceCell::get_or_try_init` retries on failure so a transient
     /// disk error doesn't permanently brick the registry.
     runtime_assets: OnceCell<()>,
@@ -369,7 +369,7 @@ impl TmuxRegistry {
         &self.socket_dir
     }
 
-    /// Path to the TheDome-shipped tmux server config file. Always
+    /// Path to the Kingdom-shipped tmux server config file. Always
     /// passed via `tmux -f <path>` so the per-conversation tmux servers
     /// run in a deterministic config independent of the user's own
     /// `~/.tmux.conf` / `~/.config/tmux/tmux.conf`.
@@ -378,9 +378,9 @@ impl TmuxRegistry {
     }
 
     /// One-shot bootstrap of the socket dir (perms 0700) and the
-    /// TheDome server config file. Gated by [`Self::runtime_assets`]
+    /// Kingdom server config file. Gated by [`Self::runtime_assets`]
     /// so it runs at most once per process — config-text bumps require
-    /// a TheDome restart to take effect anyway, since running tmux
+    /// a Kingdom restart to take effect anyway, since running tmux
     /// servers don't re-read `-f` on subsequent invocations.
     ///
     /// Always enforces 0700 on Unix even if the directory pre-existed
@@ -427,7 +427,7 @@ impl TmuxRegistry {
             }
         }
 
-        // Write the TheDome-shipped config file once.
+        // Write the Kingdom-shipped config file once.
         let config_path = self.config_path();
         tokio::fs::write(&config_path, SERVER_CONFIG_TEXT)
             .await
@@ -578,7 +578,7 @@ impl TmuxRegistry {
         drop(server);
 
         // A reused live server may predate the current companion setup (a
-        // TheDome upgrade, or a server created before `phx` existed). Bring it
+        // Kingdom upgrade, or a server created before `phx` existed). Bring it
         // up to date non-destructively — restore OSC-8 forwarding and inject the
         // `phx` env for new windows. Gated on the version stamp, so a current
         // server costs only one `show-environment` probe. Freshly spawned
@@ -885,7 +885,7 @@ impl TmuxRegistry {
         if self.binary_available {
             // `kill-server` connects to an existing server (which already
             // has its config loaded), so `-f` is functionally a no-op
-            // here — included for symmetry with other TheDome tmux
+            // here — included for symmetry with other Kingdom tmux
             // invocations and to harden against an unlikely auto-spawn
             // path on some tmux versions.
             let kill = tokio::process::Command::new("tmux")
@@ -976,7 +976,7 @@ pub async fn cascade_tmux_on_delete(
 /// thus its pane shells) match the direct-shell PTY contract: the fixed base
 /// env plus the `PtyEnvInjection` (the `phx` shim on PATH, `PHOENIX_API_URL`,
 /// `PHOENIX_SUGGEST_TOKEN`) and the safe-var allowlist — never a blind copy of
-/// the TheDome process environment, which would leak server secrets (LLM API
+/// the Kingdom process environment, which would leak server secrets (LLM API
 /// keys, gateway config) into every tmux-backed terminal. `build_env_for_tmux`
 /// is the single source for that env (`specs/terminal` REQ-TERM-002).
 fn set_tmux_server_env(cmd: &mut tokio::process::Command) {
@@ -1141,13 +1141,13 @@ async fn refresh_companion_if_stale(socket_path: &Path) {
 /// `socket_path` with `cwd` as the pane's start directory
 /// (REQ-TMUX-002 / `tmux_default_session`). This is the only place
 /// `new-session -d` is issued, and therefore the only place where
-/// `-f <config_path>` actually loads the TheDome-shipped config —
+/// `-f <config_path>` actually loads the Kingdom-shipped config —
 /// subsequent invocations against the same socket connect to the
 /// already-running server and inherit its loaded config.
 ///
-/// `-c <cwd>` is load-bearing: without it tmux would inherit TheDome's
+/// `-c <cwd>` is load-bearing: without it tmux would inherit Kingdom's
 /// own working directory for the pane's shell, putting the agent (and
-/// any in-app terminal that later attaches) in the TheDome repo
+/// any in-app terminal that later attaches) in the Kingdom repo
 /// instead of the conversation's project directory.
 ///
 type TestCreatorHandoff = (PathBuf, PathBuf, PathBuf);
@@ -1312,7 +1312,7 @@ async fn spawn_session_owned(
         tmux_spawn_command(socket_path, &tmux_args, contain_test_spawn);
     // A tmux pane shell inherits the tmux *server's* environment, captured here.
     // Build it explicitly (base + PtyEnvInjection + safe-var allowlist) rather
-    // than inheriting TheDome's env, which would leak server secrets into every
+    // than inheriting Kingdom's env, which would leak server secrets into every
     // pane and diverge from the direct-shell path. env_clear also drops TMUX, so
     // an outer-tmux invocation does not trip tmux's nesting refusal.
     set_tmux_server_env(&mut cmd);
@@ -1786,7 +1786,7 @@ mod tests {
         }
         let _ = meta;
 
-        // TheDome server config is materialized in the socket dir.
+        // Kingdom server config is materialized in the socket dir.
         let config_path = reg.config_path();
         assert!(config_path.exists(), "config file should exist");
         let written = std::fs::read_to_string(&config_path).unwrap();
@@ -1799,7 +1799,7 @@ mod tests {
         let dir = tmp.path().join("preexisting");
         // Pre-create the dir with broader perms — simulates a manually
         // created socket dir or one inherited from an earlier
-        // installation. TheDome should tighten it on bootstrap.
+        // installation. Kingdom should tighten it on bootstrap.
         std::fs::create_dir_all(&dir).unwrap();
         #[cfg(unix)]
         {

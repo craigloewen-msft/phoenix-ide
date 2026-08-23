@@ -350,8 +350,8 @@ export function Sidebar({
         <button className="sidebar-icon-btn sidebar-toggle" onClick={onToggle} title="Expand sidebar">
           <ChevronRight />
         </button>
-        <button className="sidebar-icon-btn" onClick={handleHomeClick} title="TheDome">
-          <img src="/dome.svg" alt="TheDome" className="sidebar-logo-icon" />
+        <button className="sidebar-icon-btn" onClick={handleHomeClick} title="Kingdom">
+          <img src="/kingdom.svg" alt="Kingdom" className="sidebar-logo-icon" />
         </button>
         <button
           className={`sidebar-icon-btn sidebar-new-btn ${isOnNewPage ? 'disabled' : ''}`}
@@ -426,8 +426,8 @@ export function Sidebar({
           <ChevronLeft />
         </button>
         <button className="sidebar-brand" onClick={handleHomeClick}>
-          <img src="/dome.svg" alt="TheDome" className="sidebar-logo" />
-          <span className="sidebar-brand-text">TheDome</span>
+          <img src="/kingdom.svg" alt="Kingdom" className="sidebar-logo" />
+          <span className="sidebar-brand-text">Kingdom</span>
         </button>
         <button
           className={`btn-primary sidebar-new-btn ${isOnNewPage ? 'disabled' : ''}`}

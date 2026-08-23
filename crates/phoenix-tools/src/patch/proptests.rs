@@ -622,7 +622,7 @@ fn test_overwrite_then_replace_with_filesystem() {
         fs::read_to_string(&test_file).expect("file should exist after overwrite");
     assert_eq!(content_after_1, "Hello World");
 
-    // Step 2: Replace "Hello World" with "Hello TheDome IDE"
+    // Step 2: Replace "Hello World" with "Hello Kingdom IDE"
     // This is where the original bug occurred!
     let current_content = read_file_content(&test_file).expect("read should succeed");
     assert_eq!(current_content.as_deref(), Some("Hello World"));
@@ -635,7 +635,7 @@ fn test_overwrite_then_replace_with_filesystem() {
                 operation: Operation::Replace,
                 replace_all: false,
                 old_text: Some("Hello World".to_string()),
-                new_text: Some("Hello TheDome IDE".to_string()),
+                new_text: Some("Hello Kingdom IDE".to_string()),
                 to_clipboard: None,
                 from_clipboard: None,
                 reindent: None,
@@ -647,7 +647,7 @@ fn test_overwrite_then_replace_with_filesystem() {
 
     // Verify step 2
     let content_after_2 = fs::read_to_string(&test_file).expect("file should exist after replace");
-    assert_eq!(content_after_2, "Hello TheDome IDE");
+    assert_eq!(content_after_2, "Hello Kingdom IDE");
 
     // Clean up
     let _ = fs::remove_file(&test_file);

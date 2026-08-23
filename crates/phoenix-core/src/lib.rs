@@ -1,4 +1,4 @@
-//! Shared domain vocabulary for TheDome IDE.
+//! Shared domain vocabulary for Kingdom IDE.
 //!
 //! This crate is the acyclic base of the workspace: it holds serializable
 //! domain *types* (the nouns) and deliberately no business logic (the verbs).

@@ -130,7 +130,7 @@ function SuccessBanner({
         Codex bridge is active &mdash; your next message will use your ChatGPT subscription.
         {preflight?.restart_required_after_login && (
           <div className="codex-login-warning">
-            TheDome couldn&rsquo;t hot-reload the credential. Restart TheDome
+            Kingdom couldn&rsquo;t hot-reload the credential. Restart Kingdom
             and the bridge will pick up your new login on the next boot.
           </div>
         )}
@@ -257,7 +257,7 @@ function PkceFlow({
     <div className="codex-login-flow">
       {!start.loopback_bound && (
         <div className="codex-login-warning">
-          Couldn&rsquo;t bind localhost:{start.callback_port}; browser callback won&rsquo;t reach TheDome.
+          Couldn&rsquo;t bind localhost:{start.callback_port}; browser callback won&rsquo;t reach Kingdom.
           Use the manual paste below.
         </div>
       )}
@@ -399,7 +399,7 @@ function DeviceFlow({
           <div className="codex-login-code">{start.user_code}</div>
         </li>
         <li>
-          Sign in with your OpenAI account. TheDome will detect completion automatically.
+          Sign in with your OpenAI account. Kingdom will detect completion automatically.
         </li>
       </ol>
       <div className="codex-login-status">

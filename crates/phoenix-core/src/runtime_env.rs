@@ -3,7 +3,7 @@
 //! `std::env::var("HOME")`, `CODEX_HOME`, and `std::env::temp_dir()` were read
 //! inline at a dozen call sites, each with its own fallback (`/tmp`, `/root`,
 //! `.`, …). [`PhoenixRuntimeEnvironment`] resolves all of them once at startup,
-//! behind a typed surface, so every subsystem agrees on where TheDome's data
+//! behind a typed surface, so every subsystem agrees on where Kingdom's data
 //! lives.
 //!
 //! It is detected once at server startup — like [`crate::platform::PlatformCapability`]
@@ -23,16 +23,16 @@
 
 use std::path::{Path, PathBuf};
 
-/// Subdirectory under `$HOME` that holds all TheDome data.
+/// Subdirectory under `$HOME` that holds all Kingdom data.
 const PHOENIX_HOME_SUBDIR: &str = ".phoenix-ide";
-/// Subdirectory under `temp_dir()` for TheDome-namespaced scratch files.
+/// Subdirectory under `temp_dir()` for Kingdom-namespaced scratch files.
 const TMP_NAMESPACE: &str = "phoenix-ide";
-/// Subdirectory under the TheDome home where built-in skills are extracted.
+/// Subdirectory under the Kingdom home where built-in skills are extracted.
 /// `phoenix-skills` re-exports this as its canonical `EXTRACT_SUBDIR` so the
 /// two never drift.
 pub const BUILTIN_SKILLS_SUBDIR: &str = "builtin-skills";
 
-/// Resolved filesystem-environment for one TheDome process.
+/// Resolved filesystem-environment for one Kingdom process.
 ///
 /// Cheap to clone (a handful of `PathBuf`s); typically wrapped in an `Arc`
 /// and threaded through `AppState` / `RuntimeManager` / `ToolContext`.
@@ -49,7 +49,7 @@ pub struct PhoenixRuntimeEnvironment {
     data_dir: PathBuf,
     /// `$PHOENIX_DB_PATH` if set, else `phoenix_home/phoenix.db`.
     db_path: PathBuf,
-    /// `temp_dir()/phoenix-ide` — root for TheDome scratch namespaces.
+    /// `temp_dir()/phoenix-ide` — root for Kingdom scratch namespaces.
     tmp_root: PathBuf,
 }
 
@@ -77,7 +77,7 @@ impl PhoenixRuntimeEnvironment {
         if used_tmp_fallback {
             tracing::warn!(
                 home = %home.display(),
-                "neither $HOME nor $USERPROFILE set; using the system temp directory as the TheDome home. TheDome data (database, auth, terminal output) will live under there."
+                "neither $HOME nor $USERPROFILE set; using the system temp directory as the Kingdom home. Kingdom data (database, auth, terminal output) will live under there."
             );
         }
 
@@ -131,7 +131,7 @@ impl PhoenixRuntimeEnvironment {
         &self.home
     }
 
-    /// `home/.phoenix-ide` — root of all TheDome on-disk state.
+    /// `home/.phoenix-ide` — root of all Kingdom on-disk state.
     #[must_use]
     pub fn phoenix_home(&self) -> PathBuf {
         self.home.join(PHOENIX_HOME_SUBDIR)
@@ -143,7 +143,7 @@ impl PhoenixRuntimeEnvironment {
         &self.codex_home
     }
 
-    /// `$PHOENIX_DATA_DIR` (or `phoenix_home`) — mutable TheDome data root.
+    /// `$PHOENIX_DATA_DIR` (or `phoenix_home`) — mutable Kingdom data root.
     #[must_use]
     pub fn data_dir(&self) -> &Path {
         &self.data_dir
@@ -169,7 +169,7 @@ impl PhoenixRuntimeEnvironment {
         self.phoenix_home().join("prod.log")
     }
 
-    /// `phoenix_home/codex-auth.json` — where TheDome stores the ChatGPT/Codex
+    /// `phoenix_home/codex-auth.json` — where Kingdom stores the ChatGPT/Codex
     /// OAuth credential it captured during in-app login.
     #[must_use]
     pub fn codex_auth_path(&self) -> PathBuf {
@@ -219,7 +219,7 @@ impl PhoenixRuntimeEnvironment {
         self.data_dir().join("tmux-sockets")
     }
 
-    /// `temp_dir()/phoenix-ide` — the root for TheDome scratch namespaces.
+    /// `temp_dir()/phoenix-ide` — the root for Kingdom scratch namespaces.
     /// Prefer [`tmp_subdir`](Self::tmp_subdir), which validates the namespace
     /// and creates the directory; this accessor is for callers that only need
     /// the path (e.g. to build a child path they create themselves).
@@ -253,7 +253,7 @@ impl PhoenixRuntimeEnvironment {
     }
 
     /// `tmp_root/namespace`, created (`mkdir -p`) and returned. Use this
-    /// instead of `std::env::temp_dir().join(...)` so TheDome scratch files
+    /// instead of `std::env::temp_dir().join(...)` so Kingdom scratch files
     /// never collide with other apps' tmpfiles and the namespace is
     /// auditable.
     ///

@@ -43,6 +43,7 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [029](029_local-llm-routes-own-auth-and-delegation-metadata.md) | Local LLM routes own authentication and delegation metadata | Accepted | REQ-LLM-002, REQ-LLM-003, REQ-LLM-003a, REQ-SA-011 |
 | [030](030_review-notes-are-discarded-only-by-explicit-intent.md) | Pending review notes are discarded only by explicit user intent | Accepted | REQ-PF-008, REQ-PF-009, REQ-PF-010, REQ-PF-011, REQ-PF-017 |
 | [031](031_the-dome-uses-host-rootfs-namespaces.md) | The Dome is host-rootfs namespaces, not a container image | Accepted | REQ-DOME-001 through REQ-DOME-015 |
+| [032](032_product-taxonomy-is-kingdom-land-house.md) | The product is a Kingdom, and its taxonomy is Kingdom / Land / House | Accepted | REQ-KGD-001 through REQ-KGD-008 |
 
 ## For agents: which decisions bind your task
 
@@ -77,6 +78,7 @@ Consult the relevant ADRs before starting work of each kind.
 | Scoping client-side user work (review notes, drafts) to a conversation, or deciding what may discard it | 030 |
 | Adding a local LLM route or exposing model suitability to delegating agents | 029 |
 | Raising the Dome over a project, or admitting a subsystem into it | 031 |
+| Naming a new user-facing surface, or introducing a concept the Kingdom / Land / House taxonomy does not already cover | 032 |
 
 ## Decision dependencies
 

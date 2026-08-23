@@ -782,11 +782,11 @@ export function ConversationList({
               type="button"
               className="conversation-list-brand"
               onClick={() => navigate('/')}
-              title="TheDome"
-              aria-label="TheDome home"
+              title="Kingdom"
+              aria-label="Kingdom home"
             >
-              <img src="/dome.svg" alt="" className="conversation-list-brand-logo" />
-              <span>TheDome</span>
+              <img src="/kingdom.svg" alt="" className="conversation-list-brand-logo" />
+              <span>Kingdom</span>
             </button>
             <div className="conversation-list-subnav">
               <button

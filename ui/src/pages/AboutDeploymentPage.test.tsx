@@ -326,7 +326,7 @@ describe('AboutDeploymentPage disk usage health', () => {
   it.each([
     [{ kind: 'launchd_managed' } as const, 'Managed by launchd'],
     [{ kind: 'systemd_managed' } as const, 'Managed by systemd'],
-    [{ kind: 'bare_supervisor_managed', supervisor_pid: 42 } as const, 'Managed by TheDome supervisor'],
+    [{ kind: 'bare_supervisor_managed', supervisor_pid: 42 } as const, 'Managed by Kingdom supervisor'],
     [{ kind: 'unmanaged', reason: 'started manually' } as const, 'Running without a proven manager'],
     [{ kind: 'unsupported', platform: 'windows' } as const, 'Runtime manager unsupported'],
   ])('renders truthful ownership copy for %s', async (installation_ownership, label) => {
@@ -339,7 +339,7 @@ describe('AboutDeploymentPage disk usage health', () => {
   it('explains missing reveal actions at the disk table for remote viewers', async () => {
     renderPage(deployment({ local_access: false }));
 
-    expect(await screen.findByText(/reveal actions require viewing this page on the TheDome host/i)).toBeInTheDocument();
+    expect(await screen.findByText(/reveal actions require viewing this page on the Kingdom host/i)).toBeInTheDocument();
     expect(screen.getByText(/cleanup availability is shown separately per worktree/i)).toBeInTheDocument();
     expect(screen.queryByText(/remote browser remains read-only/i)).not.toBeInTheDocument();
   });
@@ -348,7 +348,7 @@ describe('AboutDeploymentPage disk usage health', () => {
     renderPage(deployment(), deploymentDisk({
       disk: [
         { category: 'database', label: 'Database', path: '/tmp/phoenix.db', size: { kind: 'measured', bytes: 1024 } },
-        { category: 'managed_worktrees', label: 'TheDome-managed worktrees', path: '/repo/.phoenix/worktrees/*', size: { kind: 'measured', bytes: 2048 } },
+        { category: 'managed_worktrees', label: 'Kingdom-managed worktrees', path: '/repo/.phoenix/worktrees/*', size: { kind: 'measured', bytes: 2048 } },
         { category: 'browser_profiles', label: 'Browser profiles', path: '/tmp/phoenix-browser-*', size: { kind: 'not_measured' } },
         { category: 'tls', label: 'TLS directory', path: '/tmp/tls', size: { kind: 'absent' } },
         { category: 'attachments', label: 'Attachments', path: '/tmp/phoenix.db', size: { kind: 'inline_db' } },
@@ -369,7 +369,7 @@ describe('AboutDeploymentPage disk usage health', () => {
     renderPage(deployment());
 
     expect(await screen.findByText('Host mostly idle')).toBeInTheDocument();
-    expect(screen.getByText('TheDome managed')).toBeInTheDocument();
+    expect(screen.getByText('Kingdom managed')).toBeInTheDocument();
     expect(screen.getByText('MCP disabled on this deployment')).toBeInTheDocument();
     expect(screen.getByText('phoenix-api')).toBeInTheDocument();
     expect(screen.getByText('chromium')).toBeInTheDocument();
@@ -405,7 +405,7 @@ describe('AboutDeploymentPage disk usage health', () => {
     );
 
     expect(await screen.findByText(/deployment facts unavailable — facts offline/i)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'TheDome release updates' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Kingdom release updates' })).toBeInTheDocument();
     expect(await screen.findByText('Managed CPU over time')).toBeInTheDocument();
     expect(await screen.findByText('Database')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Network & TLS' })).not.toBeInTheDocument();
@@ -722,18 +722,18 @@ describe('AboutDeploymentPage disk usage health', () => {
     renderPage(deployment(), deploymentDisk({
       disk: [
         { category: 'database', label: 'Database', path: '/tmp/phoenix.db', size: { kind: 'measured', bytes: 1024 } },
-        { category: 'managed_worktrees', label: 'TheDome-managed worktrees', path: '/repo/.phoenix/worktrees/*', size: { kind: 'measured', bytes: 4096 } },
+        { category: 'managed_worktrees', label: 'Kingdom-managed worktrees', path: '/repo/.phoenix/worktrees/*', size: { kind: 'measured', bytes: 4096 } },
       ],
     }));
 
-    expect(await screen.findByText('TheDome-managed worktrees are the largest measured disk category.')).toBeInTheDocument();
-    expect(screen.getByText('TheDome-managed worktrees').closest('tr')).toHaveClass('deploy-table__row--largest');
+    expect(await screen.findByText('Kingdom-managed worktrees are the largest measured disk category.')).toBeInTheDocument();
+    expect(screen.getByText('Kingdom-managed worktrees').closest('tr')).toHaveClass('deploy-table__row--largest');
   });
 
   it('renders managed worktree drilldown actions from typed disposition', async () => {
     renderPage(deployment(), deploymentDisk({
       disk: [
-        { category: 'managed_worktrees', label: 'TheDome-managed worktrees', path: '/repo/.phoenix/worktrees/*', size: { kind: 'measured', bytes: 3000 } },
+        { category: 'managed_worktrees', label: 'Kingdom-managed worktrees', path: '/repo/.phoenix/worktrees/*', size: { kind: 'measured', bytes: 3000 } },
       ],
       managed_worktrees: [
         {

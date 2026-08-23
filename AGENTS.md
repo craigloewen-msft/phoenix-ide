@@ -300,6 +300,12 @@ Byte-for-byte wire parity with the pre-typed `json!()` path is guarded by the `p
 ## Constraints on the artifact
 *What the Phoenix code and product must be. These bind the code, not your workflow—when a plan conflicts with one, the plan loses and you note why.*
 
+### The Kingdom taxonomy is the product's vocabulary
+
+Kingdom IDE presents the user's workspace as a **Kingdom** (everything they are building), holding **Lands** (one per dev project / git repo), each with **Houses** standing in it (one per task, lit while in progress). User-facing prose uses these three nouns; internal identifiers keep the `phoenix` naming and are exempt.
+
+Before naming a new surface, read [`specs/kingdom/requirements.md`](specs/kingdom/requirements.md). A concept the three nouns cannot express needs an ADR, not a fourth noun. The decision and its costs are in [ADR-032](specs/adrs/032_product-taxonomy-is-kingdom-land-house.md).
+
 ### Code Correctness Principles
 
 These are constraints on the technical artifact, not process guidelines. They override existing code patterns and unreviewed plan decisions. When a plan says to do something that violates these, deviate from the plan and note why.

@@ -32,7 +32,7 @@ pub enum UserFacingErrorKind {
     /// network, overload).
     Retryable,
     /// Non-recoverable at this layer (auth, invalid config). Usually needs
-    /// user action outside TheDome.
+    /// user action outside Kingdom.
     Fatal,
     /// Something we couldn't recover from and can't explain without
     /// leaking internals. Always renders as a generic "unexpected error"
@@ -61,7 +61,7 @@ impl UserFacingError {
         Self {
             title: "Unexpected error".to_string(),
             detail: Some(
-                "TheDome encountered an internal error handling this conversation. Check \
+                "Kingdom encountered an internal error handling this conversation. Check \
                  the server logs for details, or try again."
                     .to_string(),
             ),
@@ -78,7 +78,7 @@ impl UserFacingError {
         }
     }
 
-    /// Fatal — the user needs to take action outside TheDome (fix auth,
+    /// Fatal — the user needs to take action outside Kingdom (fix auth,
     /// restart the process, etc.).
     pub fn fatal(title: impl Into<String>, detail: impl Into<String>) -> Self {
         Self {
@@ -96,7 +96,7 @@ impl UserFacingError {
         Self {
             title: format!("Could not {action}"),
             detail: Some(
-                "TheDome could not complete that operation. Check the server logs, then \
+                "Kingdom could not complete that operation. Check the server logs, then \
                  retry or start a new conversation."
                     .to_string(),
             ),

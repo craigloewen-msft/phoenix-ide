@@ -1,14 +1,14 @@
 /**
- * Pure mapping layer between TheDome review-note anchors and Pierre's
+ * Pure mapping layer between Kingdom review-note anchors and Pierre's
  * `@pierre/diffs` model. This is the typed boundary: nothing here touches the
  * DOM, React, or Pierre's rendered output — it only converts raw diff text and
- * TheDome anchors into Pierre `CodeViewDiffItem`s / `DiffLineAnnotation`s and
+ * Kingdom anchors into Pierre `CodeViewDiffItem`s / `DiffLineAnnotation`s and
  * back. Unit-tested in `pierreDiffMapping.test.ts`.
  *
  * Identity is structural: an item id is `${section}:${filePath}`, so the same
  * file appearing in both the committed and uncommitted sections occupies two
  * distinct items that can never collide. A line note's identity is
- * (section, filePath, side, lineNumber); the full TheDome anchor is carried in
+ * (section, filePath, side, lineNumber); the full Kingdom anchor is carried in
  * the annotation metadata so the renderer never has to reconstruct it.
  */
 
@@ -23,7 +23,7 @@ import type {
 import type { DiffSection, NoteAnchor, ReviewNote } from '../../contexts/ReviewNotesContext';
 
 /**
- * Metadata stored on every Pierre annotation. The full TheDome anchor is kept
+ * Metadata stored on every Pierre annotation. The full Kingdom anchor is kept
  * verbatim so jump/indicator logic reads typed data rather than re-deriving the
  * anchor from line numbers (which would collide across sections).
  */
@@ -153,7 +153,7 @@ function splitPatchByFile(rawDiff: string): string[] {
 }
 
 /**
- * Convert a single TheDome review note into a Pierre line annotation. Returns
+ * Convert a single Kingdom review note into a Pierre line annotation. Returns
  * null for notes that are not line-anchored diff notes (file-level diff notes
  * are rendered through the header, not as line annotations; file-viewer notes
  * belong to a different surface entirely).

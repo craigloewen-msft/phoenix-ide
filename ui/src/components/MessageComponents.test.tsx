@@ -956,7 +956,7 @@ describe('message copy affordances', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copy TheDome message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Kingdom message' }));
 
     await waitFor(() => {
       expect(copyToClipboard).toHaveBeenCalledWith('First **markdown** block.\n\nSecond block.');
@@ -991,7 +991,7 @@ describe('message copy affordances', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'Copy your message' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Copy TheDome message' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy Kingdom message' })).not.toBeInTheDocument();
   });
 
 

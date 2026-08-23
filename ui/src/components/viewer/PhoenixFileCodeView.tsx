@@ -1,8 +1,8 @@
 /**
- * PhoenixFileCodeView — the single boundary between TheDome and `@pierre/diffs`
+ * PhoenixFileCodeView — the single boundary between Kingdom and `@pierre/diffs`
  * for the *file* (non-diff) viewer. The diff counterpart is
  * `PhoenixDiffCodeView`; this renders one syntax-highlighted, virtualized file
- * through Pierre's `CodeView` file item, maps TheDome `kind: 'file'` notes
+ * through Pierre's `CodeView` file item, maps Kingdom `kind: 'file'` notes
  * to/from Pierre line annotations, shades patch-modified lines via `unsafeCSS`,
  * and exposes a typed `scrollToLine` for jump-to-line. Pierre types stay behind
  * this wrapper; no annotation, indicator, line identity, or scroll path scrapes

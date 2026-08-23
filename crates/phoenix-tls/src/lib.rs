@@ -105,7 +105,7 @@ fn write_ca(cert_path: &Path, key_path: &Path) -> Result<(), Box<dyn Error>> {
     params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
     params
         .distinguished_name
-        .push(DnType::CommonName, "TheDome IDE Local CA");
+        .push(DnType::CommonName, "Kingdom IDE Local CA");
     params.key_usages.push(KeyUsagePurpose::DigitalSignature);
     params.key_usages.push(KeyUsagePurpose::KeyCertSign);
     params.key_usages.push(KeyUsagePurpose::CrlSign);
@@ -135,7 +135,7 @@ fn write_leaf(
     params.not_after = not_after;
     params
         .distinguished_name
-        .push(DnType::CommonName, "TheDome IDE local HTTPS");
+        .push(DnType::CommonName, "Kingdom IDE local HTTPS");
     params.use_authority_key_identifier_extension = true;
     params.key_usages.push(KeyUsagePurpose::DigitalSignature);
     params

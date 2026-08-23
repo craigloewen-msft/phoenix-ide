@@ -1,6 +1,6 @@
-//! Chain-scoped runtime registry for TheDome Chains v1 (REQ-CHN-004).
+//! Chain-scoped runtime registry for Kingdom Chains v1 (REQ-CHN-004).
 //!
-//! Phase 3 of TheDome Chains: introduces a per-chain broadcaster keyed by
+//! Phase 3 of Kingdom Chains: introduces a per-chain broadcaster keyed by
 //! `root_conv_id`, analogous to [`crate::runtime::ConversationHandle`]'s
 //! conversation-scoped broadcaster. Chain broadcasters carry token-streaming
 //! events for one or more concurrent Q&A invocations on the same chain;

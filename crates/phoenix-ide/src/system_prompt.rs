@@ -110,13 +110,13 @@ pub fn build_coordinator_system_prompt(
     let mut prompt = llm_language::coordinator_prompt(language).to_string();
     prompt.push_str(match (language, bash) {
         (LlmLanguage::PhoenixNative, ExploreBashCapability::Sandboxed) => {
-            "\n\nFor read-only local investigation, bash run requires an active work_scope_id from the current snapshot. TheDome resolves that WorkScope's cwd server-side and runs under the Explore OS sandbox; there is no default repository or cwd."
+            "\n\nFor read-only local investigation, bash run requires an active work_scope_id from the current snapshot. Kingdom resolves that WorkScope's cwd server-side and runs under the Explore OS sandbox; there is no default repository or cwd."
         }
         (LlmLanguage::PhoenixNative, ExploreBashCapability::Unavailable) => {
             "\n\nBash is unavailable because this host cannot enforce the required OS sandbox. Do not claim local repository inspection."
         }
         (LlmLanguage::Caveman, ExploreBashCapability::Sandboxed) => {
-            "\n\nFor read-only local look, bash run need active work_scope_id from current snapshot. TheDome find that WorkScope cwd and use Explore OS sandbox. No default repo or cwd."
+            "\n\nFor read-only local look, bash run need active work_scope_id from current snapshot. Kingdom find that WorkScope cwd and use Explore OS sandbox. No default repo or cwd."
         }
         (LlmLanguage::Caveman, ExploreBashCapability::Unavailable) => {
             "\n\nNo bash here. Host cannot make safe sandbox. Do not claim local repo look."
@@ -305,7 +305,7 @@ mod tests {
             LlmLanguage::default(),
             ExploreBashCapability::Sandboxed,
         );
-        assert!(prompt.contains("You are TheDome Coordinator"));
+        assert!(prompt.contains("You are Kingdom Coordinator"));
         assert!(!prompt.contains("taskmd"));
         assert!(!prompt.contains("available_skills"));
         assert!(!prompt.contains("propose_task"));
@@ -338,8 +338,8 @@ mod tests {
     fn coordinator_prompt_uses_conversation_llm_language() {
         let prompt =
             build_coordinator_system_prompt(LlmLanguage::Caveman, ExploreBashCapability::Sandboxed);
-        assert!(prompt.contains("You TheDome Coordinator"));
-        assert!(!prompt.contains("You are TheDome Coordinator"));
+        assert!(prompt.contains("You Kingdom Coordinator"));
+        assert!(!prompt.contains("You are Kingdom Coordinator"));
         assert!(prompt.contains("send_conversation_message"));
         assert!(prompt.contains("No change file, repo, project, task"));
         assert!(prompt.contains("bash run need active work_scope_id"));
@@ -427,7 +427,7 @@ mod tests {
             ExploreBashCapability::Unavailable,
         );
         assert!(caveman.contains("work cave"));
-        // TheDome-native phrasing must not bleed through.
+        // Kingdom-native phrasing must not bleed through.
         assert!(!caveman.contains("You are in Work mode"));
     }
 
@@ -763,7 +763,7 @@ mod tests {
         // The agent owns the task-status rename (taskmd files only); nothing
         // does it automatically.
         assert!(prompt.contains("mark it done yourself"));
-        assert!(prompt.contains("TheDome does not perform the merge"));
+        assert!(prompt.contains("Kingdom does not perform the merge"));
         // The Work block no longer hands out a taskmd ID prefix — task files
         // need not be taskmd files at all (task 13009).
         assert!(!prompt.contains("task ID prefix"));

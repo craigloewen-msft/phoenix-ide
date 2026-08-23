@@ -2,7 +2,7 @@
  * Refresh a review surface when the window regains focus.
  *
  * Reviewers edit the same files in another editor, so the diff on screen goes
- * stale while TheDome is in the background. Returning to the tab is both the
+ * stale while Kingdom is in the background. Returning to the tab is both the
  * moment staleness matters and a signal the user generated, which makes it a
  * better trigger than interval polling (which spends requests on an idle tab
  * and still lags behind the edit).
@@ -10,7 +10,7 @@
 
 import { useEffect, useRef } from 'react';
 
-/** Ignore a second focus within this window, so alt-tabbing through TheDome
+/** Ignore a second focus within this window, so alt-tabbing through Kingdom
  *  does not fire a burst of refetches. */
 const FOCUS_DEBOUNCE_MS = 1500;
 

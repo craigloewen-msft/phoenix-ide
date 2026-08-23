@@ -2498,7 +2498,7 @@ where
             tracing::warn!(
                 conv_id = %self.context.conversation_id,
                 worktree = %worktree_path.display(),
-                "refusing terminal worktree cleanup for non-TheDome WorkScope path"
+                "refusing terminal worktree cleanup for non-Kingdom WorkScope path"
             );
             return;
         };
@@ -6769,7 +6769,7 @@ where
                     error: crate::runtime::user_facing_error::UserFacingError::retryable(
                         "Task approval failed",
                         format!(
-                            "TheDome could not finalise the task: {e}. The conversation \
+                            "Kingdom could not finalise the task: {e}. The conversation \
                              stays in approval state — try approving again or abandon."
                         ),
                     ),
@@ -6835,7 +6835,7 @@ where
                     error: crate::runtime::user_facing_error::UserFacingError::retryable(
                         "Task approval failed",
                         format!(
-                            "TheDome could not finalise the task: {e}. The conversation \
+                            "Kingdom could not finalise the task: {e}. The conversation \
                              stays in approval state — try approving again or abandon."
                         ),
                     ),
@@ -9164,7 +9164,7 @@ mod test_git_helpers {
         wt_s
     }
 
-    /// Add an Explore worktree at the canonical TheDome path
+    /// Add an Explore worktree at the canonical Kingdom path
     /// `{repo}/.phoenix/worktrees/{conv_id}` on a temp branch, exactly
     /// as `create_managed_explore_worktree_blocking` does in production.
     /// Used by tests that exercise the Explore->Work promotion path.

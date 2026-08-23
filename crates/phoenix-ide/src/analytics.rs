@@ -1,6 +1,6 @@
-//! TheDome-native analytics projections.
+//! Kingdom-native analytics projections.
 //!
-//! The projection reads TheDome history (`conversations`, `messages`, and
+//! The projection reads Kingdom history (`conversations`, `messages`, and
 //! `turn_usage`) and produces typed analytics facts without persisting a second
 //! transcript or tool I/O store.
 

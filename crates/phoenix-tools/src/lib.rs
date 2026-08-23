@@ -1,4 +1,4 @@
-//! Tool implementations for TheDome IDE
+//! Tool implementations for Kingdom IDE
 //!
 //! REQ-BASH-010, REQ-BT-012: Stateless Tools with Context Injection
 
@@ -1023,7 +1023,7 @@ impl ToolRegistry {
         self
     }
 
-    /// Add `commission_review` where TheDome can infer a git-backed review target
+    /// Add `commission_review` where Kingdom can infer a git-backed review target
     /// and gate execution through parent approval.
     #[must_use]
     pub fn with_commission_review(mut self) -> Self {

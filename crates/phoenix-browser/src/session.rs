@@ -33,7 +33,7 @@ use phoenix_core::work_scope::{EffectiveResourceAccess, ResourceAuthority, Resou
 /// deterministic profile reuse for the same browser session identity.
 ///
 /// SHA-256 is used (rather than `DefaultHasher`) so the derivation is
-/// stable across Rust/TheDome releases — a toolchain upgrade must not
+/// stable across Rust/Kingdom releases — a toolchain upgrade must not
 /// orphan an existing on-disk Chrome profile by re-keying.
 fn user_data_dir_for_key(scope_key: &str) -> String {
     use sha2::{Digest, Sha256};
@@ -111,7 +111,7 @@ impl From<chromiumoxide::error::CdpError> for BrowserError {
 
 /// Browser console message level.
 ///
-/// TheDome-owned enum mirroring the CDP `Runtime.consoleAPICalled.type` value
+/// Kingdom-owned enum mirroring the CDP `Runtime.consoleAPICalled.type` value
 /// set (see chromiumoxide's `ConsoleApiCalledType`). Stored on
 /// [`ConsoleEntry`] as a typed value rather than a string so a level the LLM
 /// or UI filters on (e.g. `"error"`) cannot drift onto an arbitrary string.
@@ -493,7 +493,7 @@ enum ChromeSource {
     EnvOverride,
     /// chromiumoxide's own system lookup (PATH + standard install paths).
     SystemLookup,
-    /// A browser binary found in a Playwright/Puppeteer/TheDome cache.
+    /// A browser binary found in a Playwright/Puppeteer/Kingdom cache.
     CachedCandidate(PathBuf),
     /// The cache walk completed without finding any browser binary.
     NoCachedCandidate,
@@ -793,7 +793,7 @@ impl BrowserSession {
     ///      they trust.
     ///   2. System Chrome via chromiumoxide's lookup (PATH + standard
     ///      install paths).
-    ///   3. Existing Playwright, Puppeteer, TheDome, or chromiumoxide caches.
+    ///   3. Existing Playwright, Puppeteer, Kingdom, or chromiumoxide caches.
     ///   4. `BrowserFetcher` downloads a compatible Chromium and caches it,
     ///      on the platforms its download table covers.
     ///
@@ -941,7 +941,7 @@ impl BrowserSession {
         // Spawn task to capture console events (uses separate lock, no contention)
         let task = tokio::spawn(async move {
             while let Some(event) = console_events.next().await {
-                // Convert the chromiumoxide CDP enum into TheDome's owned
+                // Convert the chromiumoxide CDP enum into Kingdom's owned
                 // `ConsoleLevel` via a total `From` match; downgrading to a
                 // free-form string here would lose the closed-set invariant.
                 let level: ConsoleLevel = event.r#type.clone().into();

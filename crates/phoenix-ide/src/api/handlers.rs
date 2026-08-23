@@ -284,7 +284,7 @@ pub fn create_router(state: AppState) -> Router {
             get(get_by_slug_meta),
         )
         .route("/api/conversations/by-slug/:slug", get(get_by_slug))
-        // TheDome Chains v1 (REQ-CHN-003 / 004 / 005 / 007)
+        // Kingdom Chains v1 (REQ-CHN-003 / 004 / 005 / 007)
         // Work-scope observability inventory (read-projection over the
         // bash/tmux/browser registries). `:scope_key` is a
         // `ResourceScopeKey::stable_key()` value.
@@ -495,7 +495,7 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/auth/status", get(super::auth::auth_status))
         .route("/api/auth/login", post(super::auth::auth_login))
         // Codex / ChatGPT OAuth login (task 27104). PKCE+loopback and OpenAI's
-        // custom device-code flow, both writing TheDome's own
+        // custom device-code flow, both writing Kingdom's own
         // ~/.phoenix-ide/codex-auth.json (NOT Codex CLI's ~/.codex/auth.json —
         // see api/codex_login.rs module docs).
         .route(
@@ -5190,7 +5190,7 @@ pub(super) async fn run_resource_cleanup_cascade(
 ///      `SseEvent::ConversationHardDeleted` today.
 ///
 /// Failure isolation: cascades log structured WARN fields sufficient
-/// for an operator to manually clean up orphans. TheDome does NOT
+/// for an operator to manually clean up orphans. Kingdom does NOT
 /// attempt automatic recovery on subsequent startup — see REQ-BED-032
 /// rationale.
 async fn delete_conversation(
@@ -6094,7 +6094,7 @@ fn percent_encode_query_value(s: &str) -> String {
     out
 }
 
-/// Canonicalize `requested` and confine it to a directory TheDome is actively
+/// Canonicalize `requested` and confine it to a directory Kingdom is actively
 /// serving. The allowed set is every conversation working directory
 /// ([`Database::preview_roots`]) plus the user's `~/.claude` config tree, which
 /// holds globally-discovered skills/tasks the file viewer legitimately reads.
@@ -6132,7 +6132,7 @@ async fn canonicalize_within_roots_with_cwd(
     }
 }
 
-/// The canonicalized set of directories TheDome will serve files from: every
+/// The canonicalized set of directories Kingdom will serve files from: every
 /// conversation working directory ([`Database::preview_roots`]) plus the two
 /// globally-discovered skill trees.
 ///
@@ -6423,7 +6423,7 @@ async fn serve_preview_file(
     let path = fs::canonicalize(&requested)
         .map_err(|_| AppError::NotFound("File does not exist".to_string()))?;
 
-    // Containment: the resolved path must live inside a directory TheDome is
+    // Containment: the resolved path must live inside a directory Kingdom is
     // actively serving (a conversation working directory or skill tree). Without
     // this, the handler is an arbitrary host-file read — `/preview/etc/passwd`,
     // `/preview/home/<user>/.ssh/id_rsa`, the prod DB, etc. The allowlist is
@@ -7264,7 +7264,7 @@ fn mcp_oauth_callback_page(title: &str, detail: &str) -> Html<String> {
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>{title}</title></head>\
          <body style=\"font-family: system-ui, sans-serif; margin: 4rem auto; max-width: 32rem;\">\
          <h1 style=\"font-size: 1.2rem;\">{title}</h1><p>{detail}</p>\
-         <p>You can close this tab and return to TheDome.</p></body></html>"
+         <p>You can close this tab and return to Kingdom.</p></body></html>"
     ))
 }
 
@@ -7317,7 +7317,7 @@ async fn mcp_oauth_callback(
     {
         Ok(server_name) => mcp_oauth_callback_page(
             "Authorization complete",
-            &format!("TheDome is connecting to MCP server '{server_name}'."),
+            &format!("Kingdom is connecting to MCP server '{server_name}'."),
         )
         .into_response(),
         Err(e) => {

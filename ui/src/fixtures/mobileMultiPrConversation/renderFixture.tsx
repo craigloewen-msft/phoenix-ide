@@ -126,7 +126,7 @@ export function MobileMultiPrConversationFixture({ scenario }: Props) {
             prStatusHandle={prStatusHandle}
           />
           <section className="mobile-multi-pr-conversation-fixture-input" aria-label="Message input preview">
-            <span>Message TheDome…</span>
+            <span>Message Kingdom…</span>
             <button type="button">Send</button>
           </section>
           <StateBar

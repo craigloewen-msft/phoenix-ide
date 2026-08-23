@@ -466,7 +466,7 @@ impl ResponsesStreamAccumulator {
                 // SSE `event:` line and no JSON `type` field, then
                 // `response.completed` — no `response.output_item.done`.
                 // Per-item events captured nothing, the terminal payload
-                // contained the full assembled message, and TheDome
+                // contained the full assembled message, and Kingdom
                 // persisted an empty agent message ("end_turn with empty
                 // content"). Reading /response/output as authoritative
                 // here removes the single-event dependency.
@@ -1136,7 +1136,7 @@ async fn complete_codex_websocket(
                 session.prefix = prefix;
             } else {
                 // Keep the healthy socket, but a future create must be full:
-                // TheDome cannot prove prefix equivalence for hidden output.
+                // Kingdom cannot prove prefix equivalence for hidden output.
                 session.response_id = None;
                 session.compatibility = None;
                 session.prefix.clear();
@@ -1325,7 +1325,7 @@ pub async fn complete_streaming(
     // secondary-*,credits-*}`). Read them once here and broadcast a single
     // `RateLimitSnapshot` chunk per turn — the WebSocket variant of this
     // backend delivers an equivalent `codex.rate_limits` SSE frame mid-
-    // stream, but the HTTP transport TheDome uses does not. TheDome's UI
+    // stream, but the HTTP transport Kingdom uses does not. Kingdom's UI
     // (`ui/src/codexQuota.ts`) only cares about the latest value, so a
     // single emission per turn is sufficient.
     if use_codex_backend {
@@ -1611,14 +1611,14 @@ fn translate_to_responses_request(
             None
         },
         // `parallel_tool_calls: true` lets the model emit multiple ToolUse
-        // blocks in one assistant message. TheDome's executor runs tools
+        // blocks in one assistant message. Kingdom's executor runs tools
         // serially (state.rs `ToolExecuting { current_tool, remaining_tools }`),
         // so we don't gain parallelism — but we do save (N-1) LLM round-trips
         // when the model recognises a batch as safely-parallel ("read these
         // three files"). Tradeoff: the model commits to all N tools without
         // seeing intermediate results, so a bad batch wastes the unused
         // calls. Modern models are decent at not batching dependent tools,
-        // so on balance the round-trip savings win. Revisit if TheDome gains
+        // so on balance the round-trip savings win. Revisit if Kingdom gains
         // a parallel executor (then this becomes a true no-brainer) or if we
         // see the model batching too aggressively in practice.
         parallel_tool_calls: if has_tools { Some(true) } else { None },
@@ -1787,7 +1787,7 @@ fn normalize_responses_api_response(resp: ResponsesApiResponse) -> Result<LlmRes
 
     Ok(LlmResponse::non_streaming(content, end_turn, {
         // Both detail buckets are subsets of OpenAI's inclusive
-        // `input_tokens`. Split them out so TheDome's additive Usage shape
+        // `input_tokens`. Split them out so Kingdom's additive Usage shape
         // preserves the provider-reported context total.
         let cached = u64::from(resp.usage.input_tokens_details.cached_tokens);
         let written = u64::from(resp.usage.input_tokens_details.cache_write_tokens);
@@ -1811,7 +1811,7 @@ fn normalize_responses_api_response(resp: ResponsesApiResponse) -> Result<LlmRes
 // ===========================================================================
 //
 // Mirrors the codex CLI's `map_api_error` decision tree
-// (`codex-rs/codex-api/src/api_bridge.rs:42-121`) for the responses TheDome
+// (`codex-rs/codex-api/src/api_bridge.rs:42-121`) for the responses Kingdom
 // can encounter when routed through `chatgpt.com/backend-api/codex`. Returns
 // `None` when the response doesn't match any codex-specific shape so the
 // caller can fall through to the generic `OpenAIErrorResponse` path.
@@ -2054,7 +2054,7 @@ pub(crate) struct ResponsesApiRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) parallel_tool_calls: Option<bool>,
     /// Output items the server should include in the response. Keep empty
-    /// until TheDome has a durable transcript representation for additional
+    /// until Kingdom has a durable transcript representation for additional
     /// output item types such as encrypted reasoning.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) include: Vec<String>,
@@ -2929,7 +2929,7 @@ impl ChatStreamAccumulator {
                 if self.unmodelled_delta_fields.insert(key.clone()) {
                     tracing::debug!(
                         field = %key,
-                        "chat completions delta carried a field TheDome does not model"
+                        "chat completions delta carried a field Kingdom does not model"
                     );
                 }
             }
@@ -3075,7 +3075,7 @@ impl ChatStreamAccumulator {
             if !unmodelled.is_empty() {
                 return Err(LlmError::invalid_response(format!(
                     "Chat completions stream carried no content or tool calls; the provider only \
-                     sent delta fields TheDome does not understand ({unmodelled})"
+                     sent delta fields Kingdom does not understand ({unmodelled})"
                 )));
             }
         }
@@ -3303,7 +3303,7 @@ struct ChatDelta {
     refusal: Option<String>,
     #[serde(default)]
     tool_calls: Option<Vec<ChatToolCallDelta>>,
-    /// Gateway-specific delta fields TheDome does not model. Captured so an
+    /// Gateway-specific delta fields Kingdom does not model. Captured so an
     /// otherwise-empty stream can name what the provider actually sent.
     #[serde(flatten)]
     unmodelled: serde_json::Map<String, serde_json::Value>,
@@ -3345,7 +3345,7 @@ struct ChatUsage {
     #[serde(default)]
     completion_tokens: u32,
     /// Chat Completions `prompt_tokens` includes `cached_tokens`, so normalization
-    /// splits cached reads out before storing TheDome's uncached input bucket.
+    /// splits cached reads out before storing Kingdom's uncached input bucket.
     #[serde(default)]
     prompt_tokens_details: ChatPromptTokensDetails,
     #[serde(default)]
@@ -4835,7 +4835,7 @@ mod tests {
     /// payload is authoritative — fall back to it instead of dropping the
     /// assembled message. Repro of the 2026-05-11 gateway behaviour where
     /// `support-chat-completions` produced 5 output tokens, was billed for
-    /// them, but TheDome persisted "`end_turn` with empty content".
+    /// them, but Kingdom persisted "`end_turn` with empty content".
     #[tokio::test]
     async fn process_event_recovers_output_from_response_completed_when_no_item_done() {
         let (tx, _rx) = tokio::sync::mpsc::channel(8);

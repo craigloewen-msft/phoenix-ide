@@ -311,7 +311,7 @@ impl ConvMode {
     }
 }
 
-/// Project record — a git repository tracked by TheDome.
+/// Project record — a git repository tracked by Kingdom.
 ///
 /// REQ-PROJ-001: Keyed by resolved git repo root path.
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -94,7 +94,7 @@ function ResolveLink({
 function cleanUpHintText(isBranch: boolean): string {
   return isBranch
     ? 'Mark as merged. Deletes the worktree; your branch is kept. No confirmation — use Abandon if you want a diff snapshot first.'
-    : 'Mark as merged. Deletes the worktree and the task branch TheDome created. No confirmation — use Abandon if you want a diff snapshot first.';
+    : 'Mark as merged. Deletes the worktree and the task branch Kingdom created. No confirmation — use Abandon if you want a diff snapshot first.';
 }
 
 function mergeToLocalBaseHintText(baseBranch: string | null | undefined, isBranch: boolean): string {

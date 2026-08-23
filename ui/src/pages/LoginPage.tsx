@@ -31,8 +31,8 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
     <div className="login-page">
       <div className="login-card">
         <div className="login-header">
-          <img src="/dome.svg" alt="TheDome" className="login-logo" />
-          <h1 className="login-title">TheDome IDE</h1>
+          <img src="/kingdom.svg" alt="Kingdom" className="login-logo" />
+          <h1 className="login-title">Kingdom IDE</h1>
         </div>
         <form onSubmit={handleSubmit} className="login-form">
           <input

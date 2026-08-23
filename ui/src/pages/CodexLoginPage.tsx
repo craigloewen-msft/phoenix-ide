@@ -5,7 +5,7 @@ export function CodexLoginPage() {
     <div className="login-page">
       <div className="login-card codex-login-card">
         <div className="login-header">
-          <img src="/dome.svg" alt="TheDome" className="login-logo" />
+          <img src="/kingdom.svg" alt="Kingdom" className="login-logo" />
           <h1 className="login-title">Sign in with Codex</h1>
           <p className="codex-login-subtitle">
             Use your ChatGPT Plus, Pro, Team, or Enterprise subscription via OpenAI Codex.

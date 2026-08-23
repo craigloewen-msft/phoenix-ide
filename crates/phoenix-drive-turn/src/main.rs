@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 use tracing_subscriber::EnvFilter;
 
-const HELP: &str = "drive-turn — drive one user turn through the production TheDome runtime
+const HELP: &str = "drive-turn — drive one user turn through the production Kingdom runtime
 
 Usage:
   drive-turn --cwd PATH --model MODEL (--prompt TEXT | --prompt-file PATH)

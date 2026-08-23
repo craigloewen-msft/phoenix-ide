@@ -1,5 +1,5 @@
 /**
- * Shared diff rendering-style preference for every TheDome diff surface
+ * Shared diff rendering-style preference for every Kingdom diff surface
  * (whole-branch DiffView and the per-file review diff). One persisted key means
  * a user who picks side-by-side once gets it everywhere.
  */

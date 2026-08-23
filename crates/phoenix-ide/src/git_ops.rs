@@ -85,7 +85,7 @@ pub(crate) fn run_git(cwd: &Path, args: &[&str]) -> Result<String, String> {
     run_git_with_env(cwd, args, &[])
 }
 
-/// Inject the config every TheDome git invocation needs so output does not
+/// Inject the config every Kingdom git invocation needs so output does not
 /// depend on the user's `~/.gitconfig`. Uses the
 /// `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n` mechanism so it
 /// composes with caller `extra_env` (e.g. `GIT_INDEX_FILE`) without clobbering.
@@ -899,11 +899,11 @@ pub(crate) fn check_branch_conflict(
     branch_name: &str,
 ) -> Result<(), BranchConflict> {
     if let Some(existing_path) = find_branch_in_worktree_list(cwd, branch_name) {
-        // Branch is checked out somewhere. Check if it's a TheDome conversation.
+        // Branch is checked out somewhere. Check if it's a Kingdom conversation.
         if let Some(slug) = find_active_branch_conversation_slug(db, branch_name) {
             return Err(BranchConflict::PhoenixConversation { slug });
         }
-        // Not a TheDome conversation -- checked out in main worktree or external.
+        // Not a Kingdom conversation -- checked out in main worktree or external.
         let location = if existing_path == cwd.to_string_lossy() {
             "your main working tree".to_string()
         } else {
@@ -920,9 +920,9 @@ pub(crate) fn check_branch_conflict(
 /// Result of a branch conflict check.
 #[derive(Debug)]
 pub(crate) enum BranchConflict {
-    /// Branch is owned by an active TheDome conversation.
+    /// Branch is owned by an active Kingdom conversation.
     PhoenixConversation { slug: String },
-    /// Branch is checked out externally (main worktree or non-TheDome worktree).
+    /// Branch is checked out externally (main worktree or non-Kingdom worktree).
     ExternalCheckout { branch: String, location: String },
 }
 
@@ -964,13 +964,13 @@ pub(crate) fn find_active_branch_conversation_slug(
         .and_then(|c| c.slug.clone())
 }
 
-/// If `path` is inside a TheDome worktree at `{repo_root}/.phoenix/worktrees/{id}`,
+/// If `path` is inside a Kingdom worktree at `{repo_root}/.phoenix/worktrees/{id}`,
 /// returns `Some(repo_root)`.  Returns `None` otherwise — the input is not a
-/// TheDome worktree path.
+/// Kingdom worktree path.
 ///
 /// Strict match: requires the `.phoenix/worktrees/{id}` segment, not just a
 /// `.phoenix` ancestor.  `{repo_root}/src/...` returns `None`, even though it
-/// is inside the repo, because there is no TheDome worktree above it.
+/// is inside the repo, because there is no Kingdom worktree above it.
 /// `{repo_root}/.phoenix/foo` (a non-worktree subdir of `.phoenix`) also returns
 /// `None`.
 ///
@@ -1569,7 +1569,7 @@ mod tests {
 
     #[test]
     fn repo_root_from_phoenix_worktree_rejects_arbitrary_repo_subdir() {
-        // {repo_root}/src is inside the repo but not a TheDome worktree —
+        // {repo_root}/src is inside the repo but not a Kingdom worktree —
         // the original looser predicate would have returned `/repo/src`
         // unchanged, which was the bug Copilot flagged.
         assert_eq!(
@@ -1981,7 +1981,7 @@ mod tests {
 
     // ---- check_branch_conflict: the branch-collision gate ----
     //
-    // `check_branch_conflict` resolves a TheDome-owner lookup via
+    // `check_branch_conflict` resolves a Kingdom-owner lookup via
     // `Handle::block_on`, so it must run on a blocking thread, not an async
     // worker — hence `spawn_blocking` under a multi-thread runtime.
 
@@ -2020,8 +2020,8 @@ mod tests {
             ],
         )
         .unwrap();
-        // Empty DB: no TheDome conversation owns the branch, so a checkout that
-        // exists on disk must classify as an external (non-TheDome) checkout.
+        // Empty DB: no Kingdom conversation owns the branch, so a checkout that
+        // exists on disk must classify as an external (non-Kingdom) checkout.
         let db = crate::db::Database::open_in_memory().await.unwrap();
         let cwd = tmp.path().to_path_buf();
 

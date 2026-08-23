@@ -14,7 +14,7 @@
 //!   requests a device code from `OpenAI` and returns the verification URL
 //!   plus the user-visible code. A background task polls and finalises.
 //!
-//! Both flows write TheDome's native `~/.phoenix-ide/codex-auth.json`.
+//! Both flows write Kingdom's native `~/.phoenix-ide/codex-auth.json`.
 //!
 //! Status is read via `GET /api/codex/login/{kind}/{id}/status`. The Codex
 //! credential ([`phoenix_llm::codex_credential::CodexCredential`]) mtime-watches
@@ -24,7 +24,7 @@
 //! [`phoenix_llm::ModelRegistry::reload_codex_credential`] *before* publishing
 //! the success status. That hot-reload swaps the `OpenAI` bridge services in
 //! atomically, so the next `OpenAI` request after login uses the new credential
-//! without a TheDome restart (task 13005).
+//! without a Kingdom restart (task 13005).
 
 use axum::{
     extract::{Path, State},
@@ -178,7 +178,7 @@ pub struct PkceStartResponse {
     /// Redirect URI baked into the authorize URL — surfaced so the UI can
     /// remind the user that this is where the post-redirect code will land.
     pub redirect_uri: String,
-    /// `true` if TheDome successfully bound the loopback callback server. When
+    /// `true` if Kingdom successfully bound the loopback callback server. When
     /// `false`, the user is on a host where 127.0.0.1:1455 is occupied or
     /// unreachable; the UI should switch to the manual-paste fallback.
     pub loopback_bound: bool,
@@ -344,7 +344,7 @@ pub async fn pkce_start(
         let mgr_for_task = mgr.clone();
         let registry_for_task = state.llm_registry.clone();
         let cancel_for_task = cancel.clone();
-        // In-app login always writes to TheDome's own auth file (never the
+        // In-app login always writes to Kingdom's own auth file (never the
         // Codex CLI's). Resolve it here where the runtime environment is in
         // scope, then hand the destination to the background driver.
         let login_target = state.runtime_env.codex_auth_path();
@@ -420,7 +420,7 @@ async fn drive_pkce(
                 // Manual paste must validate state too. Without this
                 // check, an attacker who tricked the user into pasting
                 // an authorization code minted for the attacker's own
-                // session would have TheDome store tokens for the wrong
+                // session would have Kingdom store tokens for the wrong
                 // `ChatGPT` account. The UI now collects the full
                 // post-redirect URL (or both code+state) so this branch
                 // has the same CSRF guarantee as the loopback path.
@@ -513,7 +513,7 @@ fn schedule_pkce_sweep(mgr: Arc<CodexLoginManager>, session_id: String) {
 ///
 /// `state` is mandatory because the backend validates it before exchanging
 /// the code; without that check, an attacker who tricked the user into
-/// pasting a code minted for the attacker's session would have TheDome
+/// pasting a code minted for the attacker's session would have Kingdom
 /// store tokens for the wrong `ChatGPT` account.
 #[derive(Deserialize)]
 pub struct ManualCodeRequest {
@@ -887,14 +887,14 @@ pub async fn device_cancel(
 #[allow(clippy::struct_excessive_bools)] // wire-format DTO; field shape is the JSON contract with the UI
 #[derive(Debug, Serialize)]
 pub struct LoginPreflight {
-    /// Path the in-app login will write to (TheDome's own auth file).
+    /// Path the in-app login will write to (Kingdom's own auth file).
     pub auth_path: String,
-    /// Whether TheDome's own auth file exists and parses as a valid
+    /// Whether Kingdom's own auth file exists and parses as a valid
     /// chatgpt-mode token.
     pub already_signed_in: bool,
     /// Whether a native Codex credential was constructed at startup.
     pub bridge_loaded_at_startup: bool,
-    /// Whether the user must restart TheDome before an in-app login takes
+    /// Whether the user must restart Kingdom before an in-app login takes
     /// effect. Native login completion normally hot-reloads the credential,
     /// so this is false after a successful sign-in.
     pub restart_required_after_login: bool,
@@ -988,7 +988,7 @@ pub async fn login_preflight(State(state): State<AppState>) -> Json<LoginPreflig
     // Read the *current* (post-reload-aware) loaded path. Task 13005's
     // hot-reload makes restart-required false in the common case: the
     // login completion handler swaps the registry's bridge to the new
-    // TheDome-own auth file, so by the time the UI calls preflight again
+    // Kingdom-own auth file, so by the time the UI calls preflight again
     // after a successful sign-in, current_codex_loaded_path == auth_path.
     let restart_required_after_login =
         state.llm_registry.current_codex_loaded_path().as_deref() != Some(auth_path.as_path());

@@ -962,7 +962,7 @@ mod tests {
         std::fs::create_dir_all(repo.path().join("skills/phoenix-development")).unwrap();
         std::fs::write(
             repo.path().join("skills/phoenix-development/SKILL.md"),
-            "---\nname: phoenix-development\ndescription: Develop TheDome\n---\n\nbody",
+            "---\nname: phoenix-development\ndescription: Develop Kingdom\n---\n\nbody",
         )
         .unwrap();
         std::fs::create_dir_all(repo.path().join("skills/phoenix-development/skills/review"))
@@ -970,7 +970,7 @@ mod tests {
         std::fs::write(
             repo.path()
                 .join("skills/phoenix-development/skills/review/SKILL.md"),
-            "---\nname: review\ndescription: Review TheDome\n---\n\nbody",
+            "---\nname: review\ndescription: Review Kingdom\n---\n\nbody",
         )
         .unwrap();
         std::fs::create_dir_all(repo.path().join(".agents/skills")).unwrap();

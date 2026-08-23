@@ -60,7 +60,7 @@ const mcp: McpServerStatus[] = [
 const skills: SkillEntry[] = [
   { name: 'rust-dev', description: 'Rust workflow, test targeting, clippy triage, and ergonomic code review for backend changes.', argument_hint: '[crate-or-test-filter]', source: 'builtin', path: `${FIXTURE_HOME}/.phoenix-ide/builtin-skills/rust-dev/SKILL.md` },
   { name: 'agent-browser', description: 'Drive a real browser for screenshots, repro steps, and exploratory UI testing with deterministic evidence.', argument_hint: '<url> [goal]', source: `${FIXTURE_HOME}/.agents/skills`, path: `${FIXTURE_HOME}/.agents/skills/agent-browser/SKILL.md` },
-  { name: 'phoenix-perf-hunt', description: 'Profiles TheDome React scenarios with raw samples and coordinates one focused performance attempt.', source: `${GROUNDING_PANEL_ROOT}/.agents/skills`, path: `${GROUNDING_PANEL_ROOT}/.agents/skills/phoenix-perf-hunt/SKILL.md` },
+  { name: 'phoenix-perf-hunt', description: 'Profiles Kingdom React scenarios with raw samples and coordinates one focused performance attempt.', source: `${GROUNDING_PANEL_ROOT}/.agents/skills`, path: `${GROUNDING_PANEL_ROOT}/.agents/skills/phoenix-perf-hunt/SKILL.md` },
   { name: 'very-long-project-specific-skill-name-for-truncation-review', description: 'Project skill with a deliberately long description that should wrap or truncate consistently without pushing counts and status metadata off screen.', argument_hint: '--scenario <name> --evidence <path>', source: `${GROUNDING_PANEL_ROOT}/.claude/skills`, path: `${GROUNDING_PANEL_ROOT}/.claude/skills/very-long-project-specific-skill-name-for-truncation-review/SKILL.md` },
 ];
 

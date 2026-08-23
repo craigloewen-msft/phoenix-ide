@@ -1,4 +1,4 @@
-//! TheDome IDE - LLM-powered development environment
+//! Kingdom IDE - LLM-powered development environment
 //!
 //! A Rust backend implementing a conversation state machine for
 //! interacting with LLM agents.
@@ -322,7 +322,7 @@ fn build_disk_locations(
         .parent()
         .map_or_else(|| db_pb.clone(), std::path::Path::to_path_buf);
 
-    // Only recurse the data directory when it is a TheDome-owned dedicated dir
+    // Only recurse the data directory when it is a Kingdom-owned dedicated dir
     // (`.phoenix-ide` for user installs / dev worktrees, `phoenix-ide` for the
     // native `/var/lib/phoenix-ide` production root). A custom PHOENIX_DB_PATH
     // like `/tmp/phoenix.db` or `$HOME/phoenix.db` would otherwise make every
@@ -582,7 +582,7 @@ pub async fn migrate_database() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// Start the TheDome HTTP server with the production composition root.
+/// Start the Kingdom HTTP server with the production composition root.
 ///
 /// # Errors
 ///
@@ -646,12 +646,12 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     hot_restart::record_start_time();
 
     // Resolve every filesystem-environment path ($HOME / $CODEX_HOME / temp_dir
-    // and the TheDome layout under them) once, behind a typed surface. Every
+    // and the Kingdom layout under them) once, behind a typed surface. Every
     // subsystem that needs an on-disk location reads it from here.
     let runtime_env = Arc::new(PhoenixRuntimeEnvironment::detect());
 
     // REQ-BASH-007: install the child subreaper so descendants whose
-    // parent dies (double-forks, setsid daemons) reparent to TheDome
+    // parent dies (double-forks, setsid daemons) reparent to Kingdom
     // rather than init. Must run before any tool spawns a child.
     crate::tools::bash::install_reaper();
 
@@ -665,7 +665,7 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
         mode = if is_prod { "production" } else { "development" },
         git_sha = env!("PHOENIX_GIT_SHA"),
         version = env!("CARGO_PKG_VERSION"),
-        "TheDome IDE starting"
+        "Kingdom IDE starting"
     );
 
     // Configuration. db_path materializes the env's resolved PathBuf as a
@@ -750,7 +750,7 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     // operational breadcrumb.
     if which::which("tmux").is_ok() {
         tracing::info!("tmux binary detected on PATH; in-app terminals will attach to per-conversation tmux sessions");
-        // Best-effort version probe: warn if below 3.3 (TheDome's
+        // Best-effort version probe: warn if below 3.3 (Kingdom's
         // declared minimum). 3.3 is the floor because tmux 3.2's
         // send-keys argument parser emits chatty "no current client"
         // and "not in a mode" diagnostics for client-less servers,
@@ -771,7 +771,7 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
                     if (major, minor) < (3, 3) {
                         tracing::warn!(
                             version = %v,
-                            "tmux version below TheDome's declared minimum (3.3); send-keys and other client-context commands may emit benign \"no current client\" warnings that agents misread as failures. Upgrade to tmux 3.3+."
+                            "tmux version below Kingdom's declared minimum (3.3); send-keys and other client-context commands may emit benign \"no current client\" warnings that agents misread as failures. Upgrade to tmux 3.3+."
                         );
                     }
                 }
@@ -842,11 +842,11 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     let socket_activated = hot_restart::is_socket_activated();
     let bind_address = listener.local_addr().unwrap_or(fallback_addr);
 
-    // Fail closed: a TheDome reachable from outside this host MUST require auth.
+    // Fail closed: a Kingdom reachable from outside this host MUST require auth.
     // The prod systemd socket binds all interfaces, so without a password anyone
     // on the network can drive an agent that runs arbitrary commands as this
     // user. Refuse any non-loopback bind unless a password is set. The escape
-    // hatch is for operators who front TheDome with their own authenticating
+    // hatch is for operators who front Kingdom with their own authenticating
     // proxy and have deliberately accepted that responsibility.
     if password.is_none()
         && !bind_address.ip().is_loopback()
@@ -854,8 +854,8 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     {
         return Err(format!(
             "Refusing to start: bound to {bind_address} (non-loopback) with no PHOENIX_PASSWORD. \
-             An unauthenticated, network-reachable TheDome lets anyone run arbitrary commands as this user. \
-             Set PHOENIX_PASSWORD, bind to 127.0.0.1, or set PHOENIX_ALLOW_INSECURE_BIND=1 if TheDome sits behind your own auth proxy. \
+             An unauthenticated, network-reachable Kingdom lets anyone run arbitrary commands as this user. \
+             Set PHOENIX_PASSWORD, bind to 127.0.0.1, or set PHOENIX_ALLOW_INSECURE_BIND=1 if Kingdom sits behind your own auth proxy. \
              For a prod deploy, set PHOENIX_PASSWORD in .phoenix-ide.env (the systemd unit reads its environment from there, not your shell)."
         )
         .into());
@@ -982,7 +982,7 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
         tracing::info!(
             addr = %listener.local_addr()?,
             socket_activated,
-            "TheDome IDE server listening"
+            "Kingdom IDE server listening"
         );
 
         // Run the server with graceful shutdown on signals. The graceful
@@ -1109,7 +1109,7 @@ async fn reconcile_worktrees(db: &Database) {
         }
         terminated += 1;
 
-        // wt_path is always {root}/.phoenix/worktrees/{id} for a real TheDome
+        // wt_path is always {root}/.phoenix/worktrees/{id} for a real Kingdom
         // worktree. If the strict predicate fails the row is malformed; skip
         // pruning for this entry but the Terminal mark is already applied.
         let project_root =
@@ -1215,7 +1215,7 @@ fn verify_registered_phoenix_worktree(
             .map_err(|error| format!("cannot inspect {}: {error}", path.display()))?;
         if metadata.file_type().is_symlink() {
             return Err(format!(
-                "refusing symlinked TheDome worktree path: {}",
+                "refusing symlinked Kingdom worktree path: {}",
                 path.display()
             ));
         }
@@ -1246,7 +1246,7 @@ fn verify_registered_phoenix_worktree(
     Ok(())
 }
 
-/// Reclaim a clean TheDome worktree whose persisted scope has no owner.
+/// Reclaim a clean Kingdom worktree whose persisted scope has no owner.
 /// Dirty or unreadable worktrees are retained so startup recovery cannot erase
 /// uncommitted evidence.
 fn reclaim_unowned_worktree(
@@ -1254,7 +1254,7 @@ fn reclaim_unowned_worktree(
     branch_to_delete: Option<&str>,
 ) -> Result<bool, String> {
     let Some(repo_root) = crate::git_ops::repo_root_from_phoenix_worktree(worktree_path) else {
-        return Err("path is not a canonical TheDome worktree".to_string());
+        return Err("path is not a canonical Kingdom worktree".to_string());
     };
     verify_registered_phoenix_worktree(&repo_root, worktree_path)?;
 
@@ -1345,7 +1345,7 @@ fn add_physical_project_worktrees(
             Ok(entries) => entries,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(error) => {
-                tracing::warn!(path = %worktrees_dir.display(), %error, "failed to inventory TheDome worktree directory");
+                tracing::warn!(path = %worktrees_dir.display(), %error, "failed to inventory Kingdom worktree directory");
                 continue;
             }
         };
@@ -1412,13 +1412,13 @@ async fn reclaim_unowned_worktrees(db: &Database) {
         {
             Ok(Ok(true)) => {
                 reclaimed += 1;
-                tracing::info!(worktree = %worktree.display(), "reclaimed unowned TheDome worktree");
+                tracing::info!(worktree = %worktree.display(), "reclaimed unowned Kingdom worktree");
             }
             Ok(Ok(false)) => {
                 quarantined += 1;
                 tracing::warn!(
                     worktree = %worktree.display(),
-                    "retaining dirty unowned TheDome worktree for manual recovery"
+                    "retaining dirty unowned Kingdom worktree for manual recovery"
                 );
             }
             Ok(Err(error)) => {
@@ -1426,7 +1426,7 @@ async fn reclaim_unowned_worktrees(db: &Database) {
                 tracing::warn!(
                     worktree = %worktree.display(),
                     %error,
-                    "retaining unowned TheDome worktree because safe reclamation failed"
+                    "retaining unowned Kingdom worktree because safe reclamation failed"
                 );
             }
             Err(error) => {
@@ -1434,7 +1434,7 @@ async fn reclaim_unowned_worktrees(db: &Database) {
                 tracing::warn!(
                     worktree = %worktree.display(),
                     %error,
-                    "retaining unowned TheDome worktree because reclamation task failed"
+                    "retaining unowned Kingdom worktree because reclamation task failed"
                 );
             }
         }

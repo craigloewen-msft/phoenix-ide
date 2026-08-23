@@ -5,10 +5,10 @@
 //! (per-`ResourceScopeKey` registry — a continuation chain on one worktree shares
 //! its handle table because it resolves to the same `ResourceScopeKey`).
 //!
-//! Lifetime: registries live in process memory only. A TheDome restart
+//! Lifetime: registries live in process memory only. A Kingdom restart
 //! drops them and any handles they hold; agents see `handle_not_found` on
 //! a previously-known handle (matching the spec's "handles do NOT survive
-//! TheDome restart" guarantee).
+//! Kingdom restart" guarantee).
 //!
 //! Lock ordering for cap enforcement and spawn (consumed by `BashTool::run`):
 //! acquire the registry's `RwLock<HashMap>` for read, then the
@@ -131,7 +131,7 @@ impl Drop for SpawnReservation {
 
 /// Per-owner handle table. Tracks live handles (for cap enforcement and owner-local
 /// inventory) and tombstones (so peek/wait/kill on an exited handle still resolves
-/// until the owner is hard-deleted with no inheritor or TheDome restarts).
+/// until the owner is hard-deleted with no inheritor or Kingdom restarts).
 ///
 /// The unified `handles` map covers both live and tombstoned entries; the
 /// discrimination is made by inspecting the handle's `HandleState`. This keeps the
@@ -341,7 +341,7 @@ pub type BashLifecycleSink = tokio::sync::mpsc::UnboundedSender<BashLifecycleEve
 
 /// Top-level registry: maps `ResourceScopeKey` -> per-`ResourceScopeKey` handle table.
 ///
-/// One registry instance per TheDome process. Owned by the runtime layer
+/// One registry instance per Kingdom process. Owned by the runtime layer
 /// and reached by tools through `ToolContext::bash_handles()`. Keying by
 /// durable work-scope identity (rather than `conversation_id`) is what lets a
 /// continuation chain share its handle table (REQ-BASH-WS-001).

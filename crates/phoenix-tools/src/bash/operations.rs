@@ -66,10 +66,10 @@ const CAP_HINT: &str =
     "kill or wait on a handle before spawning more, or use the tmux tool for long-runners";
 
 // Hint text for handle_not_found responses (REQ-BASH-008/010): tmux pointer
-// for handles that may predate this TheDome process.
+// for handles that may predate this Kingdom process.
 const HANDLE_NOT_FOUND_HINT: &str =
-    "if TheDome restarted since this handle was created, the handle was lost — bash handles do \
-     not survive TheDome restart. For processes that should survive TheDome restart, use the \
+    "if Kingdom restarted since this handle was created, the handle was lost — bash handles do \
+     not survive Kingdom restart. For processes that should survive Kingdom restart, use the \
      tmux tool.";
 
 // ---------------------------------------------------------------------------

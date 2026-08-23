@@ -117,7 +117,7 @@ export type SseWorkScopeUpdateData = Omit<
   'type'
 >;
 
-// Chain Q&A wire-event data shapes (TheDome Chains v1). Same Extract +
+// Chain Q&A wire-event data shapes (Kingdom Chains v1). Same Extract +
 // Omit<…, 'type'> pattern as the conversation-scoped SSE events above.
 // Phase 4 will wire matching valibot schemas with `satisfies
 // v.GenericSchema<unknown, ChainQa*Data>` so any Rust-side change tcs as a

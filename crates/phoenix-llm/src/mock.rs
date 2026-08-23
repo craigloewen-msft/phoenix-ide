@@ -232,7 +232,7 @@ A flowchart should render as a diagram while preserving the source.
 
 ```mermaid
 flowchart TD
-  User[Developer] --> Prompt["Ask TheDome for a diagram"]
+  User[Developer] --> Prompt["Ask Kingdom for a diagram"]
   Prompt --> Mock{Mock model}
   Mock --> Fence["mermaid fenced code block"]
   Fence --> Renderer[MermaidDiagram component]
@@ -244,7 +244,7 @@ A sequence diagram in the same response exercises multiple diagram blocks.
 ```mermaid
 sequenceDiagram
   participant U as User
-  participant P as TheDome UI
+  participant P as Kingdom UI
   participant M as Mock LLM
   U->>P: Send [[scenario:mermaid]]
   P->>M: Stream request

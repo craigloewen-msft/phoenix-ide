@@ -1,4 +1,4 @@
-//! TheDome-native commission review tool.
+//! Kingdom-native commission review tool.
 
 use super::{Tool, ToolContext, ToolLlmUsage, ToolOutput};
 use async_trait::async_trait;
@@ -264,7 +264,7 @@ impl Tool for CommissionReviewTool {
     }
 
     fn description(&self) -> String {
-        "Request an independent TheDome-native code review of the active git work. This is a capital-spend request: provide a concise executive brief explaining why the work is ready and why review tokens are useful now. TheDome reviews committed changes only, comparing HEAD against the approved origin base branch (or origin default branch when no base is approved), and refuses dirty working trees.".to_string()
+        "Request an independent Kingdom-native code review of the active git work. This is a capital-spend request: provide a concise executive brief explaining why the work is ready and why review tokens are useful now. Kingdom reviews committed changes only, comparing HEAD against the approved origin base branch (or origin default branch when no base is approved), and refuses dirty working trees.".to_string()
     }
 
     fn input_schema(&self) -> Value {
@@ -408,7 +408,7 @@ async fn run_review(input: Value, ctx: ToolContext) -> Result<ReviewOutput, Stri
     }
 
     let selection = ctx.llm_selector().default_selection().ok_or_else(|| {
-        "commission_review cannot run: no TheDome LLM model is configured".to_string()
+        "commission_review cannot run: no Kingdom LLM model is configured".to_string()
     })?;
     let stamp_selection = |mut output: ReviewOutput| {
         output.summary.model.clone_from(&selection.model_id);

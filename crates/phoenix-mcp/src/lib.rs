@@ -8,7 +8,7 @@
 //! server over the Streamable HTTP transport. Discovered tools are surfaced
 //! to callers as [`McpToolDef`] metadata and invoked via
 //! [`McpClientManager::call_tool`]; the thin `Tool`-trait wrapper that exposes
-//! them as TheDome tools lives in the `phoenix-tools` crate. Spec: `specs/mcp/`.
+//! them as Kingdom tools lives in the `phoenix-tools` crate. Spec: `specs/mcp/`.
 
 pub mod http;
 pub mod oauth;
@@ -980,7 +980,7 @@ struct OAuthRuntime {
     pending: std::sync::Mutex<HashMap<String, PendingAuthFlow>>,
     /// Loopback callback listeners, keyed by server name. A server whose
     /// pre-registered OAuth app only allows a fixed `http://localhost:<port>/callback`
-    /// redirect (it cannot register TheDome's own callback route) gets a listener
+    /// redirect (it cannot register Kingdom's own callback route) gets a listener
     /// on that port that bounces the browser to the real callback route
     /// (REQ-MCP-020). The `JoinHandle` is held so a re-prompt can abort *and
     /// await* a stale listener — releasing the port before rebinding it — and so
@@ -1022,7 +1022,7 @@ impl OAuthRuntime {
             .map(|base| format!("{}/api/mcp/oauth/callback", base.trim_end_matches('/')))
     }
 
-    /// TheDome's own externally reachable origin (no callback path), the bounce
+    /// Kingdom's own externally reachable origin (no callback path), the bounce
     /// target for a loopback listener. `None` until the server address is known.
     fn redirect_base(&self) -> Option<String> {
         self.redirect_base.lock().unwrap().clone()
@@ -1160,7 +1160,7 @@ async fn oauth_refresh(
 /// re-registered so an authorization server that binds clients to their
 /// redirect accepts the new callback after the canonical base changed
 /// (REQ-MCP-020); when the server advertises no registration endpoint it is
-/// reused best-effort with a warning. TheDome hosts no Client ID Metadata
+/// reused best-effort with a warning. Kingdom hosts no Client ID Metadata
 /// Document, so that step resolves to nothing.
 async fn acquire_client_registration(
     oauth_rt: &OAuthRuntime,
@@ -1225,7 +1225,7 @@ async fn acquire_client_registration(
                 Ok(cached)
             }
             None => Err(format!(
-                "authorization server '{}' has no client registration for TheDome and does not \
+                "authorization server '{}' has no client registration for Kingdom and does not \
                  advertise a registration endpoint (RFC 7591); configure a pre-registered OAuth \
                  client for it",
                 metadata.issuer
@@ -1260,7 +1260,7 @@ async fn acquire_client_registration(
 /// Extract the query string (including the leading `?`) from an HTTP request's
 /// first line — e.g. `GET /callback?code=x&state=y HTTP/1.1` yields
 /// `?code=x&state=y`. Empty when the target has no query. The bytes are
-/// forwarded verbatim to TheDome's real callback route, so the percent-encoding
+/// forwarded verbatim to Kingdom's real callback route, so the percent-encoding
 /// the authorization server produced is preserved.
 fn callback_request_query(request: &str) -> String {
     let target = request
@@ -1311,7 +1311,7 @@ async fn bind_loopback_listeners(port: u16) -> std::io::Result<Vec<tokio::net::T
 }
 
 /// Bounce the authorization server's callbacks (arriving on the pre-bound
-/// loopback `listeners`) to TheDome's real callback route under `target_base`
+/// loopback `listeners`) to Kingdom's real callback route under `target_base`
 /// (REQ-MCP-020). Accepts in a loop so a retry after a failed token exchange —
 /// which leaves the flow pending — is still received, until the flow resolves
 /// (the listener is aborted) or the 5-minute flow window elapses.
@@ -1344,7 +1344,7 @@ async fn run_loopback_redirect(
     }
 }
 
-/// Read one callback request off `stream` and reply `302` to TheDome's real
+/// Read one callback request off `stream` and reply `302` to Kingdom's real
 /// callback route, forwarding the query verbatim.
 async fn bounce_loopback_callback(mut stream: tokio::net::TcpStream, target_base: &str) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -1359,7 +1359,7 @@ async fn bounce_loopback_callback(mut stream: tokio::net::TcpStream, target_base
         query
     );
     let body = "<!DOCTYPE html><html><body><p>Completing authorization, \
-                returning to TheDome…</p></body></html>";
+                returning to Kingdom…</p></body></html>";
     let response = format!(
         "HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Type: text/html; charset=utf-8\r\n\
          Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -1385,8 +1385,8 @@ async fn begin_oauth_flow(
     let configured_oauth = oauth_config(entry);
     let preconfigured = configured_oauth.and_then(|oauth| oauth.client.as_ref());
     // A pre-registered app whose allowlist pins a fixed loopback port redirects
-    // there; TheDome bounces that callback to its own route (REQ-MCP-020).
-    // Otherwise the redirect is TheDome's own server-route callback.
+    // there; Kingdom bounces that callback to its own route (REQ-MCP-020).
+    // Otherwise the redirect is Kingdom's own server-route callback.
     let loopback_port = preconfigured.and_then(|pre| pre.callback_port);
     let redirect_uri = match loopback_port {
         Some(port) => format!("http://localhost:{port}/callback"),
@@ -1460,12 +1460,12 @@ async fn begin_oauth_flow(
     // Bind the loopback listener BEFORE anything is published, so a bind
     // failure (port in use) fails the flow with a clear error instead of
     // surfacing a sign-in URL whose callback can never be received. The
-    // listener bounces the fixed-port callback to TheDome's real route; the
+    // listener bounces the fixed-port callback to Kingdom's real route; the
     // server-route case needs no listener.
     if let Some(port) = loopback_port {
         let Some(base) = oauth_rt.redirect_base() else {
             return Err(format!(
-                "MCP server '{name}': loopback OAuth callback needs TheDome's own address to \
+                "MCP server '{name}': loopback OAuth callback needs Kingdom's own address to \
                  bounce to, but none is configured"
             ));
         };
@@ -2949,7 +2949,7 @@ impl McpClientManager {
         if oauth_resource_url(entry).is_none() {
             // The config no longer selects OAuth (static credentials or
             // stdio): a token left from an OAuth-era config — e.g. the auth
-            // mode changed while TheDome was stopped, so no reload rule saw
+            // mode changed while Kingdom was stopped, so no reload rule saw
             // the transition — must not linger to be restored if the config
             // later flips back (ReloadInvalidatesOAuth's invariant, applied
             // at connect time).
@@ -3471,7 +3471,7 @@ pub struct OAuthConfig {
 /// learned from the resource's advertised metadata at discovery time.
 ///
 /// Public client only: the flow is OAuth 2.1 authorization-code + PKCE, which
-/// needs no client secret. TheDome neither accepts nor stores a pre-configured
+/// needs no client secret. Kingdom neither accepts nor stores a pre-configured
 /// client secret — keeping a long-lived app credential out of the app is the
 /// point. A server that mandates confidential client authentication is out of
 /// scope here.
@@ -3479,9 +3479,9 @@ pub struct OAuthConfig {
 /// `callback_port` (Claude Code's `oauth.callbackPort`) is set when the
 /// pre-registered app's redirect allowlist only contains a fixed
 /// `http://localhost:<port>/callback` loopback URI — it cannot register
-/// TheDome's own server-route callback. TheDome then uses that loopback
+/// Kingdom's own server-route callback. Kingdom then uses that loopback
 /// redirect and bounces the browser to its real callback via an ephemeral
-/// listener on that port (REQ-MCP-020). Absent, TheDome uses its server route.
+/// listener on that port (REQ-MCP-020). Absent, Kingdom uses its server route.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PreconfiguredClient {
     pub client_id: String,

@@ -23,7 +23,7 @@ export interface ShellSnippet {
 export const ZSH_SNIPPET: ShellSnippet = {
   shellName: 'zsh',
   rcFile: '~/.zshrc',
-  snippet: `# TheDome terminal integration (OSC 133 A/B/C/D + OSC 7)
+  snippet: `# Kingdom terminal integration (OSC 133 A/B/C/D + OSC 7)
 __phoenix_prompt_start() { printf '\\e]133;A\\e\\\\' }
 __phoenix_preexec() { printf '\\e]133;C;%s\\e\\\\' "$1" }
 __phoenix_precmd() {
@@ -66,9 +66,9 @@ export const BASH_SNIPPET: ShellSnippet = {
   // or embedding the sequence in \`$PS1\` itself, and the \`$PS1\` route is
   // fragile under prompt frameworks (powerline-bash, starship in some
   // modes, etc.) that own the prompt string. The A/C/D markers + OSC 7
-  // cover the command-lifecycle and cwd-reporting features TheDome relies
+  // cover the command-lifecycle and cwd-reporting features Kingdom relies
   // on today.
-  snippet: `# TheDome terminal integration (OSC 133 A/C/D + OSC 7; no 133;B — see note in source)
+  snippet: `# Kingdom terminal integration (OSC 133 A/C/D + OSC 7; no 133;B — see note in source)
 __phoenix_prompt_start() { printf '\\e]133;A\\e\\\\'; }
 __phoenix_preexec() {
   [[ -n "$COMP_LINE" ]] && return
@@ -96,7 +96,7 @@ __phoenix_prompt_start`,
 export const FISH_SNIPPET: ShellSnippet = {
   shellName: 'fish',
   rcFile: '~/.config/fish/config.fish',
-  snippet: `# TheDome terminal integration (OSC 133 + OSC 7)
+  snippet: `# Kingdom terminal integration (OSC 133 + OSC 7)
 function __phoenix_prompt_start --on-event fish_prompt
     printf '\\e]133;A\\e\\\\'
     printf '\\e]7;file://%s%s\\e\\\\' (hostname) "$PWD"

@@ -322,7 +322,7 @@ pub struct BashLiveHandleSummary {
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../../ui/src/generated/")]
 pub struct TmuxToolResponse {
-    /// `ok` (subprocess exited normally), `timed_out` (TheDome-side
+    /// `ok` (subprocess exited normally), `timed_out` (Kingdom-side
     /// `wait_seconds` expired), or `cancelled` (turn cancellation token).
     pub status: String,
     pub exit_code: Option<i32>,

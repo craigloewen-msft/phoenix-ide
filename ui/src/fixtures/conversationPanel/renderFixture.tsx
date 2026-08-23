@@ -66,8 +66,8 @@ export function ConversationPanelFixture({ scenario, showToolbar = true }: Props
               <div className="sidebar-header">
                 <button className="sidebar-toggle-expanded" title="Collapse sidebar">‹</button>
                 <button className="sidebar-brand">
-                  <img src="/dome.svg" alt="TheDome" className="sidebar-logo" />
-                  <span className="sidebar-brand-text">TheDome</span>
+                  <img src="/kingdom.svg" alt="Kingdom" className="sidebar-logo" />
+                  <span className="sidebar-brand-text">Kingdom</span>
                 </button>
                 <button className="btn-primary sidebar-new-btn">+ New</button>
               </div>

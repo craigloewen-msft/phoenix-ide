@@ -784,7 +784,7 @@ mod codex_request_shape {
         assert_eq!(a.as_str().len(), 36);
     }
 
-    /// `include` stays empty until TheDome can preserve additional output
+    /// `include` stays empty until Kingdom can preserve additional output
     /// items, such as encrypted reasoning, in the transcript.
     #[test]
     fn include_is_empty_on_both_paths() {

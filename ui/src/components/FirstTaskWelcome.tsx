@@ -21,7 +21,7 @@ export function FirstTaskWelcome({ visible, onClose }: FirstTaskWelcomeProps) {
       >
         <h3>Task Created</h3>
         <p className="first-task-welcome-text">
-          TheDome uses a <code>tasks/</code> directory to track work plans. You,
+          Kingdom uses a <code>tasks/</code> directory to track work plans. You,
           other developers, and other tools can read and create task files too.
         </p>
         <p className="first-task-welcome-link">

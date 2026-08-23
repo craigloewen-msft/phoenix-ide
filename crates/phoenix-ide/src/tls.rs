@@ -190,7 +190,7 @@ pub async fn serve_https(
         addr = %local_addr,
         socket_activated,
         alpn = "h2,http/1.1",
-        "TheDome IDE HTTPS server listening"
+        "Kingdom IDE HTTPS server listening"
     );
 
     let tls_acceptor = TlsAcceptor::from(Arc::new(tls_config));

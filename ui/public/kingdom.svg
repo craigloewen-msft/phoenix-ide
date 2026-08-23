@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The Kingdom: a keep standing on its land, with houses beside it -->
+  <defs>
+    <linearGradient id="keepStone" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a371f7"/>
+      <stop offset="100%" stop-color="#58a6ff"/>
+    </linearGradient>
+  </defs>
+  <!-- Banner over the keep -->
+  <path d="M16 3 v3" stroke="#a371f7" stroke-width="1" stroke-linecap="round"/>
+  <path d="M16 3.4 h4 l-1.4 1.5 1.4 1.5 h-4 Z" fill="#e6edf3" opacity="0.92"/>
+  <!-- Keep: crenellated tower, the seat of the kingdom -->
+  <path d="M12 23 V9 h1.7 v1.7 h1.6 V9 h1.4 v1.7 h1.6 V9 H20 v14 Z" fill="url(#keepStone)"/>
+  <!-- Gate -->
+  <path d="M14.6 23 v-3.4 a1.4 1.4 0 0 1 2.8 0 V23 Z" fill="#0d1117" opacity="0.55"/>
+  <!-- Two houses: the work standing in the lands either side -->
+  <path d="M4 23 v-3.6 l2.6-2.1 2.6 2.1 V23 Z" fill="#e6edf3" opacity="0.9"/>
+  <path d="M22.8 23 v-3.6 l2.6-2.1 2.6 2.1 V23 Z" fill="#e6edf3" opacity="0.9"/>
+  <!-- Ground: the land every house and keep stands on -->
+  <path d="M3 23 h26" stroke="#3fb950" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

@@ -1,8 +1,8 @@
 /**
- * PhoenixDiffCodeView — the single boundary between TheDome and `@pierre/diffs`.
+ * PhoenixDiffCodeView — the single boundary between Kingdom and `@pierre/diffs`.
  *
  * Pierre types stay behind this wrapper: it accepts raw committed/uncommitted
- * diff text plus TheDome review notes, parses each section into Pierre
+ * diff text plus Kingdom review notes, parses each section into Pierre
  * `CodeView` items (committed items first, then uncommitted — section identity
  * is structural in the item id), maps notes to/from Pierre line annotations,
  * and exposes a typed `scrollToNote` for NotesPanel jumps. No annotation, note
@@ -579,7 +579,7 @@ function scrollCodeViewToTarget(
  * Pierre exposes diff-line annotations plus whole-row CSS injection (`unsafeCSS`),
  * but no typed substring-decoration API on rendered diff rows. We therefore use
  * the strongest supported primitive here: decorate every matched rendered line,
- * and intensify the active line. File-header matches are surfaced via TheDome's
+ * and intensify the active line. File-header matches are surfaced via Kingdom's
  * typed header slots instead of DOM scraping.
  */
 function diffFindDecorationCSS(

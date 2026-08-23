@@ -106,7 +106,7 @@ pub async fn terminal_ws_handler(
 ///
 /// Singleton global terminal (REQ-TERM-WS-001). Not bound to any
 /// conversation; survives every individual conversation; lives for the
-/// lifetime of the TheDome process. Used by `/new` (and any other surface
+/// lifetime of the Kingdom process. Used by `/new` (and any other surface
 /// that wants a terminal unbound from a single transcript).
 pub async fn terminal_ws_global_handler(
     ws: WebSocketUpgrade,
@@ -350,7 +350,7 @@ async fn acquire_handle(
     // Slow path: spawn a new PTY. Resolve the exec plan first
     // (REQ-TMUX-004 / design.md §"Terminal Attach Path"). `cwd` is
     // forwarded so a fresh tmux server starts its pane in the
-    // conversation's project directory rather than TheDome's own CWD.
+    // conversation's project directory rather than Kingdom's own CWD.
     let plan = resolve_exec_plan(conversation_id, scope, cwd, legacy_worktree_path, runtime).await;
 
     let cwd_owned = cwd.to_path_buf();
@@ -403,7 +403,7 @@ async fn acquire_handle(
 /// Decide whether the freshly-spawned PTY should run `tmux attach`
 /// against the scope's dedicated socket or fall back to `$SHELL -i`
 /// (REQ-TMUX-004). Lazy-spawns the scope's tmux server on first call
-/// (REQ-TMUX-002), reuses it after TheDome restart (REQ-TMUX-005), and
+/// (REQ-TMUX-002), reuses it after Kingdom restart (REQ-TMUX-005), and
 /// recreates over a stale socket (REQ-TMUX-006).
 ///
 /// The caller's persisted `scope` is passed in directly so tmux socket

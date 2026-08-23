@@ -389,7 +389,7 @@ export function ProcessInspectorPanel({
         <div className="pinsp-empty pinsp-empty--error">inspection failed to load</div>
       )}
       {/* The first inspect request 404'd (e.g. a persisted inspector URL opened
-          after a TheDome restart dropped the handle table). There is no
+          after a Kingdom restart dropped the handle table). There is no
           last-known output to show, but the user must still be told the handle
           is gone and that polling has stopped. */}
       {status === 'gone' && !snapshot && (

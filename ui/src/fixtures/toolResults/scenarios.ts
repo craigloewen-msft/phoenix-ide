@@ -205,7 +205,7 @@ const executionMessages: Message[] = [
   toolMessage(10, 'exec-bash-tombstoned', JSON.stringify({ status: 'tombstoned', final_cause: 'exited normally', exit_code: 17, handle: 'b-24', duration_ms: 30000, lines: bashLines([' archived output retained for inspection']) }), {
     display_data: { duration_ms: 12 },
   }),
-  toolMessage(11, 'exec-bash-error', JSON.stringify({ error: 'handle_not_found', error_message: 'Handle b-missing does not exist in this work scope.', hint: 'A TheDome restart clears transient bash handles.' }), {
+  toolMessage(11, 'exec-bash-error', JSON.stringify({ error: 'handle_not_found', error_message: 'Handle b-missing does not exist in this work scope.', hint: 'A Kingdom restart clears transient bash handles.' }), {
     is_error: true,
     display_data: { duration_ms: 3 },
   }),

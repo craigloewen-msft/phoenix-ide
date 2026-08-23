@@ -143,11 +143,11 @@ function installationOwnershipPresentation(
 ): { label: string; detail: string; tone: 'managed' | 'neutral' | 'warning' } {
   switch (ownership.kind) {
     case 'launchd_managed':
-      return { label: 'Managed by launchd', detail: 'TheDome proved launchd owns this process.', tone: 'managed' };
+      return { label: 'Managed by launchd', detail: 'Kingdom proved launchd owns this process.', tone: 'managed' };
     case 'systemd_managed':
-      return { label: 'Managed by systemd', detail: 'TheDome proved systemd owns this process.', tone: 'managed' };
+      return { label: 'Managed by systemd', detail: 'Kingdom proved systemd owns this process.', tone: 'managed' };
     case 'bare_supervisor_managed':
-      return { label: 'Managed by TheDome supervisor', detail: 'TheDome proved its bare Linux supervisor owns this process.', tone: 'managed' };
+      return { label: 'Managed by Kingdom supervisor', detail: 'Kingdom proved its bare Linux supervisor owns this process.', tone: 'managed' };
     case 'development':
       return { label: 'Development instance', detail: 'Production service management does not apply to this local development instance.', tone: 'neutral' };
     case 'unmanaged':
@@ -155,7 +155,7 @@ function installationOwnershipPresentation(
     case 'ambiguous':
       return { label: 'Runtime manager is ambiguous', detail: ownership.reason, tone: 'warning' };
     case 'unsupported':
-      return { label: 'Runtime manager unsupported', detail: `TheDome cannot manage this process on ${ownership.platform}.`, tone: 'neutral' };
+      return { label: 'Runtime manager unsupported', detail: `Kingdom cannot manage this process on ${ownership.platform}.`, tone: 'neutral' };
   }
 }
 
@@ -164,12 +164,12 @@ function DeploymentSummary({ info }: { info: DeploymentInfo }) {
   const access = info.local_access
     ? {
         label: 'Viewing locally',
-        detail: 'This browser is on the TheDome host, so host-local actions can be available.',
+        detail: 'This browser is on the Kingdom host, so host-local actions can be available.',
         tone: 'local',
       } as const
     : {
         label: 'Viewing remotely',
-        detail: 'This browser is not on the TheDome host. You can inspect this deployment, but host-local actions are unavailable.',
+        detail: 'This browser is not on the Kingdom host. You can inspect this deployment, but host-local actions are unavailable.',
         tone: 'remote',
       } as const;
 
@@ -177,7 +177,7 @@ function DeploymentSummary({ info }: { info: DeploymentInfo }) {
     <section className="settings-section about-deployment-summary" aria-labelledby="deployment-summary-title">
       <div className="about-deployment-summary__identity">
         <div>
-          <span className="about-deployment-summary__eyebrow">Running TheDome</span>
+          <span className="about-deployment-summary__eyebrow">Running Kingdom</span>
           <h3 id="deployment-summary-title">Version {info.build.version}</h3>
         </div>
         <code aria-label={`Running git commit ${info.build.git_sha}`} title={info.build.git_sha}>{info.build.git_sha}</code>
@@ -453,7 +453,7 @@ function ResourceMonitor({ state, refresh }: { state: ResourceState; refresh: ()
             </section>
 
             <section className="about-resources-card">
-              <div className="about-resources-card__eyebrow">TheDome managed</div>
+              <div className="about-resources-card__eyebrow">Kingdom managed</div>
               <h4>{sample.managed_total.process_count} process{sample.managed_total.process_count === 1 ? '' : 'es'}</h4>
               <div className="about-resources-card__stat-row">
                 <div>
@@ -986,7 +986,7 @@ export function AboutDeploymentPage() {
                       {summary.largestMeasured && (
                         <div className="settings-section__hint">
                           {summary.largestMeasured.category === 'managed_worktrees'
-                            ? 'TheDome-managed worktrees are the largest measured disk category.'
+                            ? 'Kingdom-managed worktrees are the largest measured disk category.'
                             : `Largest measured disk category: ${summary.largestMeasured.label} (${formatBytes(summary.largestMeasured.size.bytes)}).`}
                         </div>
                       )}
@@ -1073,7 +1073,7 @@ export function AboutDeploymentPage() {
                       {cleanupError && <div className="settings-section__error">{cleanupError}</div>}
                       {info && !info.local_access && (
                         <div className="settings-section__hint">
-                          Reveal actions require viewing this page on the TheDome host. Cleanup availability is shown separately per worktree.
+                          Reveal actions require viewing this page on the Kingdom host. Cleanup availability is shown separately per worktree.
                         </div>
                       )}
                     </>

@@ -456,7 +456,7 @@ impl GhClient for ShellGhClient<'_> {
             return Ok(Some(url_only_snippet(
                 check_name,
                 url,
-                "This check is not a GitHub Actions job, so TheDome cannot extract its logs. Open the URL for full logs.",
+                "This check is not a GitHub Actions job, so Kingdom cannot extract its logs. Open the URL for full logs.",
             )));
         };
 
@@ -504,7 +504,7 @@ impl GhClient for ShellGhClient<'_> {
     }
 }
 
-const GH_LOG_FALLBACK_MSG: &str = "TheDome could not extract logs for this failing check (gh returned no failed-step output). Open the URL for full logs.";
+const GH_LOG_FALLBACK_MSG: &str = "Kingdom could not extract logs for this failing check (gh returned no failed-step output). Open the URL for full logs.";
 
 /// Per-failing-check budget for `gh run view --log-failed`. Backstopped by the
 /// hard per-command cap in [`run_gh_raw_with_deadline`].

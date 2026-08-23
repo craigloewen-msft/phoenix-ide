@@ -177,7 +177,7 @@ fn take_launchd_listener() -> std::io::Result<Option<std::net::TcpListener>> {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             format!(
-                "launchd returned {fd_count} sockets for {LAUNCHD_SOCKET_NAME}; TheDome requires a single listener"
+                "launchd returned {fd_count} sockets for {LAUNCHD_SOCKET_NAME}; Kingdom requires a single listener"
             ),
         ));
     }

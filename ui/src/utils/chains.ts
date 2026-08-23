@@ -1,4 +1,4 @@
-// TheDome Chains v1 — sidebar grouping helpers (REQ-CHN-002).
+// Kingdom Chains v1 — sidebar grouping helpers (REQ-CHN-002).
 //
 // Pure, side-effect-free functions that derive chain membership and the
 // sidebar's display order from a flat conversation list. These are kept

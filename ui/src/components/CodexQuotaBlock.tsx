@@ -18,7 +18,7 @@ function fillClass(pct: number): string {
 }
 
 // Unix seconds → "3:42 PM" today, "Mar 3, 3:42 PM" otherwise. Matches the
-// terse TheDome UI style; the codex CLI's verbose `Mar 3rd, 2026 3:42 PM`
+// terse Kingdom UI style; the codex CLI's verbose `Mar 3rd, 2026 3:42 PM`
 // is too long for the 240px-wide settings dropdown.
 function formatReset(resetAt: number | null): string | null {
   if (resetAt === null) return null;

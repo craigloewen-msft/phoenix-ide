@@ -2,9 +2,9 @@
 //!
 //! Provides a common interface for interacting with various LLM providers.
 //!
-//! TheDome supports direct provider APIs and provider-compatible endpoints via
+//! Kingdom supports direct provider APIs and provider-compatible endpoints via
 //! `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL`. A configured base URL is used as-is;
-//! TheDome does not append provider paths.
+//! Kingdom does not append provider paths.
 //!
 //! ## Backend contract
 //!
@@ -13,7 +13,7 @@
 //! requests. `ModelBackend::OpenAIResponses` uses `OpenAI` Responses-compatible
 //! requests. `ModelBackend::OpenAIChatCompletions` uses OpenAI-compatible Chat
 //! Completions requests. Externally configured models use the same backend values,
-//! so config says what TheDome should speak rather than who hosts the model.
+//! so config says what Kingdom should speak rather than who hosts the model.
 //!
 //! ## Authentication
 //!
@@ -24,15 +24,15 @@
 //!
 //! ## Discovery
 //!
-//! With `LLM_API_KEY_HELPER` and base URL overrides, TheDome derives `/v1/models`
+//! With `LLM_API_KEY_HELPER` and base URL overrides, Kingdom derives `/v1/models`
 //! URLs from those base URLs and filters the configured model set to discovered
 //! IDs when possible. Discovery is opportunistic: if listing is unavailable,
-//! TheDome falls back to the configured model set.
+//! Kingdom falls back to the configured model set.
 //!
 //! ## Streaming
 //!
 //! All streaming requests use `Transfer-Encoding: chunked` with
-//! `Content-Type: text/event-stream`. TheDome parses SSE events with
+//! `Content-Type: text/event-stream`. Kingdom parses SSE events with
 //! chunk-boundary splits, bare `\r` line endings, and multi-line `data:` fields.
 //!
 

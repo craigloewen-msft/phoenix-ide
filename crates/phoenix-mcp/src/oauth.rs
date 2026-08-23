@@ -666,7 +666,7 @@ pub async fn register_client(
     redirect_uri: &str,
 ) -> Result<OAuthRegistrationRecord, String> {
     let body = serde_json::json!({
-        "client_name": "TheDome IDE",
+        "client_name": "Kingdom IDE",
         "redirect_uris": [redirect_uri],
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],

@@ -703,7 +703,7 @@ export const InputArea = forwardRef<InputAreaHandle, InputAreaProps>(function In
           <div className="continuation-progress-bar" aria-hidden="true">
             <div className="continuation-progress-bar-fill" />
           </div>
-          <p className="continuation-progress-text">TheDome is generating a continuation summary to preserve context for a new conversation.</p>
+          <p className="continuation-progress-text">Kingdom is generating a continuation summary to preserve context for a new conversation.</p>
         </div>
       ) : (
         <form

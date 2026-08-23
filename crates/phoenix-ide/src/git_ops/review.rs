@@ -2,7 +2,7 @@
 //!
 //! Everything here is read-only with respect to the repository's index and
 //! refs. Review state is content-addressed (blob SHAs) and persisted by
-//! TheDome, so the user's index stays available for the agent to stage and
+//! Kingdom, so the user's index stays available for the agent to stage and
 //! commit with while a review is in progress.
 
 use std::path::Path;

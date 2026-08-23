@@ -262,7 +262,7 @@ export function ConversationSettings({
         <div className="new-conv-workflow-layout" ref={comboRef}>
           <div className="new-conv-workflow-heading">
             <span className="settings-field-label">Workflow</span>
-            <span className="new-conv-workflow-hint">Choose how TheDome should use this Git repository.</span>
+            <span className="new-conv-workflow-hint">Choose how Kingdom should use this Git repository.</span>
           </div>
           <div className="new-conv-workflows">
             <label

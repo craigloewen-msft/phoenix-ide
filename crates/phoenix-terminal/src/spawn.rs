@@ -56,11 +56,11 @@ pub fn phx_bin_dir() -> Option<PathBuf> {
 /// What the PTY child should exec into.
 ///
 /// `Tmux` carries the conversation's resolved socket path and the
-/// TheDome-shipped tmux config path; the child will run `tmux -f
+/// Kingdom-shipped tmux config path; the child will run `tmux -f
 /// <config> -S <socket> attach -t main` with `TMUX` removed from its
 /// environment to avoid outer-tmux nesting refusal (REQ-TMUX-004). The
 /// `-f <config>` flag is benign on attach (the server is already
-/// running with its loaded config) but keeps every TheDome-issued tmux
+/// running with its loaded config) but keeps every Kingdom-issued tmux
 /// command consistent and protects against tmux auto-spawning a fresh
 /// server with default config if the conversation socket is gone.
 ///
@@ -329,7 +329,7 @@ pub(crate) fn build_env(shell_path: &str) -> Vec<(String, String)> {
 
     let injection = ENV_INJECTION.get();
     if let Some(prefix) = injection.and_then(|i| i.path_prefix.as_ref()) {
-        // Prepend so the TheDome-managed `phx` shadows any same-named binary
+        // Prepend so the Kingdom-managed `phx` shadows any same-named binary
         // already on PATH (the "guaranteed available" contract).
         path = format!("{}:{path}", prefix.display());
     }
@@ -382,7 +382,7 @@ const PTY_ENV_ALLOWLIST: &[&str] = &[
     "TZ",
 ];
 
-/// Same as [`build_env`] but explicitly omits `TMUX`. When TheDome is
+/// Same as [`build_env`] but explicitly omits `TMUX`. When Kingdom is
 /// launched from inside an outer tmux session, the inherited `TMUX`
 /// env var causes the inner tmux to refuse to nest by default
 /// ("sessions should be nested with care"). REQ-TMUX-004 / spec

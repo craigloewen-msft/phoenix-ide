@@ -74,7 +74,7 @@ pub struct TurnCost {
     pub pricing_known: bool,
 }
 
-/// USD prices per 1M tokens for the token classes emitted by TheDome.
+/// USD prices per 1M tokens for the token classes emitted by Kingdom.
 #[derive(Debug, Clone, Copy)]
 struct ModelPricing {
     input: f64,

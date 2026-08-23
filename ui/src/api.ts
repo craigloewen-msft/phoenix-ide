@@ -14,7 +14,7 @@ import type { PutConversationFileResponse } from './generated/PutConversationFil
 import type { UsageOverview } from './generated/UsageOverview';
 import type { ConversationUsageDetail } from './generated/ConversationUsageDetail';
 import type { QuotaDetails } from './generated/QuotaDetails';
-// TheDome API Client
+// Kingdom API Client
 
 export type { PlanDiffBaseline };
 export type { ConversationFileCapability } from './generated/ConversationFileCapability';
@@ -62,7 +62,7 @@ export type {
   ChainQaFailedData,
 } from './sseSchemas';
 
-// TheDome Chains v1 — generated wire shapes (Rust-derived via ts-rs).
+// Kingdom Chains v1 — generated wire shapes (Rust-derived via ts-rs).
 // Re-exported here so chain-page components can import the chain page
 // snapshot type and per-row Q&A history shape from a single import path.
 import type { ChainView as ChainViewType } from './generated/ChainView';
@@ -2635,7 +2635,7 @@ export const api = {
   },
 
   // -----------------------------------------------------------------
-  // TheDome Chains v1 (REQ-CHN-003 / 004 / 005 / 007)
+  // Kingdom Chains v1 (REQ-CHN-003 / 004 / 005 / 007)
   //
   // The four endpoints below mirror `src/api/chains.rs`. Response
   // shapes come straight from the Rust-generated ts-rs types

@@ -1639,7 +1639,7 @@ function ConversationPageContent({
     }
   }, [conversationId, isArchived, atom.phase, showInfo, dispatch]);
 
-  // REQ-TERM-020 / REQ-SEED-001: "Let TheDome set this up for me" handler.
+  // REQ-TERM-020 / REQ-SEED-001: "Let Kingdom set this up for me" handler.
   // TerminalPanel builds the prompt text and hands it off; this owns the API
   // call + navigation because it has conversationId, model, and router ctx.
   //
@@ -1760,7 +1760,7 @@ function ConversationPageContent({
   // first pane 0; see crates/phoenix-ide/src/tools/tmux/server.conf) is
   // deliberate: the LLM can then call the existing `tmux` tool (e.g.
   // `capture-pane -p -t main:1.0 -S -200`) to pull the rest of the pane
-  // on follow-up — TheDome injects the correct socket so no further
+  // on follow-up — Kingdom injects the correct socket so no further
   // coordinates are needed. Drifts if the user splits the pane or opens
   // additional windows; threading the live pane id through SSE is a
   // future refinement.
@@ -2492,7 +2492,7 @@ function ConversationPageContent({
           <div className="context-exhausted-summary">
             <div className="error-body-title">Conversation creation failed</div>
             <div className="error-body-details">
-              {convStateForChildren.message ?? 'TheDome created the shell but could not finish setup.'}
+              {convStateForChildren.message ?? 'Kingdom created the shell but could not finish setup.'}
             </div>
             <div className="context-exhausted-actions">
               <button type="button" className="context-exhausted-continue" onClick={handleStartOverFromFailedCreation}>

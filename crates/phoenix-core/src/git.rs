@@ -23,11 +23,11 @@ const NONINTERACTIVE_GIT_ENV: &[(&str, &str)] = &[
     ("GIT_TERMINAL_PROMPT", "0"),
 ];
 
-/// Construct a Git subprocess with TheDome's process-level safety defaults.
+/// Construct a Git subprocess with Kingdom's process-level safety defaults.
 ///
 /// The environment and command-line configuration overrides take precedence over
 /// system, global, local, and inherited process configuration without modifying
-/// any of them. Every statically spawned Git process in TheDome goes through this
+/// any of them. Every statically spawned Git process in Kingdom goes through this
 /// constructor so repository setup in tests and production Git probes cannot
 /// invoke an interactive editor, pager, terminal prompt, or signing agent.
 #[must_use]
@@ -38,7 +38,7 @@ pub fn command() -> std::process::Command {
 /// Construct a safe Git subprocess with additional process-level configuration.
 ///
 /// Valid inherited `GIT_CONFIG_*` entries are preserved. Additional entries are
-/// applied before TheDome's noninteractive defaults as command-line `-c`
+/// applied before Kingdom's noninteractive defaults as command-line `-c`
 /// arguments, which take precedence over inherited `GIT_CONFIG_PARAMETERS`
 /// without discarding unrelated parameters. Malformed inherited indexed
 /// configuration is discarded as a unit.
@@ -376,7 +376,7 @@ mod command_tests {
 
         run(&["init", "--quiet"]);
         run(&["config", "user.email", "test@phoenix"]);
-        run(&["config", "user.name", "TheDome Test"]);
+        run(&["config", "user.name", "Kingdom Test"]);
         run(&["config", "core.editor", &hostile_editor]);
         let output = command()
             .args(["commit", "--allow-empty", "--quiet"])
@@ -411,7 +411,7 @@ mod command_tests {
 
         run(&["init", "--quiet"]);
         run(&["config", "user.email", "test@phoenix"]);
-        run(&["config", "user.name", "TheDome Test"]);
+        run(&["config", "user.name", "Kingdom Test"]);
         run(&["commit", "--allow-empty", "--quiet", "-m", "base"]);
         run(&["config", "core.editor", &hostile_editor]);
         run(&["config", "tag.gpgSign", "true"]);
@@ -438,7 +438,7 @@ mod command_tests {
 
         run(&["init", "--quiet"]);
         run(&["config", "user.email", "test@phoenix"]);
-        run(&["config", "user.name", "TheDome Test"]);
+        run(&["config", "user.name", "Kingdom Test"]);
         run(&["config", "commit.gpgsign", "true"]);
         run(&["config", "gpg.format", "ssh"]);
         run(&[
@@ -519,7 +519,7 @@ mod tests {
     fn init_repo() -> tempfile::TempDir {
         let dir = temp_dir();
         git(dir.path(), &["init", "-b", "main"]);
-        git(dir.path(), &["config", "user.name", "TheDome Test"]);
+        git(dir.path(), &["config", "user.name", "Kingdom Test"]);
         git(dir.path(), &["config", "user.email", "phoenix@example.com"]);
         dir
     }

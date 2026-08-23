@@ -88,7 +88,7 @@ impl Tool for TmuxRunTool {
     }
 
     fn description(&self) -> String {
-        "Run a shell command in this conversation's shared tmux surface. Use this for dev servers, watchers, REPLs, and commands the user may want to inspect later. TheDome starts the command in the current project/worktree automatically. The command runs via bash -lc, prints a standardized exit-code marker, and the pane stays inspectable after exit by default. Use the returned window_id with the raw tmux tool for later capture-pane, send-keys, or kill-window operations.".to_string()
+        "Run a shell command in this conversation's shared tmux surface. Use this for dev servers, watchers, REPLs, and commands the user may want to inspect later. Kingdom starts the command in the current project/worktree automatically. The command runs via bash -lc, prints a standardized exit-code marker, and the pane stays inspectable after exit by default. Use the returned window_id with the raw tmux tool for later capture-pane, send-keys, or kill-window operations.".to_string()
     }
 
     fn input_schema(&self) -> Value {
@@ -103,7 +103,7 @@ impl Tool for TmuxRunTool {
                 },
                 "name": {
                     "type": "string",
-                    "description": "Optional tmux window name. If omitted, TheDome derives a short stable name from the command."
+                    "description": "Optional tmux window name. If omitted, Kingdom derives a short stable name from the command."
                 },
                 "keep_open_on_exit": {
                     "type": "boolean",
