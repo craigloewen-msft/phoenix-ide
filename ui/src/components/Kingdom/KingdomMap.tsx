@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../../api';
+import { DevFolderChooser } from './DevFolderChooser';
 import { LandPlot } from './LandPlot';
 import { subscribeKingdomHighlight, type KingdomHighlight } from './kingdomHighlight';
 import { useCamera } from './useCamera';
@@ -17,9 +19,26 @@ const FRESH_MS = 1400;
 
 export function KingdomMap({ onChooseLand, onOpenTask }: KingdomMapProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const { kingdom, loading, error, unsurveyed, refresh } = useKingdom();
+  const { kingdom, loading, error, root, rootExists, outside, unsurveyed, refresh } = useKingdom();
   const { camera, panning, moved, zoomBy, fit } = useCamera(viewportRef);
   const [highlight, setHighlight] = useState<KingdomHighlight>(null);
+  const [choosingFolder, setChoosingFolder] = useState(false);
+  const [rescanning, setRescanning] = useState(false);
+
+  const handleFolderChosen = useCallback(() => {
+    setChoosingFolder(false);
+    refresh();
+  }, [refresh]);
+
+  const handleRescan = useCallback(async () => {
+    setRescanning(true);
+    try {
+      await api.rescanKingdom();
+    } finally {
+      setRescanning(false);
+      refresh();
+    }
+  }, [refresh]);
 
   useEffect(() => subscribeKingdomHighlight(setHighlight), []);
 
@@ -163,13 +182,55 @@ export function KingdomMap({ onChooseLand, onOpenTask }: KingdomMapProps) {
     );
   }
 
+  if (choosingFolder) {
+    return (
+      <div className="kingdom kingdom--message">
+        <DevFolderChooser
+          current={root}
+          onChosen={handleFolderChosen}
+          onCancel={() => setChoosingFolder(false)}
+        />
+      </div>
+    );
+  }
+
+  // No dev folder chosen is a distinct state from an empty one: it needs a
+  // chooser, not an explanation of why the map is bare.
+  if (!loading && root === null) {
+    return (
+      <div className="kingdom kingdom--message">
+        <DevFolderChooser current={null} onChosen={handleFolderChosen} />
+      </div>
+    );
+  }
+
+  if (!loading && !rootExists) {
+    return (
+      <div className="kingdom kingdom--message">
+        <p className="kingdom__message-text">✗ Your dev folder is missing.</p>
+        <p className="kingdom__message-hint">{root}</p>
+        <button type="button" className="kingdom__btn" onClick={() => setChoosingFolder(true)}>
+          Choose another folder
+        </button>
+      </div>
+    );
+  }
+
   if (!loading && kingdom.lands.length === 0) {
     return (
       <div className="kingdom kingdom--message">
-        <p className="kingdom__message-text">No lands yet.</p>
+        <p className="kingdom__message-text">No lands in {root} yet.</p>
         <p className="kingdom__message-hint">
-          Start a conversation in a git repository and it becomes the first land in your kingdom.
+          Clone or create a git repository directly inside this folder, then rescan.
         </p>
+        <div className="kingdom-chooser__actions">
+          <button type="button" className="kingdom__btn" onClick={handleRescan} disabled={rescanning}>
+            {rescanning ? 'Surveying...' : 'Rescan'}
+          </button>
+          <button type="button" className="kingdom__btn" onClick={() => setChoosingFolder(true)}>
+            Change folder
+          </button>
+        </div>
       </div>
     );
   }
@@ -179,14 +240,36 @@ export function KingdomMap({ onChooseLand, onOpenTask }: KingdomMapProps) {
       <div className="kingdom__chrome">
         <div className="kingdom__seat">
           <span className="kingdom__seat-label">Kingdom</span>
-          <span className="kingdom__seat-path" title={kingdom.seat ?? ''}>
+          <button
+            type="button"
+            className="kingdom__seat-path kingdom__seat-path--button"
+            title={`${kingdom.seat ?? ''} — change dev folder`}
+            onClick={() => setChoosingFolder(true)}
+          >
             {kingdom.seat ?? '—'}
-          </span>
+          </button>
         </div>
         <div className="kingdom__tools">
           <span className="kingdom__stat">
             {kingdom.lands.length} {kingdom.lands.length === 1 ? 'land' : 'lands'}
           </span>
+          {outside.length > 0 && (
+            <span
+              className="kingdom__stat kingdom__stat--outside"
+              title={outside.map((p) => p.canonical_path).join('\n')}
+            >
+              {outside.length} outside
+            </span>
+          )}
+          <button
+            type="button"
+            className="kingdom__btn"
+            onClick={handleRescan}
+            disabled={rescanning}
+            title="Rescan the dev folder for new repositories"
+          >
+            {rescanning ? '...' : '⟳'}
+          </button>
           <button type="button" className="kingdom__btn" onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out">−</button>
           <span className="kingdom__zoom">{Math.round(camera.scale * 100)}%</span>
           <button type="button" className="kingdom__btn" onClick={() => zoomBy(1.25)} aria-label="Zoom in">+</button>

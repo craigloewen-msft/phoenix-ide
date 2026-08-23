@@ -10,6 +10,7 @@ export function installSidebarFixtureApi(data: SidebarFixtureData) {
     deploymentInfo: api.deploymentInfo,
     getLocalServices: api.getLocalServices,
     getProjects: api.getProjects,
+    getKingdomRoot: api.getKingdomRoot,
     listModels: api.listModels,
   };
 
@@ -25,6 +26,12 @@ export function installSidebarFixtureApi(data: SidebarFixtureData) {
   api.deploymentInfo = async (): Promise<DeploymentInfo> => ({ local_access: true } as unknown as DeploymentInfo);
   api.getLocalServices = async () => ({ services: [] });
   api.getProjects = async () => data.projects;
+  api.getKingdomRoot = async () => ({
+    path: '/home/user',
+    exists: true,
+    projects: data.projects,
+    outside: [],
+  });
   api.listModels = async (): Promise<ModelsResponse> => ({
     models: [],
     default: '',
@@ -38,6 +45,7 @@ export function installSidebarFixtureApi(data: SidebarFixtureData) {
     api.deploymentInfo = original.deploymentInfo;
     api.getLocalServices = original.getLocalServices;
     api.getProjects = original.getProjects;
+    api.getKingdomRoot = original.getKingdomRoot;
     api.listModels = original.listModels;
   };
 }

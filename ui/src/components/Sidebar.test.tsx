@@ -8,6 +8,7 @@ const { apiMock } = vi.hoisted(() => ({
     codexLoginPreflight: vi.fn(),
     deploymentInfo: vi.fn(),
     getProjects: vi.fn(),
+    getKingdomRoot: vi.fn(),
     listProjectTasks: vi.fn(),
     getLocalServices: vi.fn(),
     archiveConversation: vi.fn(),
@@ -80,6 +81,15 @@ describe('Sidebar — active conversation project filter', () => {
       makeProject('proj-1', '/home/user/one'),
       makeProject('proj-2', '/home/user/two'),
     ]);
+    apiMock.getKingdomRoot.mockResolvedValue({
+      path: '/home/user',
+      exists: true,
+      projects: [
+        makeProject('proj-1', '/home/user/one'),
+        makeProject('proj-2', '/home/user/two'),
+      ],
+      outside: [],
+    });
   });
 
   afterEach(() => {
@@ -309,6 +319,15 @@ describe('Sidebar — active conversation project filter', () => {
       makeProject('proj-human', '/Users/scott/phoenix-ide'),
       makeProject('proj-generated', '/repo/.phoenix/worktrees/9d1b4cc93b7845228e4fdbe566761f44'),
     ]);
+    apiMock.getKingdomRoot.mockResolvedValue({
+      path: '/Users/scott',
+      exists: true,
+      projects: [
+        makeProject('proj-human', '/Users/scott/phoenix-ide'),
+        makeProject('proj-generated', '/repo/.phoenix/worktrees/9d1b4cc93b7845228e4fdbe566761f44'),
+      ],
+      outside: [],
+    });
 
     const { getByRole, queryByRole } = render(
       <MemoryRouter initialEntries={['/']}>
