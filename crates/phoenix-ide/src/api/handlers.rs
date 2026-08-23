@@ -4734,9 +4734,9 @@ async fn dismiss_question(
 /// banner's "Dismiss" button: the client sends this instead of faking the idle
 /// phase locally, so the displayed state and the server state cannot diverge.
 ///
-/// Only user-resumable errors are dismissable — a non-resumable error is a dead
-/// end the policy says to abandon for a new conversation, and returning it to
-/// Idle would reopen the resume path the policy denies.
+/// Only user-resumable errors are dismissable. Every error kind a parent
+/// conversation can actually present is user-resumable (see ADR-033), so this
+/// guard rejects only states that were never reachable here in the first place.
 async fn dismiss_error(
     State(state): State<AppState>,
     Path(id): Path<String>,
