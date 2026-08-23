@@ -362,6 +362,13 @@ pub fn create_router(state: AppState) -> Router {
         )
         // Projects (REQ-PROJ-014)
         .route("/api/projects", get(list_projects))
+        // Kingdom root: the designated dev folder and the lands in it
+        // (REQ-KGD-010..013)
+        .route(
+            "/api/kingdom/root",
+            get(super::kingdom::get_root).put(super::kingdom::set_root),
+        )
+        .route("/api/kingdom/rescan", post(super::kingdom::rescan))
         // Model info (REQ-API-009)
         .route("/api/models", get(list_models))
         // Interactive credential helper (REQ-CREDHELPER-003)

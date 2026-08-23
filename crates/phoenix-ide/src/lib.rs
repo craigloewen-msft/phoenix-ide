@@ -13,6 +13,7 @@ mod discovery;
 pub mod drive_turn;
 pub(crate) mod git_ops;
 pub(crate) mod git_start;
+pub(crate) mod kingdom;
 mod mcp_oauth_store;
 mod message_expander;
 mod phx_cli;
