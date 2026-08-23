@@ -6,7 +6,15 @@ export interface Camera {
   y: number;
 }
 
-export const MIN_SCALE = 0.25;
+/**
+ * Zoom bounds.
+ *
+ * The floor is low because a land's city is far larger than the kingdom that
+ * contains it: a repository of a few thousand files needs an order of magnitude
+ * more zoom-out than a plot of lands does, and a floor set for the kingdom view
+ * would leave "fit" unable to frame a city at all.
+ */
+export const MIN_SCALE = 0.04;
 export const MAX_SCALE = 2.5;
 
 export function clampScale(scale: number): number {

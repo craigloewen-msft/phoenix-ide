@@ -31,11 +31,27 @@ function stateLabelOf(conv: Conversation): string {
 }
 
 /**
- * Whether this conversation is doing something right now.
+ * Whether this conversation's file changes are attributable to it alone.
  *
- * Only non-terminal, non-idle conversations are polled: a finished agent's
- * worktree does not change, so polling it would buy nothing and cost a request
- * per land per interval.
+ * Only a conversation with its own worktree has an isolated view of the
+ * filesystem. A conversation running directly in the land shares that directory
+ * with the user's editor and with every other direct conversation, so the
+ * directory's changed files cannot be pinned on any one of them — rendering
+ * them as that agent's work would put a guess on the map as though it were a
+ * fact (ADR-037). Such agents are still counted on their land in the kingdom
+ * view, where the claim is only "work is happening here", which is true.
+ */
+function hasOwnWorktree(conv: Conversation): boolean {
+  return typeof conv.worktree_path === 'string' && conv.worktree_path !== '';
+}
+
+/**
+ * Whether this conversation is mid-turn.
+ *
+ * This gates *polling*, not visibility. A finished agent that left uncommitted
+ * changes still has a footprint in the city and must be shown — it is the most
+ * common thing a user comes to this map to find — but its worktree is static,
+ * so one read covers it and repeating that read would buy nothing.
  */
 function isWorking(conv: Conversation): boolean {
   const state = conv.state;
@@ -60,7 +76,9 @@ export function useCityAgents(
     () =>
       landId === null
         ? []
-        : conversations.filter((c) => c.project_id === landId && !c.archived),
+        : conversations.filter(
+            (c) => c.project_id === landId && !c.archived && hasOwnWorktree(c),
+          ),
     [landId, conversations],
   );
 
@@ -68,23 +86,27 @@ export function useCityAgents(
   // another's marks.
   const [pathsById, setPathsById] = useState<Record<string, string[]>>({});
 
-  // Identity of the polled set, so the effect does not restart on every
+  // Identities of the read sets, so the effect does not restart on every
   // unrelated conversation-list update.
+  const allIds = useMemo(
+    () => inLand.map((c) => c.id).sort().join(','),
+    [inLand],
+  );
   const workingIds = useMemo(
     () => inLand.filter(isWorking).map((c) => c.id).sort().join(','),
     [inLand],
   );
 
   useEffect(() => {
-    if (workingIds === '') {
+    if (allIds === '') {
       setPathsById({});
       return undefined;
     }
-    const ids = workingIds.split(',');
+
     const controller = new AbortController();
     let cancelled = false;
 
-    const read = async () => {
+    const readFor = async (ids: readonly string[]) => {
       const settled = await Promise.all(
         ids.map(async (id) => {
           try {
@@ -93,24 +115,36 @@ export function useCityAgents(
             return [id, status.changed_paths.map((p) => p.path)] as const;
           } catch {
             // A worktree that cannot be read yields no marks for this agent.
-            // The agent itself still renders: it is present and working, and
-            // hiding it would under-report activity.
+            // The agent itself still renders if it has a footprint elsewhere;
+            // failing the whole read would under-report activity.
             return [id, [] as string[]] as const;
           }
         }),
       );
       if (cancelled) return;
-      setPathsById(Object.fromEntries(settled));
+      // Merged rather than replaced: the interval re-reads only the working
+      // subset, and a replace would erase the one-shot results for every
+      // finished agent on the first tick.
+      setPathsById((prev) => ({ ...prev, ...Object.fromEntries(settled) }));
     };
 
-    void read();
-    const timer = window.setInterval(() => void read(), POLL_MS);
+    // Every agent in the land is read once, so finished-but-dirty worktrees
+    // appear. Only the working ones are then polled.
+    void readFor(allIds.split(','));
+
+    if (workingIds === '') return () => {
+      cancelled = true;
+      controller.abort();
+    };
+
+    const ids = workingIds.split(',');
+    const timer = window.setInterval(() => void readFor(ids), POLL_MS);
     return () => {
       cancelled = true;
       controller.abort();
       window.clearInterval(timer);
     };
-  }, [workingIds]);
+  }, [allIds, workingIds]);
 
   return useMemo(
     () =>

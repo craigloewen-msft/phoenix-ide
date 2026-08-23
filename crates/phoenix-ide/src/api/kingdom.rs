@@ -349,7 +349,9 @@ mod tests {
                 assert_eq!(entries.len(), 4);
                 assert_eq!(limit, 4);
             }
-            other => panic!("expected Partial, got {other:?}"),
+            other @ (LandCityResponse::Surveyed { .. } | LandCityResponse::Unreadable { .. }) => {
+                panic!("expected Partial, got {other:?}")
+            }
         }
 
         assert!(matches!(

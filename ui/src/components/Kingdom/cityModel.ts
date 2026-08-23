@@ -133,8 +133,6 @@ export const EMPTY_CITY: City = {
 
 /** Breathing room inside a district, in tiles, so nesting is visible. */
 const DISTRICT_PAD = 1;
-/** Gap between packed boxes, in tiles. */
-const GUTTER = 1;
 
 interface Node {
   name: string;
@@ -178,12 +176,21 @@ interface Box {
 }
 
 /**
- * Shelf-pack boxes into a square-ish area, returning each box's offset.
+ * Shelf-pack boxes into a compact area, returning each box's offset.
  *
- * Boxes are placed tallest-first into rows, wrapping at a target width derived
- * from the total area. Tallest-first keeps each row's wasted headroom small;
- * an area-derived width stops a district holding one large child from becoming
- * a long thin strip.
+ * Boxes are placed tallest-first into rows, wrapping at a target width. No
+ * gutter is added: every district already carries [`DISTRICT_PAD`] on each
+ * side, so neighbours are separated by two tiles of their own padding, and a
+ * third would compound at every level of a deep tree.
+ *
+ * The target width is chosen by trying candidate widths and keeping the best
+ * result. A single area-derived guess packs a district of mixed-size children
+ * badly — one wide child forces a wide shelf and the rest of the row is wasted
+ * — and that waste compounds up the tree.
+ *
+ * `cols + rows` is the score because it is what the isometric bounding box
+ * scales with: the drawn diamond spans `(cols + rows)` half-tiles however the
+ * area is distributed, so minimising the sum minimises the picture.
  *
  * Offsets are returned in input order, so the caller can zip them back onto
  * whatever the boxes measured.
@@ -193,12 +200,10 @@ function shelfPack(boxes: readonly Box[]): {
   cols: number;
   rows: number;
 } {
-  const offsets = boxes.map(() => ({ x: 0, y: 0 }));
-  if (boxes.length === 0) return { offsets, cols: 0, rows: 0 };
+  if (boxes.length === 0) return { offsets: [], cols: 0, rows: 0 };
 
-  const area = boxes.reduce((sum, b) => sum + (b.w + GUTTER) * (b.h + GUTTER), 0);
+  const area = boxes.reduce((sum, b) => sum + b.w * b.h, 0);
   const widest = boxes.reduce((max, b) => Math.max(max, b.w), 0);
-  const target = Math.max(widest, Math.ceil(Math.sqrt(area)));
 
   // Tie-broken by input index, which is name-sorted, so the packing is a pure
   // function of the input and a re-survey never reshuffles the city.
@@ -206,24 +211,44 @@ function shelfPack(boxes: readonly Box[]): {
     .map((box, index) => ({ box, index }))
     .sort((a, b) => b.box.h - a.box.h || a.index - b.index);
 
-  let cursorX = 0;
-  let cursorY = 0;
-  let rowHeight = 0;
-  let usedCols = 0;
-
-  for (const { box, index } of order) {
-    if (cursorX > 0 && cursorX + box.w > target) {
-      cursorX = 0;
-      cursorY += rowHeight + GUTTER;
-      rowHeight = 0;
-    }
-    offsets[index] = { x: cursorX, y: cursorY };
-    cursorX += box.w + GUTTER;
-    usedCols = Math.max(usedCols, cursorX - GUTTER);
-    rowHeight = Math.max(rowHeight, box.h);
+  const candidates = new Set<number>([
+    Math.max(widest, Math.ceil(Math.sqrt(area))),
+  ]);
+  let running = 0;
+  for (const { box } of order) {
+    running += box.w;
+    if (running >= widest) candidates.add(running);
   }
 
-  return { offsets, cols: usedCols, rows: cursorY + rowHeight };
+  let best: { offsets: { x: number; y: number }[]; cols: number; rows: number } | null =
+    null;
+
+  for (const target of candidates) {
+    const offsets = boxes.map(() => ({ x: 0, y: 0 }));
+    let cursorX = 0;
+    let cursorY = 0;
+    let rowHeight = 0;
+    let usedCols = 0;
+
+    for (const { box, index } of order) {
+      if (cursorX > 0 && cursorX + box.w > target) {
+        cursorX = 0;
+        cursorY += rowHeight;
+        rowHeight = 0;
+      }
+      offsets[index] = { x: cursorX, y: cursorY };
+      cursorX += box.w;
+      usedCols = Math.max(usedCols, cursorX);
+      rowHeight = Math.max(rowHeight, box.h);
+    }
+
+    const result = { offsets, cols: usedCols, rows: cursorY + rowHeight };
+    if (best === null || result.cols + result.rows < best.cols + best.rows) {
+      best = result;
+    }
+  }
+
+  return best!;
 }
 
 /**
@@ -408,9 +433,15 @@ export function cullHouses(
 /**
  * Where an agent hovers: over the centre of the files it is changing.
  *
- * Returns `null` when none of its paths are in this city — an agent whose work
- * lies outside the surveyed tree has no honest position, and parking it at the
- * origin would assert one.
+ * A changed path need not correspond to a standing house — an agent that
+ * creates a file, or works on a branch where it does not yet exist in the
+ * land's tree, is changing something the city has no tower for. Such a path
+ * resolves to its deepest existing ancestor district instead, so the agent is
+ * placed over the part of the codebase it is touching rather than vanishing.
+ * Dropping it would under-report exactly the work the map exists to show.
+ *
+ * Returns `null` only when nothing resolves at all: an agent with no changed
+ * paths, or an empty city.
  */
 export function agentAnchor(
   city: City,
@@ -418,16 +449,44 @@ export function agentAnchor(
 ): { x: number; y: number } | null {
   if (changedPaths.length === 0) return null;
 
-  const wanted = new Set(changedPaths);
+  const houseByPath = new Map(city.houses.map((h) => [h.path, h]));
+  const districtByPath = new Map(city.districts.map((d) => [d.path, d]));
+
   let sumX = 0;
   let sumY = 0;
   let hits = 0;
-  for (const house of city.houses) {
-    if (!wanted.has(house.path)) continue;
-    const p = isoPoint(house.gx, house.gy);
-    sumX += p.x;
-    sumY += p.y;
+
+  const add = (x: number, y: number) => {
+    sumX += x;
+    sumY += y;
     hits += 1;
+  };
+
+  for (const path of changedPaths) {
+    const house = houseByPath.get(path);
+    if (house) {
+      const p = isoPoint(house.gx, house.gy);
+      add(p.x, p.y);
+      continue;
+    }
+
+    // Walk up to the deepest district that exists. The root district ('') is
+    // always present in a non-empty city, so this terminates.
+    const segments = path.split('/');
+    segments.pop();
+    while (segments.length >= 0) {
+      const district = districtByPath.get(segments.join('/'));
+      if (district) {
+        const c = isoPoint(
+          district.ox + district.cols / 2,
+          district.oy + district.rows / 2,
+        );
+        add(c.x, c.y);
+        break;
+      }
+      if (segments.length === 0) break;
+      segments.pop();
+    }
   }
 
   if (hits === 0) return null;

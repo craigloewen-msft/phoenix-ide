@@ -4,7 +4,11 @@ import { AgentPanel } from './AgentPanel';
 import { CityView } from './CityView';
 import { DevFolderChooser } from './DevFolderChooser';
 import { LandPlot } from './LandPlot';
-import { subscribeKingdomHighlight, type KingdomHighlight } from './kingdomHighlight';
+import {
+  emitKingdomHighlight,
+  subscribeKingdomHighlight,
+  type KingdomHighlight,
+} from './kingdomHighlight';
 import { useCamera } from './useCamera';
 import { useCity } from './useCity';
 import { useCityAgents, type CityAgent } from './useCityAgents';
@@ -369,6 +373,38 @@ export function KingdomMap({
           <button type="button" className="kingdom__btn kingdom__btn--wide" onClick={fitAll}>Fit</button>
         </div>
       </div>
+
+      {/* Lands are also listed as buttons, not only drawn as plots. The map is
+          the background of a page whose composer floats over its middle, so a
+          plot's centre — where a user aims — can be covered; a row in the chrome
+          is reachable whatever the geometry, and with many lands it is the
+          faster way in regardless. */}
+      {!focusedLand && kingdom.lands.length > 0 && (
+        <div className="kingdom__lands" role="list" aria-label="Lands">
+          {kingdom.lands.map((land) => {
+            const working = agentsPerLand.get(land.projectId) ?? 0;
+            return (
+              <button
+                key={land.projectId}
+                type="button"
+                role="listitem"
+                className={`kingdom__land-chip${working > 0 ? ' kingdom__land-chip--worked' : ''}`}
+                title={land.path}
+                onClick={() => handleEnterLand(land)}
+                onMouseEnter={() =>
+                  emitKingdomHighlight({ kind: 'land', projectId: land.projectId })
+                }
+                onMouseLeave={() => emitKingdomHighlight(null)}
+              >
+                {land.label}
+                {working > 0 && (
+                  <span className="kingdom__land-chip-count">{working}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div
         ref={viewportRef}

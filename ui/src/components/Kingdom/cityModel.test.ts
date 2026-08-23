@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CityEntry } from '../../generated/CityEntry';
 import type { LandCityResponse } from '../../generated/LandCityResponse';
 import {
+  agentAnchor,
   buildCity,
   cullHouses,
   detailLevelForScale,
@@ -136,6 +137,35 @@ describe('buildCity', () => {
     const city = buildCity({ kind: 'unreadable', reason: 'gone' }, 'land-1');
     expect(city.unreadable).toBe('gone');
     expect(buildCity(surveyed([]), 'land-1').unreadable).toBeNull();
+  });
+});
+
+describe('agentAnchor', () => {
+  const city = buildCity(
+    surveyed([file('src/a.rs'), file('src/b.rs'), file('docs/c.md')]),
+    'land-1',
+  );
+
+  it('has no position for an agent that has changed nothing', () => {
+    expect(agentAnchor(city, [])).toBeNull();
+  });
+
+  /**
+   * A newly-created file has no tower yet, but the agent creating it is doing
+   * the most visible work on the map. Anchoring to the nearest standing
+   * district keeps it placed instead of dropping it.
+   */
+  it('places an agent whose changed file does not exist in the tree', () => {
+    const anchor = agentAnchor(city, ['src/brand-new.rs']);
+    expect(anchor).not.toBeNull();
+
+    const src = city.districts.find((d) => d.path === 'src')!;
+    const centre = isoPoint(src.ox + src.cols / 2, src.oy + src.rows / 2);
+    expect(anchor).toEqual(centre);
+  });
+
+  it('falls back to the land itself for a new file at an unknown depth', () => {
+    expect(agentAnchor(city, ['brand/new/deep/path.rs'])).not.toBeNull();
   });
 });
 

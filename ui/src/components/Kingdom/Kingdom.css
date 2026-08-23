@@ -212,6 +212,48 @@
 
 /* --- entering a land ------------------------------------------------------ */
 
+.kingdom__lands {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.kingdom__land-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 9px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.kingdom__land-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-blue);
+}
+
+.kingdom__land-chip--worked {
+  color: var(--text-primary);
+  border-color: var(--accent-amber, #d9a441);
+}
+
+.kingdom__land-chip-count {
+  padding: 0 5px;
+  color: #1b1b1b;
+  font-weight: 700;
+  font-size: 10px;
+  background: var(--accent-amber, #d9a441);
+  border-radius: 7px;
+}
+
 .kingdom__back {
   padding: 2px 8px;
   color: var(--accent-blue);
