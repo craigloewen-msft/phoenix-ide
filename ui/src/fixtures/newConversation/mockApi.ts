@@ -6,6 +6,7 @@ export function installNewConversationFixtureApi(scenario: NewConversationScenar
     getEnv: api.getEnv,
     getProjectTaskAvailability: api.getProjectTaskAvailability,
     getProjects: api.getProjects,
+    getKingdomRoot: api.getKingdomRoot,
     listArchivedConversations: api.listArchivedConversations,
     listConversations: api.listConversations,
     listDirectory: api.listDirectory,
@@ -20,6 +21,12 @@ export function installNewConversationFixtureApi(scenario: NewConversationScenar
   api.getEnv = async () => ({ home_dir: '/Users/alex' });
   api.getProjectTaskAvailability = async () => ({ available: true });
   api.getProjects = async () => scenario.projects;
+  api.getKingdomRoot = async () => ({
+    path: '/Users/alex',
+    exists: true,
+    projects: scenario.projects,
+    outside: [],
+  });
   api.listArchivedConversations = async () => [];
   api.listConversations = async () => [];
   api.listDirectory = async () => ({ entries: [] });
@@ -38,6 +45,7 @@ export function installNewConversationFixtureApi(scenario: NewConversationScenar
     api.getEnv = original.getEnv;
     api.getProjectTaskAvailability = original.getProjectTaskAvailability;
     api.getProjects = original.getProjects;
+    api.getKingdomRoot = original.getKingdomRoot;
     api.listArchivedConversations = original.listArchivedConversations;
     api.listConversations = original.listConversations;
     api.listDirectory = original.listDirectory;

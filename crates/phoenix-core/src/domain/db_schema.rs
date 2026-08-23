@@ -762,7 +762,7 @@ impl ErrorKind {
     /// Every kind reachable as a parent `ConvState::Error` is `Resumable`,
     /// because the state machine's user-message arm accepts that state without
     /// consulting the kind. See
-    /// `specs/adrs/033_persisted-conversation-errors-are-resumable-by-construction.md`;
+    /// `specs/adrs/034_persisted-conversation-errors-are-resumable-by-construction.md`;
     /// the invariant is enforced by
     /// `every_reachable_parent_error_kind_is_user_resumable`.
     #[must_use]

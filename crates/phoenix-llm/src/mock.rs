@@ -359,7 +359,7 @@ fn parse_stall(request: &LlmRequest) -> Option<(usize, u64)> {
 /// (N+1)th call streams the normal scenario. KIND ∈ {`rate_limit`,
 /// `server_error`, `network`, `invalid_request`} — the retryable subset of
 /// `LlmErrorKind` plus `invalid_request`, which is never auto-retried but is
-/// user-resumable (ADR-033), so `[[retry:invalid_request,1]]` parks the
+/// user-resumable (ADR-034), so `[[retry:invalid_request,1]]` parks the
 /// conversation in a bad-request `Error` on the first call for driving the
 /// banner's retry/dismiss affordances. The
 /// per-conversation attempt counter lives in `RETRY_COUNTS` keyed by

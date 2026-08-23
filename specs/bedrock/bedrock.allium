@@ -601,7 +601,7 @@ rule RetryTimeoutFires {
 -- The two must agree: an error the message path accepts but the resume policy
 -- denies would strand the conversation, since every user-facing recovery
 -- affordance gates on the policy rather than on the transition graph. See
--- specs/adrs/033_persisted-conversation-errors-are-resumable-by-construction.md.
+-- specs/adrs/034_persisted-conversation-errors-are-resumable-by-construction.md.
 --
 -- user_resumable is a distinct axis from error_class (retryable |
 -- non_retryable), which governs automatic runtime retry, not user resumption:

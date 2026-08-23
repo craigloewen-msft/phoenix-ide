@@ -17,6 +17,7 @@ mod git_handlers;
 pub(crate) mod global_read;
 pub(crate) mod handlers;
 mod installation_ownership;
+pub(crate) mod kingdom;
 mod lifecycle_handlers;
 mod local_reveal;
 pub(crate) mod pr_monitoring;

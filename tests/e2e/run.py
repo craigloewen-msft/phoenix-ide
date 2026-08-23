@@ -1306,7 +1306,7 @@ def scenario_bad_request_is_recoverable(base_url: str) -> None:
     # A bad request must not strand the task. The conversation's error state
     # accepts a new user message server-side, so the banner's retry and dismiss
     # affordances (both gated on can_user_resume) must be offered and must work.
-    # See specs/adrs/033_persisted-conversation-errors-are-resumable-by-construction.md.
+    # See specs/adrs/034_persisted-conversation-errors-are-resumable-by-construction.md.
     #
     # [[retry:invalid_request,1]] makes the mock reject the first call for this
     # conversation with a 400-class error, then serve normally.

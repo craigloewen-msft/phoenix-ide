@@ -482,7 +482,7 @@ THE SYSTEM SHALL treat it as non-auto-retryable but user-resumable after credent
 WHEN a malformed-request, content-filter, or usage-limit failure enters a persisted error state
 THE SYSTEM SHALL treat it as non-auto-retryable but user-resumable
 
-**Rationale:** Runtime automatic retry safety and user-triggered resume are separate capabilities. Auth failures must not spin in an automatic retry loop, but users should not have to abandon a conversation after fixing credentials. The same separation applies to failures that look permanent: the conversation's error state accepts a new user message regardless of error kind, so withholding the affordance strands work that is already recoverable rather than protecting the user from a futile retry. See `specs/adrs/033_persisted-conversation-errors-are-resumable-by-construction.md`.
+**Rationale:** Runtime automatic retry safety and user-triggered resume are separate capabilities. Auth failures must not spin in an automatic retry loop, but users should not have to abandon a conversation after fixing credentials. The same separation applies to failures that look permanent: the conversation's error state accepts a new user message regardless of error kind, so withholding the affordance strands work that is already recoverable rather than protecting the user from a futile retry. See `specs/adrs/034_persisted-conversation-errors-are-resumable-by-construction.md`.
 
 ---
 

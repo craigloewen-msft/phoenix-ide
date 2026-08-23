@@ -1,4 +1,4 @@
-# ADR-033: A persisted conversation error is resumable by construction
+# ADR-034: A persisted conversation error is resumable by construction
 
 - **Status:** Accepted
 - **Date:** 2026-08-24
