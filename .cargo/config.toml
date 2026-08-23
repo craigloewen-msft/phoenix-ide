@@ -13,3 +13,7 @@
 [env]
 TS_RS_LARGE_INT = "number"
 TS_RS_IMPORT_EXTENSION = ""
+
+# `cargo x <command>` is the dev CLI (crates/xtask).
+[alias]
+x = "run --quiet --package xtask --"

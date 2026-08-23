@@ -1,0 +1,20 @@
+[package]
+name = "xtask"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+description = "Kingdom's dev CLI: build, run, seed, and check the workspace. Invoked as `cargo x`."
+publish = false
+
+[dependencies]
+# Seeding writes through the real persistence layer, so the shapes it produces
+# can never drift from what the server reads back.
+phoenix-core = { path = "../phoenix-core" }
+phoenix-db = { path = "../phoenix-db" }
+
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+uuid = { version = "1", features = ["v4"] }
+
+[lints]
+workspace = true
