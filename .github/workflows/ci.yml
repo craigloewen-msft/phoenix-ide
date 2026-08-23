@@ -14,49 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  plan_check:
-    name: plan check lanes
+  check:
+    name: check
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      rust: ${{ steps.plan.outputs.rust }}
-      clippy: ${{ steps.plan.outputs.clippy }}
-      e2e: ${{ steps.plan.outputs.e2e }}
-      ui: ${{ steps.plan.outputs.ui }}
-      fast: ${{ steps.plan.outputs.fast }}
-      active_lanes: ${{ steps.plan.outputs.active_lanes }}
-    env:
-      PHOENIX_CHECK_ALL: ${{ github.event_name == 'push' && '1' || '' }}
-      PHOENIX_CHECK_BASE: ${{ github.event_name == 'pull_request' && 'origin/main' || '' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
-      - name: Compute check plan
-        id: plan
-        run: |
-          ./dev.py check-plan --format github-env > check-plan.env
-          cat check-plan.env
-          cat check-plan.env >> "$GITHUB_OUTPUT"
-
-  check-rust:
-    name: check (rust)
-    needs: plan_check
-    if: ${{ needs.plan_check.outputs.rust == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       CARGO_TERM_COLOR: always
       RUSTC_WRAPPER: sccache
       SCCACHE_GHA_ENABLED: "true"
-      PHOENIX_CHECK_ALL: ${{ github.event_name == 'push' && '1' || '' }}
-      PHOENIX_CHECK_BASE: ${{ github.event_name == 'pull_request' && 'origin/main' || '' }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
@@ -65,133 +32,15 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           cache-bin: true
-          shared-key: check-rust
+          shared-key: check
           save-if: ${{ github.ref == 'refs/heads/main' }}
           prefix-key: v1-rust
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.10
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
       - name: Install cargo-nextest
         uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest
-      - name: Configure git identity
-        run: |
-          git config --global user.email "ci@phoenix-ide.invalid"
-          git config --global user.name "Phoenix CI"
-      - name: ./dev.py check (rust,cargo-fmt)
-        run: ./dev.py check --lanes rust,cargo-fmt
-
-  check-clippy:
-    name: check (clippy)
-    needs: plan_check
-    if: ${{ needs.plan_check.outputs.clippy == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      CARGO_TERM_COLOR: always
-      RUSTC_WRAPPER: sccache
-      SCCACHE_GHA_ENABLED: "true"
-      PHOENIX_CHECK_ALL: ${{ github.event_name == 'push' && '1' || '' }}
-      PHOENIX_CHECK_BASE: ${{ github.event_name == 'pull_request' && 'origin/main' || '' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
-        with:
-          cache: false
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          cache-bin: true
-          shared-key: check-clippy
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          prefix-key: v1-rust
-      - name: Set up sccache
-        uses: mozilla-actions/sccache-action@v0.0.10
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
-      - name: Configure git identity
-        run: |
-          git config --global user.email "ci@phoenix-ide.invalid"
-          git config --global user.name "Phoenix CI"
-      - name: ./dev.py check (clippy)
-        run: ./dev.py check --lanes clippy
-
-  check-e2e:
-    name: check (e2e)
-    needs: plan_check
-    if: ${{ needs.plan_check.outputs.e2e == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      CARGO_TERM_COLOR: always
-      RUSTC_WRAPPER: sccache
-      SCCACHE_GHA_ENABLED: "true"
-      PHOENIX_CHECK_ALL: ${{ github.event_name == 'push' && '1' || '' }}
-      PHOENIX_CHECK_BASE: ${{ github.event_name == 'pull_request' && 'origin/main' || '' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
-        with:
-          cache: false
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          cache-bin: true
-          shared-key: check-e2e
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          prefix-key: v1-rust
-      - name: Set up sccache
-        uses: mozilla-actions/sccache-action@v0.0.10
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
-      - name: Install cargo-nextest
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-nextest
-      - name: Configure git identity
-        run: |
-          git config --global user.email "ci@phoenix-ide.invalid"
-          git config --global user.name "Phoenix CI"
-      - name: ./dev.py check (e2e)
-        run: ./dev.py check --lanes e2e
-
-  check-ui:
-    name: check (ui/specs)
-    needs: plan_check
-    if: ${{ needs.plan_check.outputs.ui == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      CARGO_TERM_COLOR: always
-      RUSTC_WRAPPER: sccache
-      SCCACHE_GHA_ENABLED: "true"
-      PHOENIX_CHECK_ALL: ${{ github.event_name == 'push' && '1' || '' }}
-      PHOENIX_CHECK_BASE: ${{ github.event_name == 'pull_request' && 'origin/main' || '' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
-        with:
-          cache: false
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          cache-bin: true
-          shared-key: check-ui
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          prefix-key: v1-rust
-      - name: Set up sccache
-        uses: mozilla-actions/sccache-action@v0.0.10
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -202,52 +51,20 @@ jobs:
           node-version: 24
           cache: pnpm
           cache-dependency-path: ui/pnpm-lock.yaml
-      - name: Upgrade corepack
-        run: |
-          npm i -g corepack@latest
-          corepack enable
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
-      - name: Install ast-grep
-        run: npm i -g @ast-grep/cli
-      - name: Install allium-cli
-        env:
-          ALLIUM_VERSION: 3.5.0
-        run: |
-          if ! allium --version 2>/dev/null | grep -q "$ALLIUM_VERSION"; then
-            cargo install allium-cli --version "$ALLIUM_VERSION" --locked
-          fi
+      - name: Install UI dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: ui
+      # Several tests shell out to git and fail without a committer identity.
       - name: Configure git identity
         run: |
           git config --global user.email "ci@phoenix-ide.invalid"
           git config --global user.name "Phoenix CI"
-      - name: Install UI dependencies
-        run: pnpm install --frozen-lockfile
-        working-directory: ui
-      - name: ./dev.py check (ui/specs)
-        run: ./dev.py check --lanes tsc,ui-lint,vitest,ast-grep,allium,spec-shape,spec-anchors,pkglock
-
-  check-fast:
-    name: check (task validation)
-    needs: plan_check
-    if: ${{ needs.plan_check.outputs.fast == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      PHOENIX_CHECK_ALL: ${{ github.event_name == 'push' && '1' || '' }}
-      PHOENIX_CHECK_BASE: ${{ github.event_name == 'pull_request' && 'origin/main' || '' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
-      - name: ./dev.py check (task)
-        run: ./dev.py check --lanes task
+      - name: cargo x check
+        run: cargo x check
 
   notify-main-failure:
     name: Open issue on main CI failure
-    needs: [plan_check, check-rust, check-clippy, check-e2e, check-ui, check-fast]
+    needs: [check]
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(join(needs.*.result, ','), 'failure') }}
     runs-on: ubuntu-latest
     permissions:
@@ -273,7 +90,7 @@ jobs:
 
   close-main-failure:
     name: Close CI-failure issue on green
-    needs: [plan_check, check-rust, check-clippy, check-e2e, check-ui, check-fast]
+    needs: [check]
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(join(needs.*.result, ','), 'failure') && !contains(join(needs.*.result, ','), 'cancelled') && !contains(join(needs.*.result, ','), 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
