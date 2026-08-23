@@ -146,13 +146,13 @@ posterity.
 Run at least:
 
 ```bash
-./dev.py check --lanes spec-shape,allium,spec-anchors,fast
+cargo x check
 ```
 
 Run full check when code, generated files, or broad repo guidance changed:
 
 ```bash
-./dev.py check
+cargo x check
 ```
 
 Also run targeted Allium validation if you changed one formal spec and need

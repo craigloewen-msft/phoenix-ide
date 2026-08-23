@@ -43,7 +43,7 @@ Agent tool-use counts in the Phoenix cohort were approximately:
 | `spawn_agents` | 700 |
 | browser interactions/profiling | 900 combined |
 
-Command-family extraction found roughly 2,160 `cargo test`, 1,745 `./dev.py check`, 930 `git diff`, and 425 `git commit` tool calls. `./dev.py up` and `restart` appeared only about 20 times each. Commands can contain multiple families, and SQL substring classification can overcount; the order-of-magnitude contrast is the useful fact.
+Command-family extraction found roughly 2,160 `cargo test`, 1,745 `cargo x check`, 930 `git diff`, and 425 `git commit` tool calls. `cargo x up` and `restart` appeared only about 20 times each. Commands can contain multiple families, and SQL substring classification can overcount; the order-of-magnitude contrast is the useful fact.
 
 **Implication:** the common workflow is search/read → model/patch → focused test → broad check/diff/commit. Server startup is conditional validation support, not the onboarding centerpiece.
 

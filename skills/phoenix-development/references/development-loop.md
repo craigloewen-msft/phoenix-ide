@@ -6,7 +6,7 @@ Load this when the top-level loop needs command or source-routing detail.
 
 ```bash
 git status --short --branch
-./dev.py status
+cargo x status
 ```
 
 1. Search for exact symbols, routes, error strings, UI labels, and nearby tests.
@@ -37,11 +37,10 @@ Before pushing a spec change, run the checklist in `specs/AUTHORING.md`. Timeles
 ### Environment
 
 ```bash
-./dev.py up          # Start Phoenix + Vite; seeds an empty worktree DB
-./dev.py restart     # Rebuild/restart Rust; Vite remains running
-./dev.py status
-./dev.py down
-./dev.py reap --dry-run
+cargo x up          # Start Phoenix + Vite; seeds an empty worktree DB
+cargo x restart     # Rebuild/restart Rust; Vite remains running
+cargo x status
+cargo x down
 ```
 
 Every worktree gets isolated ports and a database. Use `phoenix.log` for dev logs.
@@ -53,30 +52,26 @@ cargo test <module-or-test-filter>
 cargo test proptests
 cargo test -- --nocapture
 cd ui && pnpm test -- <test-file-or-filter>
-./dev.py codegen
+cargo x codegen
 ```
 
 Use the package manager pinned in `ui/package.json`; do not invent a separate Node bootstrap.
 
-For conversation API behavior, prefer `phoenix-client.py`. Use browser tools when the claim concerns rendered UI, focus, responsive layout, scrolling, timing, or a complete user journey. Check console errors after focused interactions.
+For conversation API behavior, drive the HTTP API directly (`curl` against the dev server, or the `crates/phoenix-ide/tests/e2e.rs` harness). Use browser tools when the claim concerns rendered UI, focus, responsive layout, scrolling, timing, or a complete user journey. Check console errors after focused interactions.
 
 ### Repository check
 
 ```bash
-./dev.py check
-./dev.py check --all
-./dev.py check --lanes <comma-separated-lanes>
-./dev.py --pretty check
+cargo x check
 ```
 
-Default local checks are path-gated. Use `--all` when broad confidence is required or gating may miss a cross-cutting impact. CI requires explicit `PHOENIX_CHECK_ALL=1` or `PHOENIX_CHECK_BASE`; do not emulate CI with an implicit base.
+`check` runs every step even after one fails and prints a pass/fail summary, so a single invocation surfaces every problem.
 
 ### Tasks and commits
 
 ```bash
-echo 'Body' | ./dev.py taskmd new --slug <slug> --priority p2
-./dev.py taskmd status <id> in-progress
-./dev.py tasks validate
+echo 'Body' | taskmd new --slug <slug> --priority p2
+taskmd status <id> in-progress
 git diff --check
 git diff --stat
 git diff
@@ -91,7 +86,7 @@ Capture off-path findings instead of silently dropping them. During active work,
 2. **Owner:** related module/crate/component tests and static checks.
 3. **Boundary:** provider, DB, SSE/codegen, API, browser, or lifecycle contract tests.
 4. **Journey:** real rendered/API/operational behavior when the user-visible claim needs it.
-5. **Repository:** `./dev.py check`; use `--all` when impact is cross-cutting.
+5. **Repository:** `cargo x check`; use `--all` when impact is cross-cutting.
 6. **Integration:** after rebase/review, rerun tests around touched conflict seams—not only the check that passed before integration.
 
 When checks fail, classify before acting:
@@ -107,7 +102,7 @@ Never delete regression coverage or weaken assertions to obtain green.
 
 ### Rust ↔ TypeScript SSE
 
-Change typed Rust wire structures first, run `./dev.py codegen`, update valibot schemas/consumers, and run parity tests. A hand-edited generated file is not a fix.
+Change typed Rust wire structures first, run `cargo x codegen`, update valibot schemas/consumers, and run parity tests. A hand-edited generated file is not a fix.
 
 ### Persistence
 

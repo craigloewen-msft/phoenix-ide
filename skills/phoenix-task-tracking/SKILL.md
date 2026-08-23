@@ -57,9 +57,8 @@ Example: `tasks/24691-p1-ready--terminal-ws-keepalive-reap-stale-sessions.md`
 | `slug` | Short hyphenated description |
 
 The **filename is the sole source of task metadata** — there is no frontmatter.
-The body is free-form markdown. `./dev.py check` (the `task validation` lane,
-also `./dev.py tasks validate`) enforces the filename pattern and the absence of
-duplicate IDs.
+The body is free-form markdown. `taskmd list` reports filenames that do not
+conform to the pattern.
 
 ## Updating a task
 
@@ -77,14 +76,11 @@ the whole operation; there is nothing else to keep in sync.
 
 ```bash
 ls tasks/*-ready--*.md       # List tasks ready to work on
-./dev.py tasks validate      # Check all files for filename-format errors
-./dev.py tasks fix           # Auto-repair: migrate legacy ID formats,
-                             # rename files to match the pattern, resolve
-                             # duplicate IDs
+taskmd list                  # Same, structured; flags non-conforming filenames
 ```
 
-`fix` cannot handle (requires human): a filename that doesn't parse at all, or
-genuinely ambiguous duplicates.
+A filename that doesn't parse at all, or a genuinely ambiguous duplicate ID,
+requires a human decision — rename the file with `git mv`.
 
 ## Issue Discovery Protocol
 

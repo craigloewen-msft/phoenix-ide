@@ -85,9 +85,9 @@ conflicts is **not** integration — code that landed on the mainline while you
 worked can be swept into a newly-extracted crate carrying paths that compiled
 in the monolith but don't resolve across the new boundary, or needing deps the
 new crate's manifest lacks. Before declaring done, run the **authoritative
-end-to-end gate** (what CI runs — here `PHOENIX_CHECK_ALL=1 ./dev.py check`,
-all lanes), not a proxy. Surface what it says honestly; a green proxy over a red
-gate is worse than no signal.
+end-to-end gate** (what CI runs — here `cargo x check`), not a proxy.
+Surface what it says honestly; a green proxy over a red gate is worse than no
+signal.
 
 ## 7. Tighten at the new boundary, don't loosen
 

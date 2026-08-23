@@ -104,4 +104,4 @@ Print the URL back to the user. Done.
 
 ## Related skills
 
-- `phoenix-development` — `./dev.py up/check` etc., used during the optional pre-release sanity build.
+- `phoenix-development` — `cargo x up/check` etc., used during the optional pre-release sanity build.

@@ -14,16 +14,16 @@ Build the smallest correct change from a verified failure model. Repository guid
 3. **Trace.** Follow the path end to end where relevant: UI/state → API/SSE → runtime/state machine → persistence/provider/tool. Read existing tests and history around the seam.
 4. **Regress.** Add or identify the narrowest test that can falsify the hypothesis. Reproduce first when practical.
 5. **Fix structurally.** Prefer a type, constructor, schema constraint, or shared boundary over repeated call-site discipline. Keep local fixes local when no shared policy exists.
-6. **Validate in widening rings.** Focused test → owning crate/UI checks → generated artifacts/spec checks → `./dev.py check`. For user-visible behavior, also exercise the real journey.
+6. **Validate in widening rings.** Focused test → owning crate/UI checks → generated artifacts/spec checks → `cargo x check`. For user-visible behavior, also exercise the real journey.
 7. **Review and integrate.** Inspect the diff, classify failures, commit logical units, absorb review, and revalidate semantic conflict seams after rebases.
 
 Read [references/development-loop.md](references/development-loop.md) for commands, source-of-truth routing, and recovery paths.
 
 ## Non-negotiable decisions
 
-- Use `./dev.py`; never run the Phoenix server with `cargo run`.
+- Use `cargo x`; never run the Phoenix server with `cargo run`.
 - Before changing specified behavior, read `requirements.md` and any `.allium`. Use `executive.md` for current status and ADRs for historical rationale.
-- If Rust SSE wire types change, run `./dev.py codegen`; never hand-edit `ui/src/generated/`.
+- If Rust SSE wire types change, run `cargo x codegen`; never hand-edit `ui/src/generated/`.
 - Persist addressable structure in columns/rows. Child collections are tables, not JSON arrays. Earned polymorphic blobs must serialize losslessly.
 - Make invalid states unrepresentable. Do not add parallel representations of one semantic value or silently omit unsupported data.
 - Treat worktrees as owned environments: never move a branch checked out in another worktree.
@@ -60,7 +60,7 @@ A good async test can explain who owns pending work, what marks completion, why 
 | Rust logic/state transition | Focused unit/property/integration test |
 | Async/concurrent behavior | Test the owning lifecycle boundary: assert established postconditions immediately, or await an explicit completion signal when work outlives the call. Use wall-clock time only as an outer liveness bound. |
 | React behavior | Focused Vitest test; browser journey when layout, focus, timing, or interaction matters |
-| SSE wire shape | Rust parity tests, `./dev.py codegen`, TypeScript/schema checks |
+| SSE wire shape | Rust parity tests, `cargo x codegen`, TypeScript/schema checks |
 | Persistence/migration | Schema/migration tests plus old-row/crash-recovery path |
 | Tool/provider boundary | Tool spec, focused adapter test, capability-gap logging |
 | Deployment/lifecycle | Unit tests plus a disposable end-to-end harness; never experiment on live production |
@@ -80,9 +80,7 @@ A red broad check is evidence to classify, not permission to ignore it or to fix
 | Allium behavior work | `allium:elicit`, `allium:distill`, or `allium:propagate` |
 | spEARS v2/spec migration | `spears`, `spears-v2-migrate` |
 | Release | `phoenix-release` |
-| React performance campaign | `phoenix-perf-preflight` then the perf workflow |
 | Crate extraction | `phoenix-extract-crate` |
-| Ladle fixture | `phoenix-ladle-fixture` |
 
 Invoke the specialized skill instead of duplicating its procedure here.
 
