@@ -10,6 +10,7 @@ import {
   groupConversationsForSidebar,
   type SidebarItem,
 } from '../utils/chains';
+import { groupSidebarItemsByProject, type ProjectGroup } from '../utils/projectGroups';
 
 import { useKeyboardNav } from '../hooks';
 import {
@@ -43,7 +44,10 @@ interface ConversationListProps {
   listDensity?: 'full' | 'mobile' | 'sidebar';
   authChip?: ReactNode;
   utilityActions?: ReactNode;
-  emptyScopeLabel?: string | null;
+  /** Group rows under a collapsible header per project (the kingdom's lands). */
+  groupByProject?: boolean;
+  /** Project id -> display label, used for the group headers. */
+  projectLabels?: ReadonlyMap<string, string>;
   footer?: ReactNode;
 }
 
@@ -67,6 +71,10 @@ interface ConversationRowProps {
    *  click-outside listener scoped to the actual DOM node. */
   menuRef?: React.RefObject<HTMLDivElement> | undefined;
 }
+
+const EMPTY_LABELS: ReadonlyMap<string, string> = new Map();
+
+const projectGroupKey = (group: ProjectGroup): string => group.projectId ?? '';
 
 function sidebarFeedbackStatusSuffix(pr: CachedPrSummary): string {
   const reviewState = prReviewState(pr.feedback_status);
@@ -620,7 +628,8 @@ export function ConversationList({
   listDensity,
   authChip,
   utilityActions,
-  emptyScopeLabel,
+  groupByProject,
+  projectLabels,
   footer,
 }: ConversationListProps) {
   const navigate = useNavigate();
@@ -665,6 +674,50 @@ export function ConversationList({
     return groupConversationsForSidebar(displayList, roots);
   }, [displayList]);
 
+  const projectGroups = useMemo(
+    () => (groupByProject
+      ? groupSidebarItemsByProject(groupedItems, projectLabels ?? EMPTY_LABELS)
+      : null),
+    [groupByProject, groupedItems, projectLabels],
+  );
+
+  const [collapsedProjects, setCollapsedProjects] = useState<ReadonlySet<string>>(new Set());
+
+  const toggleProjectCollapsed = useCallback((key: string) => {
+    setCollapsedProjects((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }, []);
+
+  // A collapsed group must not swallow the conversation the route points at:
+  // the row would be unreachable and the sidebar would look like it had lost it.
+  useEffect(() => {
+    if (!activeSlug || !projectGroups) return;
+    const holding = projectGroups.find((g) =>
+      g.items.some((item) => (item.kind === 'single'
+        ? matchesRouteSegment(item.conversation, activeSlug)
+        : item.members.some((m) => matchesRouteSegment(m, activeSlug)))),
+    );
+    if (!holding) return;
+    const key = projectGroupKey(holding);
+    setCollapsedProjects((prev) => {
+      if (!prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.delete(key);
+      return next;
+    });
+  }, [activeSlug, projectGroups]);
+
+  /** Items in render order, with collapsed groups' contents omitted. */
+  const visibleItems: SidebarItem[] = useMemo(() => {
+    if (!projectGroups) return groupedItems;
+    return projectGroups.flatMap((group) =>
+      (collapsedProjects.has(projectGroupKey(group)) ? [] : group.items),
+    );
+  }, [collapsedProjects, groupedItems, projectGroups]);
+
   const isChainCollapsed = useCallback((item: Extract<SidebarItem, { kind: 'chain' }>) => {
     const latestMember = item.members.find(m => m.id === item.latestMemberId);
     const isCompleted = getConvDisplayState(latestMember) === 'terminal';
@@ -679,7 +732,7 @@ export function ConversationList({
 
   const keyboardItems = useMemo(() => {
     const out: Conversation[] = [];
-    for (const item of groupedItems) {
+    for (const item of visibleItems) {
       if (item.kind === 'single') {
         out.push(item.conversation);
       } else if (effectiveListDensity === 'mobile' && isChainCollapsed(item)) {
@@ -690,7 +743,7 @@ export function ConversationList({
       }
     }
     return out;
-  }, [effectiveListDensity, groupedItems, isChainCollapsed]);
+  }, [effectiveListDensity, visibleItems, isChainCollapsed]);
 
   const { selectedId } = useKeyboardNav({
     items: keyboardItems,
@@ -733,7 +786,7 @@ export function ConversationList({
     }
     if (lastRevealedActiveSlugRef.current === activeSlug) return;
 
-    for (const item of groupedItems) {
+    for (const item of visibleItems) {
       if (item.kind === 'single') {
         if (!matchesRouteSegment(item.conversation, activeSlug)) continue;
         listRootRef.current
@@ -766,10 +819,76 @@ export function ConversationList({
       lastRevealedActiveSlugRef.current = activeSlug;
       return;
     }
-  }, [activeSlug, groupedItems, collapsedChains, effectiveListDensity]);
+  }, [activeSlug, visibleItems, collapsedChains, effectiveListDensity]);
 
   const closeRowMenu = useCallback(() => setExpandedId(null), []);
   const closeChainMenu = useCallback(() => setExpandedChainId(null), []);
+
+  const renderItem = useCallback((item: SidebarItem) => {
+    if (item.kind === 'single') {
+      const conv = item.conversation;
+      return (
+        <ConversationRow
+          key={conv.id}
+          conv={conv}
+          isMenuOpen={expandedId === conv.id}
+          isKeyboardSelected={selectedId === conv.id}
+          isActive={matchesRouteSegment(conv, activeSlug)}
+          isChainMember={false}
+          isChainLatest={false}
+          listDensity={effectiveListDensity}
+          chainIndex={undefined}
+          showArchived={showArchived}
+          onClick={handleClick}
+          onToggleMenu={toggleActions}
+          onArchive={onArchive}
+          onDelete={onDelete}
+          onRename={onRename}
+          onCloseMenu={closeRowMenu}
+          menuRef={expandedId === conv.id ? menuRef : undefined}
+        />
+      );
+    }
+    const collapsed = isChainCollapsed(item);
+    const chainExpandedRowId =
+      expandedId !== null && item.members.some((m) => m.id === expandedId)
+        ? expandedId
+        : null;
+    const chainKeyboardSelectedId =
+      selectedId != null && item.members.some((m) => m.id === selectedId)
+        ? selectedId
+        : null;
+    const chainActiveSlug =
+      activeSlug != null && item.members.some((m) => matchesRouteSegment(m, activeSlug))
+        ? activeSlug
+        : null;
+    return (
+      <ChainBlock
+        key={`chain:${item.rootId}`}
+        item={item}
+        collapsed={collapsed}
+        isMenuOpen={expandedChainId === item.rootId}
+        expandedRowId={chainExpandedRowId}
+        keyboardSelectedId={chainKeyboardSelectedId}
+        activeSlug={chainActiveSlug}
+        listDensity={effectiveListDensity}
+        showArchived={showArchived}
+        onToggleCollapsed={toggleChainCollapsed}
+        onToggleChainMenu={toggleChainActions}
+        onCloseChainMenu={closeChainMenu}
+        onArchiveChain={onArchiveChain}
+        onDeleteChain={onDeleteChain}
+        onRowClick={handleClick}
+        onRowToggleMenu={toggleActions}
+        onArchive={onArchive}
+        onDelete={onDelete}
+        onRename={onRename}
+        onCloseRowMenu={closeRowMenu}
+        rowMenuRef={menuRef}
+        chainMenuRef={expandedChainId === item.rootId ? chainMenuRef : undefined}
+      />
+    );
+  }, [activeSlug, closeChainMenu, closeRowMenu, effectiveListDensity, expandedChainId, expandedId, handleClick, isChainCollapsed, onArchive, onArchiveChain, onDelete, onDeleteChain, onRename, selectedId, showArchived, toggleActions, toggleChainActions, toggleChainCollapsed]);
 
   const isEmpty = displayList.length === 0;
 
@@ -841,74 +960,38 @@ export function ConversationList({
       <ul id="conv-list">
         {isEmpty ? (
           <li className="empty-state">
-            <p>{`No ${showArchived ? 'archived' : 'active'} conversations${emptyScopeLabel ? ` in ${emptyScopeLabel}` : ''}`}</p>
+            <p>{`No ${showArchived ? 'archived' : 'active'} conversations`}</p>
           </li>
-        ) : (
-          groupedItems.map((item) => {
-            if (item.kind === 'single') {
-              const conv = item.conversation;
-              return (
-                <ConversationRow
-                  key={conv.id}
-                  conv={conv}
-                  isMenuOpen={expandedId === conv.id}
-                  isKeyboardSelected={selectedId === conv.id}
-                  isActive={matchesRouteSegment(conv, activeSlug)}
-                  isChainMember={false}
-                  isChainLatest={false}
-                  listDensity={effectiveListDensity}
-                  chainIndex={undefined}
-                  showArchived={showArchived}
-                  onClick={handleClick}
-                  onToggleMenu={toggleActions}
-                  onArchive={onArchive}
-                  onDelete={onDelete}
-                  onRename={onRename}
-                  onCloseMenu={closeRowMenu}
-                  menuRef={expandedId === conv.id ? menuRef : undefined}
-                />
-              );
-            }
-            const collapsed = isChainCollapsed(item);
-            const chainExpandedRowId =
-              expandedId !== null && item.members.some((m) => m.id === expandedId)
-                ? expandedId
-                : null;
-            const chainKeyboardSelectedId =
-              selectedId != null && item.members.some((m) => m.id === selectedId)
-                ? selectedId
-                : null;
-            const chainActiveSlug =
-              activeSlug != null && item.members.some((m) => matchesRouteSegment(m, activeSlug))
-                ? activeSlug
-                : null;
+        ) : projectGroups ? (
+          projectGroups.map((group) => {
+            const key = projectGroupKey(group);
+            const isCollapsed = collapsedProjects.has(key);
             return (
-              <ChainBlock
-                key={`chain:${item.rootId}`}
-                item={item}
-                collapsed={collapsed}
-                isMenuOpen={expandedChainId === item.rootId}
-                expandedRowId={chainExpandedRowId}
-                keyboardSelectedId={chainKeyboardSelectedId}
-                activeSlug={chainActiveSlug}
-                listDensity={effectiveListDensity}
-                showArchived={showArchived}
-                onToggleCollapsed={toggleChainCollapsed}
-                onToggleChainMenu={toggleChainActions}
-                onCloseChainMenu={closeChainMenu}
-                onArchiveChain={onArchiveChain}
-                onDeleteChain={onDeleteChain}
-                onRowClick={handleClick}
-                onRowToggleMenu={toggleActions}
-                onArchive={onArchive}
-                onDelete={onDelete}
-                onRename={onRename}
-                onCloseRowMenu={closeRowMenu}
-                rowMenuRef={menuRef}
-                chainMenuRef={expandedChainId === item.rootId ? chainMenuRef : undefined}
-              />
+              <li key={`project:${key}`} className={`conv-project-group ${isCollapsed ? 'collapsed' : 'expanded'}`}>
+                <button
+                  type="button"
+                  className="conv-project-header"
+                  onClick={() => toggleProjectCollapsed(key)}
+                  aria-expanded={!isCollapsed}
+                  onMouseEnter={() => {
+                    if (group.projectId) emitKingdomHighlight({ kind: 'land', projectId: group.projectId });
+                  }}
+                  onMouseLeave={() => emitKingdomHighlight(null)}
+                >
+                  <span className="conv-project-caret" aria-hidden="true">{isCollapsed ? '▸' : '▾'}</span>
+                  <span className="conv-project-label">{group.label}</span>
+                  <span className="conv-project-count">{group.count}</span>
+                </button>
+                {!isCollapsed && (
+                  <ul className="conv-project-items">
+                    {group.items.map(renderItem)}
+                  </ul>
+                )}
+              </li>
             );
           })
+        ) : (
+          groupedItems.map(renderItem)
         )}
       </ul>
       {footer && <div className="conversation-list-footer">{footer}</div>}

@@ -14,9 +14,8 @@ import { subscribeModels } from '../modelsPoller';
 import { ConversationContext } from '../conversation/ConversationContext';
 import { getDisambiguatedPathLabels } from '../utils/conversationIdentity';
 import { useOptionalFileExplorer } from '../hooks/useFileExplorer';
-import { KingdomSidebarTree } from './Kingdom/KingdomSidebarTree';
+import { KingdomSidebarHeader } from './Kingdom/KingdomSidebarHeader';
 
-const PROJECT_FILTER_KEY = 'phoenix:sidebar-project-filter';
 const COLLAPSED_DOT_LIMIT = 9;
 const runFileTransition = (transition: () => void) => transition();
 
@@ -99,102 +98,29 @@ export function Sidebar({
   }, [refetchCodexPreflight]);
 
   const [showArchived, setShowArchived] = useState(false);
-  const lastProjectFilterRevealSlugRef = useRef<string | null>(null);
   const lastArchiveRevealSlugRef = useRef<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   const [deleteChainTarget, setDeleteChainTarget] = useState<ChainView | null>(null);
   const [renameTarget, setRenameTarget] = useState<Conversation | null>(null);
   const [renameError, setRenameError] = useState<string | undefined>();
   const [projects, setProjects] = useState<Project[]>([]);
-  // Tracks whether `api.getProjects()` has successfully resolved at least
-  // once. The stale-filter cleanup below gates on this so it doesn't
-  // clear during the initial empty-state render, but DOES clear once
-  // we've confirmed (via a successful fetch) that the persisted project
-  // no longer exists -- including the case where the API legitimately
-  // returns an empty list.
-  const [projectsLoaded, setProjectsLoaded] = useState(false);
-  const [activeProjectId, setActiveProjectIdState] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(PROJECT_FILTER_KEY);
-    } catch {
-      return null;
-    }
-  });
-  const setActiveProjectId = useCallback((id: string | null) => {
-    setActiveProjectIdState(id);
-    try {
-      if (id === null) localStorage.removeItem(PROJECT_FILTER_KEY);
-      else localStorage.setItem(PROJECT_FILTER_KEY, id);
-    } catch {
-      // storage full / disabled — degrade gracefully
-    }
-  }, []);
 
-  // Fetch projects on mount
   useEffect(() => {
-    api.getProjects().then((rows) => {
-      setProjects(rows);
-      setProjectsLoaded(true);
-    }).catch(() => {
-      // Transient failure: leave projectsLoaded false so the cleanup
-      // effect below doesn't clear the persisted filter on a network
-      // blip. A subsequent conversations-count tick will retry.
+    api.getProjects().then(setProjects).catch(() => {
+      // Transient failure: group headers fall back to raw project ids until a
+      // subsequent conversations-count tick retries.
     });
   }, [conversations.length]); // re-fetch when conversation count changes
 
-  // Clear the persisted filter if the project no longer exists (e.g.,
-  // deleted server-side while the user was offline). Gated on
-  // projectsLoaded so we don't clear during the initial unloaded state,
-  // but DO clear once a successful fetch has confirmed the project is
-  // gone -- including the case where the API returns []. Without this
-  // gate-via-flag (vs. gating on `projects.length > 0`), a stale
-  // filter could survive the deletion of all projects.
-  useEffect(() => {
-    if (
-      projectsLoaded &&
-      activeProjectId &&
-      !projects.some((p) => p.id === activeProjectId)
-    ) {
-      setActiveProjectId(null);
-    }
-  }, [activeProjectId, projects, projectsLoaded, setActiveProjectId]);
-
-  // Filter conversations by selected project
-  const filteredConversations = useMemo(() => {
-    if (!activeProjectId) return conversations;
-    return conversations.filter(c => c.project_id === activeProjectId);
-  }, [conversations, activeProjectId]);
-
-  const filteredArchivedConversations = useMemo(() => {
-    if (!activeProjectId) return archivedConversations;
-    return archivedConversations.filter(c => c.project_id === activeProjectId);
-  }, [archivedConversations, activeProjectId]);
-
-  const projectLabels = useMemo(
-    () => getDisambiguatedPathLabels(projects.map((project) => project.canonical_path)),
-    [projects],
-  );
-  const activeProject = activeProjectId ? projects.find((p) => p.id === activeProjectId) ?? null : null;
-  const activeProjectLabel = activeProject ? projectLabels.get(activeProject.canonical_path) ?? null : null;
-  const scopedActiveCount = filteredConversations.length;
-  const scopedArchivedCount = filteredArchivedConversations.length;
-
-  useEffect(() => {
-    if (!activeSlug) {
-      lastProjectFilterRevealSlugRef.current = null;
-      return;
-    }
-    if (lastProjectFilterRevealSlugRef.current === activeSlug) return;
-
-    const activeConversation = [...conversations, ...archivedConversations]
-      .find((c) => matchesRouteSegment(c, activeSlug));
-    if (!activeConversation) return;
-
-    if (activeProjectId && activeConversation.project_id !== activeProjectId) {
-      setActiveProjectId(null);
-    }
-    lastProjectFilterRevealSlugRef.current = activeSlug;
-  }, [activeProjectId, activeSlug, conversations, archivedConversations, setActiveProjectId]);
+  // Group headers are keyed by project id; the label is the disambiguated path
+  // so two same-named repos in different parents stay distinguishable.
+  const projectLabels = useMemo(() => {
+    const byPath = getDisambiguatedPathLabels(projects.map((project) => project.canonical_path));
+    return new Map(projects.map((project) => [
+      project.id,
+      byPath.get(project.canonical_path) ?? project.canonical_path,
+    ]));
+  }, [projects]);
 
   useEffect(() => {
     if (!activeSlug) {
@@ -453,12 +379,7 @@ export function Sidebar({
           onPreflightInvalidated={refetchCodexPreflight}
         />
       </div>
-      <KingdomSidebarTree
-        conversations={conversations}
-        activeProjectId={activeProjectId}
-        onSelectLand={setActiveProjectId}
-        onOpenConversation={handleConversationClick}
-      />
+      <KingdomSidebarHeader count={showArchived ? archivedConversations.length : conversations.length} />
       <div className="sidebar-lifecycle-tabs" aria-label="Conversation lifecycle">
         <button
           type="button"
@@ -467,7 +388,7 @@ export function Sidebar({
           aria-pressed={!showArchived}
         >
           <span>Active</span>
-          <span className="sidebar-lifecycle-count">{scopedActiveCount}</span>
+          <span className="sidebar-lifecycle-count">{conversations.length}</span>
         </button>
         <button
           type="button"
@@ -476,14 +397,14 @@ export function Sidebar({
           aria-pressed={showArchived}
         >
           <span>Archived</span>
-          <span className="sidebar-lifecycle-count">{scopedArchivedCount}</span>
+          <span className="sidebar-lifecycle-count">{archivedConversations.length}</span>
         </button>
       </div>
       <LocalServicesPanel />
       <div className="sidebar-list">
         <ConversationList
-          conversations={filteredConversations}
-          archivedConversations={filteredArchivedConversations}
+          conversations={conversations}
+          archivedConversations={archivedConversations}
           showArchived={showArchived}
           onToggleArchived={handleToggleArchived}
           onNewConversation={handleNewClick}
@@ -495,7 +416,8 @@ export function Sidebar({
           onConversationClick={handleConversationClick}
           activeSlug={activeSlug}
           sidebarMode
-          emptyScopeLabel={activeProjectLabel}
+          groupByProject
+          projectLabels={projectLabels}
         />
       </div>
       <ConfirmDialog

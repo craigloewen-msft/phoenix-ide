@@ -13,11 +13,11 @@ const storyFor = (id: SidebarScenarioId): Story => {
 export const ExpandedAllActive = storyFor('expanded-all-active');
 ExpandedAllActive.storyName = 'expanded-all-active';
 
-export const ExpandedProjectArchived = storyFor('expanded-project-archived');
-ExpandedProjectArchived.storyName = 'expanded-project-archived';
+export const ExpandedArchived = storyFor('expanded-archived');
+ExpandedArchived.storyName = 'expanded-archived';
 
-export const ExpandedEmptyProject = storyFor('expanded-empty-project');
-ExpandedEmptyProject.storyName = 'expanded-empty-project';
+export const ExpandedLight = storyFor('expanded-light');
+ExpandedLight.storyName = 'expanded-light';
 
 export const CollapsedOverflow = storyFor('collapsed-overflow');
 CollapsedOverflow.storyName = 'collapsed-overflow';

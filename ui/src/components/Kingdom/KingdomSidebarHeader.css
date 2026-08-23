@@ -1,0 +1,39 @@
+/* The kingdom's name above the sidebar's grouped task list.
+
+   Dense and monospaced for the path, matching the sidebar's existing
+   information-density register rather than introducing a second one. */
+
+.kingdom-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px 6px;
+  border-bottom: 1px solid var(--border-color);
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+}
+
+.kingdom-header__label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-purple);
+  flex: 0 0 auto;
+}
+
+.kingdom-header__path {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kingdom-header__count {
+  font-size: 10px;
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}

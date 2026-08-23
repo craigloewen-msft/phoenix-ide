@@ -464,21 +464,25 @@ structurally. Re-checking on startup ensures the tool set matches the current ho
 ### REQ-PROJ-014: Project UI
 
 WHEN displaying the conversation sidebar
-THE SYSTEM SHALL show a project switcher (tabs) at the top of the sidebar
-AND group conversations under their project
+THE SYSTEM SHALL group conversations under their project
+AND SHALL order the groups by project name
 
-WHEN a project has active Work conversations
-THE SYSTEM SHALL indicate the active task count next to the project name
+WHEN a project holds conversations in the displayed lifecycle
+THE SYSTEM SHALL indicate that count next to the project name
 
-WHEN the user selects a project tab
-THE SYSTEM SHALL show only that project's conversations
+WHEN the user collapses a project group
+THE SYSTEM SHALL hide that project's conversations
+AND SHALL leave every other project's conversations listed
 
 WHEN displaying a conversation
 THE SYSTEM SHALL indicate whether it is in Explore or Work mode
 
-**Rationale:** Users manage multiple projects. A project switcher reduces cognitive
-load compared to a flat list mixing conversations from different codebases. Mode
-visibility prevents confusion about what a conversation can do.
+**Rationale:** Users manage multiple projects, and a flat list mixing conversations
+from different codebases costs the reader the work of sorting them by eye. Grouping
+carries that structure without hiding anything: a project scope *filter* answers the
+same need but makes work in other projects invisible, so the sidebar can silently
+stop showing a conversation the user is looking for. Mode visibility prevents
+confusion about what a conversation can do.
 
 ---
 
@@ -680,7 +684,6 @@ opt-in for users who want structured project management.
 
 WHEN the conversation list contains more than 20 conversations
 THE SYSTEM SHALL provide filtering by conversation mode (Explore, Work, Branch, Direct)
-AND provide filtering by project
 
 WHEN a conversation has been in Terminal state for more than 7 days
 THE SYSTEM SHALL automatically archive it
@@ -694,8 +697,9 @@ AND persist the filter selection across page navigation
 filtering, the list becomes a flat chronological dump where active Work tasks are
 indistinguishable from three-day-old quick questions. Auto-archiving Terminal
 conversations prevents indefinite list growth from completed or abandoned tasks.
-Mode and project filters let the user focus on what matters: "show me my active
-Work conversations for this project."
+Project is handled by grouping rather than filtering (REQ-PROJ-014): it partitions
+the same list instead of hiding most of it, so the user never loses sight of work
+in another project.
 
 ---
 

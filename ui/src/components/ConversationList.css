@@ -289,3 +289,65 @@
   border-radius: 8px;
   vertical-align: middle;
 }
+
+/* Project groups: one header per land, with its conversations beneath.
+
+   The header is quieter than a conversation row -- it is scenery for the rows,
+   not a peer of them -- and sticks so the land stays named while scrolling a
+   long group. */
+.conv-project-group {
+  list-style: none;
+}
+
+.conv-project-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 12px;
+  background: var(--bg-secondary);
+  border: none;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.conv-project-header:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.conv-project-caret {
+  flex: 0 0 auto;
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.conv-project-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-project-count {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.conv-project-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

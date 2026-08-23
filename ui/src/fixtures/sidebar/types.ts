@@ -2,15 +2,14 @@ import type { Conversation, Project } from '../../api';
 
 export type SidebarScenarioId =
   | 'expanded-all-active'
-  | 'expanded-project-archived'
-  | 'expanded-empty-project'
+  | 'expanded-archived'
+  | 'expanded-light'
   | 'collapsed-overflow';
 
 export interface SidebarScenario {
   id: SidebarScenarioId;
   theme: 'dark' | 'light';
   collapsed: boolean;
-  initialProjectId: string | null;
   activeSlug: string | null;
 }
 

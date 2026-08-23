@@ -146,10 +146,11 @@ standing because they read the same survey, not because both happen to be fresh.
 
 WHEN the pointer rests on a land or a house in one surface
 THE SYSTEM SHALL highlight the corresponding land or house in every other mounted
-kingdom surface
+kingdom surface that presents it
 AND SHALL cost nothing when no other kingdom surface is mounted.
 
-**Rationale:** The sidebar names the kingdom in text and the map draws it in space;
+**Rationale:** The sidebar names the kingdom and its lands in text and the map draws
+them in space;
 the link is what makes them one model rather than two lists. Hover is high-frequency
 and transient, so it must not be routed through shared state that re-renders unrelated
 subtrees on each pointer move.

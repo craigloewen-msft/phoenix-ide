@@ -11,12 +11,6 @@ interface Props {
 }
 
 function SidebarFixtureBody({ scenario }: Props) {
-  if (scenario.initialProjectId) {
-    localStorage.setItem('phoenix:sidebar-project-filter', scenario.initialProjectId);
-  } else {
-    localStorage.removeItem('phoenix:sidebar-project-filter');
-  }
-
   const restoreApi = useMemo(() => installSidebarFixtureApi(sidebarFixtureData), []);
   const [collapsed, setCollapsed] = useState(scenario.collapsed);
 
@@ -41,7 +35,7 @@ function SidebarFixtureBody({ scenario }: Props) {
       />
       <section className="sidebar-fixture-notes" aria-label="Fixture notes">
         <h1 className="sidebar-fixture-title">{scenario.id}</h1>
-        <p className="sidebar-fixture-copy">Project scope, lifecycle counts, empty states, and collapsed overflow are fixture-backed.</p>
+        <p className="sidebar-fixture-copy">Project grouping, lifecycle counts, empty states, and collapsed overflow are fixture-backed.</p>
       </section>
     </main>
   );

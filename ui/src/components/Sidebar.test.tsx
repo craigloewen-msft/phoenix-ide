@@ -58,7 +58,7 @@ const makeProject = (id: string, path: string): Project => ({
   conversation_count: 1,
 });
 
-describe('Sidebar — active conversation project filter', () => {
+describe('Sidebar — grouped task list', () => {
   let originalScrollDescriptor: PropertyDescriptor | undefined;
 
   beforeEach(() => {
@@ -92,65 +92,62 @@ describe('Sidebar — active conversation project filter', () => {
     }
   });
 
-  it('clears the project filter when it hides the active conversation', async () => {
-    localStorage.setItem('phoenix:sidebar-project-filter', 'proj-1');
+  it('lists every project group with no scoping applied', async () => {
     const conversations = [
-      makeConv('hidden-active-id', 'hidden-active', { project_id: 'proj-2', cwd: '/home/user/two' }),
-      makeConv('visible-other-id', 'visible-other', { project_id: 'proj-1', cwd: '/home/user/one' }),
-    ];
-
-    const { container } = render(
-      <MemoryRouter initialEntries={['/c/hidden-active']}>
-        <Sidebar
-          collapsed={false}
-          onToggle={vi.fn()}
-          conversations={conversations}
-          archivedConversations={[]}
-          activeSlug="hidden-active"
-          onConversationCreated={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => {
-      expect(localStorage.getItem('phoenix:sidebar-project-filter')).toBeNull();
-    });
-    await waitFor(() => {
-      expect(container.querySelector('[data-id="hidden-active-id"]')).not.toBeNull();
-    });
-    expect(container.querySelector('[data-id="hidden-active-id"]')!.classList.contains('active')).toBe(true);
-  });
-
-  it('preserves a manually selected project tab after the active route has been revealed', async () => {
-    const conversations = [
-      makeConv('active-id', 'active-project-one', { project_id: 'proj-1', cwd: '/home/user/one' }),
-      makeConv('browse-id', 'browse-project-two', { project_id: 'proj-2', cwd: '/home/user/two' }),
+      makeConv('one-a', 'one-a', { project_id: 'proj-1', cwd: '/home/user/one' }),
+      makeConv('one-b', 'one-b', { project_id: 'proj-1', cwd: '/home/user/one' }),
+      makeConv('two-a', 'two-a', { project_id: 'proj-2', cwd: '/home/user/two' }),
     ];
 
     const { container, getByRole } = render(
-      <MemoryRouter initialEntries={['/c/active-project-one']}>
+      <MemoryRouter initialEntries={['/c/two-a']}>
         <Sidebar
           collapsed={false}
           onToggle={vi.fn()}
           conversations={conversations}
           archivedConversations={[]}
-          activeSlug="active-project-one"
+          activeSlug="two-a"
           onConversationCreated={vi.fn()}
         />
       </MemoryRouter>,
     );
 
     await waitFor(() => {
-      expect(container.querySelector('[data-id="active-id"]')).not.toBeNull();
+      expect(getByRole('button', { name: /^one 2$/ })).not.toBeNull();
     });
+    expect(getByRole('button', { name: /^two 1$/ })).not.toBeNull();
+    for (const id of ['one-a', 'one-b', 'two-a']) {
+      expect(container.querySelector(`[data-id="${id}"]`)).not.toBeNull();
+    }
+    expect(container.querySelector('[data-id="two-a"]')!.classList.contains('active')).toBe(true);
+  });
 
-    fireEvent.click(getByRole('button', { name: /^two 1$/ }));
+  it('collapses a project group without touching the others', async () => {
+    const conversations = [
+      makeConv('one-a', 'one-a', { project_id: 'proj-1', cwd: '/home/user/one' }),
+      makeConv('two-a', 'two-a', { project_id: 'proj-2', cwd: '/home/user/two' }),
+    ];
+
+    const { container, getByRole } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <Sidebar
+          collapsed={false}
+          onToggle={vi.fn()}
+          conversations={conversations}
+          archivedConversations={[]}
+          activeSlug={null}
+          onConversationCreated={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
 
     await waitFor(() => {
-      expect(localStorage.getItem('phoenix:sidebar-project-filter')).toBe('proj-2');
+      expect(getByRole('button', { name: /^one 1$/ })).not.toBeNull();
     });
-    expect(container.querySelector('[data-id="active-id"]')).toBeNull();
-    expect(container.querySelector('[data-id="browse-id"]')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: /^one 1$/ }));
+
+    expect(container.querySelector('[data-id="one-a"]')).toBeNull();
+    expect(container.querySelector('[data-id="two-a"]')).not.toBeNull();
   });
 
   it('shows the archived list when the active conversation is archived', async () => {
@@ -180,7 +177,7 @@ describe('Sidebar — active conversation project filter', () => {
     expect(archivedTab.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('shows project-scoped lifecycle counts', async () => {
+  it('counts and groups every project in both lifecycle tabs', async () => {
     const conversations = [
       makeConv('one-active-a', 'one-active-a', { project_id: 'proj-1', cwd: '/home/user/one' }),
       makeConv('one-active-b', 'one-active-b', { project_id: 'proj-1', cwd: '/home/user/one' }),
@@ -192,7 +189,7 @@ describe('Sidebar — active conversation project filter', () => {
       makeConv('two-archived-b', 'two-archived-b', { archived: true, project_id: 'proj-2', cwd: '/home/user/two' }),
     ];
 
-    const { getByRole } = render(
+    const { container, getByRole } = render(
       <MemoryRouter initialEntries={['/']}>
         <Sidebar
           collapsed={false}
@@ -205,35 +202,30 @@ describe('Sidebar — active conversation project filter', () => {
       </MemoryRouter>,
     );
 
-    // The land row scopes the sidebar; the kingdom seat row is the way back to
-    // everything. Both carry their conversation count.
     await waitFor(() => {
-      expect(getByRole('button', { name: /Kingdom user 3/ })).not.toBeNull();
+      expect(getByRole('button', { name: /Active 3/ })).not.toBeNull();
     });
-    expect(getByRole('button', { name: /one 2/ })).not.toBeNull();
-    expect(getByRole('button', { name: /two 1/ })).not.toBeNull();
-    expect(getByRole('button', { name: /Active 3/ })).not.toBeNull();
     expect(getByRole('button', { name: /Archived 3/ })).not.toBeNull();
 
-    fireEvent.click(getByRole('button', { name: /two 1/ }));
+    fireEvent.click(getByRole('button', { name: /Archived 3/ }));
 
+    // Archiving is a lifecycle filter, not a project one: both lands' archived
+    // work is listed, still grouped.
     await waitFor(() => {
-      expect(getByRole('button', { name: /Active 1/ })).not.toBeNull();
+      expect(container.querySelector('[data-id="one-archived"]')).not.toBeNull();
     });
-    expect(getByRole('button', { name: /Archived 2/ })).not.toBeNull();
+    expect(container.querySelector('[data-id="two-archived-a"]')).not.toBeNull();
+    expect(getByRole('button', { name: /^one 1$/ })).not.toBeNull();
+    expect(getByRole('button', { name: /^two 2$/ })).not.toBeNull();
   });
 
-  it('names the project and lifecycle in empty states', async () => {
-    const conversations = [
-      makeConv('one-active', 'one-active', { project_id: 'proj-1', cwd: '/home/user/one' }),
-    ];
-
+  it('names the lifecycle in the empty state', async () => {
     const { getByRole, getByText } = render(
       <MemoryRouter initialEntries={['/']}>
         <Sidebar
           collapsed={false}
           onToggle={vi.fn()}
-          conversations={conversations}
+          conversations={[makeConv('one-active', 'one-active', { project_id: 'proj-1' })]}
           archivedConversations={[]}
           activeSlug={null}
           onConversationCreated={vi.fn()}
@@ -242,14 +234,10 @@ describe('Sidebar — active conversation project filter', () => {
     );
 
     await waitFor(() => {
-      expect(getByRole('button', { name: /two 0/ })).not.toBeNull();
+      expect(getByRole('button', { name: /Archived 0/ })).not.toBeNull();
     });
-    fireEvent.click(getByRole('button', { name: /two 0/ }));
-
-    expect(getByText('No active conversations in two')).not.toBeNull();
-
     fireEvent.click(getByRole('button', { name: /Archived 0/ }));
-    expect(getByText('No archived conversations in two')).not.toBeNull();
+    expect(getByText('No archived conversations')).not.toBeNull();
   });
 
   it('limits collapsed sidebar dots and exposes an overflow marker', async () => {

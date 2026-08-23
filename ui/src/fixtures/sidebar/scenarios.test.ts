@@ -5,8 +5,8 @@ describe('sidebar fixture scenarios', () => {
   it('covers expanded lifecycle/project states and collapsed overflow', () => {
     expect(sidebarScenarios.map((scenario) => scenario.id)).toEqual([
       'expanded-all-active',
-      'expanded-project-archived',
-      'expanded-empty-project',
+      'expanded-archived',
+      'expanded-light',
       'collapsed-overflow',
     ]);
 

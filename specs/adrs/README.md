@@ -44,6 +44,7 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [030](030_review-notes-are-discarded-only-by-explicit-intent.md) | Pending review notes are discarded only by explicit user intent | Accepted | REQ-PF-008, REQ-PF-009, REQ-PF-010, REQ-PF-011, REQ-PF-017 |
 | [031](031_the-dome-uses-host-rootfs-namespaces.md) | The Dome is host-rootfs namespaces, not a container image | Accepted | REQ-DOME-001 through REQ-DOME-015 |
 | [032](032_product-taxonomy-is-kingdom-land-house.md) | The product is a Kingdom, and its taxonomy is Kingdom / Land / House | Accepted | REQ-KGD-001 through REQ-KGD-008 |
+| [033](033_sidebar-is-one-grouped-list.md) | The sidebar is one grouped list, not a tree over a filtered list | Accepted | REQ-PROJ-014, REQ-PROJ-019, REQ-KGD-006, REQ-KGD-007 |
 
 ## For agents: which decisions bind your task
 
@@ -79,6 +80,7 @@ Consult the relevant ADRs before starting work of each kind.
 | Adding a local LLM route or exposing model suitability to delegating agents | 029 |
 | Raising the Dome over a project, or admitting a subsystem into it | 031 |
 | Naming a new user-facing surface, or introducing a concept the Kingdom / Land / House taxonomy does not already cover | 032 |
+| Adding a panel, filter, or scope selector to the conversation sidebar | 033 |
 
 ## Decision dependencies
 
