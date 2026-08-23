@@ -2550,6 +2550,24 @@ def cmd_seed(
         )
         return proj_id
 
+    def _ensure_kingdom_root(conn: sqlite3.Connection) -> None:
+        """Point the dev kingdom at the folder this checkout lives in.
+
+        The repo's own parent is the closest thing a dev box has to a real dev
+        folder, and it makes the seeded kingdom hold this checkout as a land.
+        Seed fixtures under `.phoenix/seed-worktrees/` are deliberately NOT
+        eligible: the scan skips dot-directories, so they stay QA data instead
+        of masquerading as the developer's projects.
+
+        Only set when unset, so a developer who chose their own dev folder
+        keeps it across reseeds.
+        """
+        conn.execute(
+            "INSERT INTO app_settings (key, value) VALUES ('kingdom_root', ?)"
+            " ON CONFLICT(key) DO NOTHING",
+            (str(ROOT.parent),),
+        )
+
     def _run_seed_git(cwd: Path, args: list[str]) -> None:
         env = os.environ.copy()
         env.update({
@@ -3399,6 +3417,7 @@ def cmd_seed(
         conn.execute("PRAGMA foreign_keys = ON")
 
         project_id = _find_or_create_project(conn, str(ROOT))
+        _ensure_kingdom_root(conn)
 
         if _existing_active_count(conn) > 0:
             if not repair_fixtures:

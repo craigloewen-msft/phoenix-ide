@@ -1,6 +1,6 @@
 # ADR-018: Release updates use published release previews and approval-bound installations
 
-- **Status:** Superseded by ADR-033
+- **Status:** Superseded by ADR-035
 - **Date:** 2026-07-16
 - **Affects:** REQ-RU-001 through REQ-RU-010
 

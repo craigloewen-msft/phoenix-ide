@@ -5,7 +5,7 @@ import { KINGDOM_HIGHLIGHT_EVENT, type KingdomHighlight } from './kingdomHighlig
 
 const { apiMock } = vi.hoisted(() => ({
   apiMock: {
-    getProjects: vi.fn(),
+    getKingdomRoot: vi.fn(),
     listProjectTasks: vi.fn(),
   },
 }));
@@ -36,10 +36,15 @@ const task = (id: string, slug: string, status: string): TaskEntry => ({
 
 describe('KingdomSidebarTree', () => {
   beforeEach(() => {
-    apiMock.getProjects.mockResolvedValue([
-      project('proj-a', '/home/user/alpha'),
-      project('proj-b', '/home/user/beta'),
-    ]);
+    apiMock.getKingdomRoot.mockResolvedValue({
+      path: '/home/user',
+      exists: true,
+      projects: [
+        project('proj-a', '/home/user/alpha'),
+        project('proj-b', '/home/user/beta'),
+      ],
+      outside: [],
+    });
     // Both lands hold a task numbered 42: task ids are unique only within a
     // land, which is the collision REQ-KGD-003 exists for.
     apiMock.listProjectTasks.mockImplementation(async (cwd: string) =>
@@ -93,7 +98,9 @@ describe('KingdomSidebarTree', () => {
 
     expect(seen.at(-1)).toEqual({
       kind: 'house',
-      houseUid: 'proj-b:42',
+      // Keyed on the task's file path, not its id: both lands hold a task
+      // numbered 42, and the point of this test is that only beta's lights up.
+      houseUid: 'proj-b:tasks/42-p1-in-progress--beta-work.md',
       projectId: 'proj-b',
     });
   });

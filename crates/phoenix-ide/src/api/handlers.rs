@@ -362,6 +362,13 @@ pub fn create_router(state: AppState) -> Router {
         )
         // Projects (REQ-PROJ-014)
         .route("/api/projects", get(list_projects))
+        // Kingdom root: the designated dev folder and the lands in it
+        // (REQ-KGD-010..013)
+        .route(
+            "/api/kingdom/root",
+            get(super::kingdom::get_root).put(super::kingdom::set_root),
+        )
+        .route("/api/kingdom/rescan", post(super::kingdom::rescan))
         // Model info (REQ-API-009)
         .route("/api/models", get(list_models))
         // Interactive credential helper (REQ-CREDHELPER-003)
@@ -4721,9 +4728,9 @@ async fn dismiss_question(
 /// banner's "Dismiss" button: the client sends this instead of faking the idle
 /// phase locally, so the displayed state and the server state cannot diverge.
 ///
-/// Only user-resumable errors are dismissable — a non-resumable error is a dead
-/// end the policy says to abandon for a new conversation, and returning it to
-/// Idle would reopen the resume path the policy denies.
+/// Only user-resumable errors are dismissable. Every error kind a parent
+/// conversation can actually present is user-resumable (see ADR-034), so this
+/// guard rejects only states that were never reachable here in the first place.
 async fn dismiss_error(
     State(state): State<AppState>,
     Path(id): Path<String>,

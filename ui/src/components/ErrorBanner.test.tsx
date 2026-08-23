@@ -42,11 +42,30 @@ describe('ErrorBanner', () => {
     expect(screen.queryByText(/start a new conversation/i)).not.toBeInTheDocument();
   });
 
-  it('offers neither Retry nor Dismiss for a non-resumable error', () => {
+  it('offers Retry and Dismiss for a bad-request error', () => {
+    // The conversation's Error state accepts a new user message server-side, so
+    // hiding these buttons stranded the task with no way to retry or continue.
+    const onRetry = vi.fn();
     render(
       <ErrorBanner
         message="Bad request"
         error={getErrorPresentation('invalid_request')}
+        onRetry={onRetry}
+        onDismiss={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /retry.*continue/i }));
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: /dismiss/i })).toBeInTheDocument();
+    expect(screen.queryByText(/start a new conversation/i)).not.toBeInTheDocument();
+  });
+
+  it('offers neither Retry nor Dismiss for a non-resumable error', () => {
+    render(
+      <ErrorBanner
+        message="Context limit reached"
+        error={getErrorPresentation('context_exhausted')}
         onRetry={vi.fn()}
         onDismiss={vi.fn()}
       />,

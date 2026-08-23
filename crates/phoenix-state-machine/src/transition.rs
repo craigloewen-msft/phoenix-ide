@@ -6805,11 +6805,14 @@ mod tests {
 
     #[test]
     fn dismiss_error_from_non_resumable_error_is_invalid() {
-        // A non-resumable error (InvalidRequest) must NOT be dismissable to
-        // Idle — that would reopen the resume path the policy denies.
+        // A non-resumable error must NOT be dismissable to Idle — that would
+        // reopen the resume path the policy denies. ContextExhausted is not
+        // reachable as a parent Error in production (it is intercepted into
+        // ConvState::ContextExhausted); it stands in here purely as a kind
+        // whose resume policy is NotResumable.
         let state = ConvState::Error {
-            message: "bad request".to_string(),
-            error_kind: ErrorKind::InvalidRequest,
+            message: "context limit reached".to_string(),
+            error_kind: ErrorKind::ContextExhausted,
             resets_at: None,
         };
         let err = transition(&state, &test_context(), Event::DismissError)
@@ -6834,6 +6837,95 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    /// A persisted `Error` the user can reach must advertise itself as
+    /// user-resumable, because `can_user_resume` is what every user-facing
+    /// affordance gates on: the error banner's Retry and Dismiss buttons, the
+    /// composer, the `dismiss_error` endpoint, and the `DismissError` arm
+    /// above. Meanwhile the user-message arm of `transition_core` accepts
+    /// `Error { .. }` without consulting the kind. A kind that lands in `Error`
+    /// but reports `NotResumable` therefore leaves the door open server-side
+    /// while hiding it from the user — the conversation becomes a dead end with
+    /// no way to retry or continue the task.
+    ///
+    /// Reachability is derived, not asserted: every `LlmOutcome` variant is
+    /// driven through `handle_outcome` from `LlmRequesting`, which is the only
+    /// production path into a parent `ConvState::Error`.
+    #[test]
+    fn every_reachable_parent_error_kind_is_user_resumable() {
+        let outcomes = [
+            LlmOutcome::RateLimited {
+                retry_after: None,
+                resets_at: None,
+            },
+            LlmOutcome::UsageLimitReached {
+                details: phoenix_core::domain::quota_details::QuotaDetails {
+                    plan_type: None,
+                    resets_at: None,
+                    limit_id: None,
+                    limit_name: None,
+                    primary: None,
+                    secondary: None,
+                    additional_limits: Vec::new(),
+                    credits: None,
+                    individual_limit: None,
+                    promo_message: None,
+                    rate_limit_reached_type: None,
+                },
+                message: "quota".to_string(),
+            },
+            LlmOutcome::ServerError {
+                status: 500,
+                body: "boom".to_string(),
+            },
+            LlmOutcome::InvalidResponse {
+                message: "garbled".to_string(),
+            },
+            LlmOutcome::ServerOverloaded {
+                message: "at capacity".to_string(),
+            },
+            LlmOutcome::NetworkError {
+                message: "connection reset".to_string(),
+            },
+            LlmOutcome::TokenBudgetExceeded,
+            LlmOutcome::AuthError {
+                message: "bad key".to_string(),
+                recovery_in_progress: false,
+            },
+            LlmOutcome::RequestRejected {
+                message: "bad request".to_string(),
+            },
+            LlmOutcome::Cancelled,
+        ];
+
+        let mut reached = Vec::new();
+        for outcome in outcomes {
+            // MAX_RETRY_ATTEMPTS: exhaust the retry budget so retryable kinds
+            // settle into Error rather than scheduling another attempt.
+            let state = ConvState::LlmRequesting {
+                attempt: MAX_RETRY_ATTEMPTS,
+            };
+            let Ok(result) = handle_outcome(&state, &test_context(), EffectOutcome::Llm(outcome))
+            else {
+                continue;
+            };
+            if let ConvState::Error { error_kind, .. } = result.new_state {
+                assert!(
+                    error_kind.is_user_resumable(),
+                    "Error {{ error_kind: {error_kind:?} }} is reachable but reports \
+                     can_user_resume=false, which hides every affordance that would let \
+                     the user retry or continue the task"
+                );
+                reached.push(error_kind);
+            }
+        }
+
+        assert!(
+            reached.contains(&ErrorKind::InvalidRequest),
+            "expected a bad request to land in Error so the assertion above is exercised; \
+             reached {reached:?}"
+        );
     }
 
     mod commission_review_approval {

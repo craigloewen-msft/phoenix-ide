@@ -595,20 +595,26 @@ rule RetryTimeoutFires {
 -- UserSendsMessage in CORE 1, which resends and resumes).
 --
 -- Restricted to user-resumable errors. The user-resume policy is defined in
--- specs/llm/ (LlmError.user_resumable, derived from LlmErrorKind: auth,
--- network, rate_limit, server_error, server_overloaded,
--- usage_limit_reached). It is a distinct
--- axis from error_class (retryable | non_retryable), which governs automatic
--- runtime retry, not user resumption. error_kind is the persisted error's
--- LlmErrorKind discriminator, the same payload fact guarded by error_kind in
--- AuthErrorWithActiveRecovery and BackendRejectsContextExhausted.
+-- specs/llm/ (LlmError.user_resumable, derived from LlmErrorKind) and admits
+-- every kind reachable as a persisted error, because UserSendsMessage already
+-- accepts a message from core_status = error without consulting error_kind.
+-- The two must agree: an error the message path accepts but the resume policy
+-- denies would strand the conversation, since every user-facing recovery
+-- affordance gates on the policy rather than on the transition graph. See
+-- specs/adrs/034_persisted-conversation-errors-are-resumable-by-construction.md.
 --
--- A non-resumable error (invalid_request, content_filter,
--- context_window_exceeded) is a dead end: the resume policy says to abandon
--- it for a fresh conversation. Returning it to idle would reopen the normal
--- idle -> llm_requesting message path (UserSendsMessage) that the resume
--- policy explicitly denies, so dismissal to idle is forbidden for those
--- kinds and the error banner stays put.
+-- user_resumable is a distinct axis from error_class (retryable |
+-- non_retryable), which governs automatic runtime retry, not user resumption:
+-- a malformed request is never auto-retried but is still the user's to resume.
+-- error_kind is the persisted error's LlmErrorKind discriminator, the same
+-- payload fact guarded by error_kind in AuthErrorWithActiveRecovery and
+-- BackendRejectsContextExhausted.
+--
+-- The kinds the policy denies (sub_agent_error, context_window_exceeded,
+-- turn_limit_exhausted) are not reachable as core_status = error: context
+-- exhaustion routes to parent_status = context_exhausted
+-- (BackendRejectsContextExhausted) and the other two are sub-agent failure
+-- kinds. The guard below therefore holds for every error a parent can present.
 rule UserDismissesError {
     when: UserDismissesError(conversation)
     requires: conversation.core_status = error

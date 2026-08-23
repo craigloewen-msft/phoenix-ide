@@ -1,4 +1,4 @@
-# ADR-033: Kingdom is a locally-run program, not a managed service
+# ADR-035: Kingdom is a locally-run program, not a managed service
 
 - **Status:** Accepted
 - **Date:** 2026-07-24

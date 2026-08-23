@@ -402,6 +402,58 @@
   max-width: 44ch;
 }
 
+/* --- dev folder chooser --------------------------------------------------- */
+
+.kingdom__seat-path--button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+}
+
+.kingdom__seat-path--button:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.kingdom__stat--outside {
+  color: var(--status-warning, #d19a45);
+}
+
+.kingdom-chooser {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  width: min(440px, 100%);
+}
+
+.kingdom-chooser__prompt {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.kingdom-chooser__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.kingdom-chooser__error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--status-error, #d05c5c);
+}
+
+.kingdom-chooser__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
 /* --- animation ------------------------------------------------------------ */
 
 @keyframes kingdom-window-flicker {

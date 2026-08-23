@@ -94,6 +94,9 @@ impl LlmError {
     pub fn from_http_status(status: u16, body: &str) -> Self {
         match status {
             401 | 403 => Self::auth(format!("Authentication failed: {body}")),
+            // A request timeout is transient, not a malformed request; the
+            // 4xx catch-all below would present it as a permanent bad request.
+            408 => Self::network(format!("Request timeout ({status}): {body}")),
             429 => Self::rate_limit(format!("Rate limited: {body}")),
             400..=499 => Self::invalid_request(format!("Bad request ({status}): {body}")),
             500..=599 => Self::server_error(format!("Server error ({status}): {body}")),
@@ -270,6 +273,11 @@ mod tests {
                 "Bad request (400): context window exceeded",
             ),
             (
+                408,
+                LlmErrorKind::Network,
+                "Request timeout (408): upstream took too long",
+            ),
+            (
                 503,
                 LlmErrorKind::ServerError,
                 "Server error (503): overloaded",
@@ -319,8 +327,8 @@ mod tests {
             (InvalidResponse, AutoRetryable, Resumable),
             (ServerOverloaded, NoAutoRetry, Resumable),
             (Auth, NoAutoRetry, Resumable),
-            (InvalidRequest, NoAutoRetry, NotResumable),
-            (ContentFilter, NoAutoRetry, NotResumable),
+            (InvalidRequest, NoAutoRetry, Resumable),
+            (ContentFilter, NoAutoRetry, Resumable),
             (ContextWindowExceeded, NoAutoRetry, NotResumable),
         ];
 
