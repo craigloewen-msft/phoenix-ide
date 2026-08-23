@@ -29,9 +29,18 @@ struct Args {
 
 #[tokio::main]
 async fn main() {
+    // Same dotenv layering as server startup, so this binary is invocable
+    // directly with the repo's LLM configuration. Must precede tracing setup,
+    // which reads `RUST_LOG` from the environment these files contribute to.
+    let dotenv_files = phoenix_ide::load_dev_env();
+
     if let Err(error) = init_tracing() {
         eprintln!("drive-turn: failed to initialize tracing: {error}");
         std::process::exit(1);
+    }
+
+    for path in &dotenv_files {
+        eprintln!("drive-turn: loaded {}", path.display());
     }
 
     let args = match parse_args(std::env::args().skip(1)) {

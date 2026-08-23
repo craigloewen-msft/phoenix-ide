@@ -9,6 +9,8 @@ mod chain_qa;
 mod chain_runtime;
 mod conversation_cwd;
 mod coordinator_tools;
+mod dev_env;
+pub use dev_env::load as load_dev_env;
 mod discovery;
 pub mod drive_turn;
 pub(crate) mod git_ops;
@@ -611,12 +613,21 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
         crate::tools::bash::apply_explore_read_only_from_env(&cmd);
     }
 
+    // Load `.phoenix-ide.env` / `.phoenix-ide.dev.env` before anything reads
+    // configuration, so `cargo run -p phoenix_ide` has the same LLM/TLS/logging
+    // setup a launcher would have provided.
+    let dotenv_files = dev_env::load();
+
     // Initialize logging from the configured sinks (PHOENIX_LOG_STDOUT /
     // PHOENIX_LOG_FILE) and the Datadog tracer provider (DD_* env vars). The
     // handles must outlive the program so the file appender worker and the
     // tracer provider flush on shutdown; held until `main` returns.
     let log_config = logging::LogConfig::from_env();
     let tracing_handles = logging::init(&log_config)?;
+
+    for path in &dotenv_files {
+        tracing::info!(path = %path.display(), "loaded environment file");
+    }
 
     // Install a rustls crypto provider explicitly. rustls 0.23 refuses
     // to auto-pick when both `ring` and `aws-lc-rs` end up in the dep
