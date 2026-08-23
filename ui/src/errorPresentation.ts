@@ -17,15 +17,19 @@ export function getErrorPresentation(errorKind?: ErrorKind): ErrorPresentation |
       return { kind: errorKind, can_auto_retry: true, can_user_resume: true };
     // usage_limit_reached: a quota window resets on a clock boundary, so the
     // user can resume once it clears — user-resumable, never auto-retried.
+    // invalid_request / content_filter / cancelled: never auto-retried, but the
+    // conversation's error state accepts a new user message server-side, so the
+    // resume affordances must be offered. Mirrors ErrorKind::user_resume_policy
+    // in crates/phoenix-core/src/domain/db_schema.rs.
     case 'server_overloaded':
     case 'usage_limit_reached':
-      return { kind: errorKind, can_auto_retry: false, can_user_resume: true };
     case 'invalid_request':
+    case 'content_filter':
     case 'cancelled':
+      return { kind: errorKind, can_auto_retry: false, can_user_resume: true };
     case 'sub_agent_error':
     case 'context_exhausted':
     case 'turn_limit_exhausted':
-    case 'content_filter':
       return { kind: errorKind, can_auto_retry: false, can_user_resume: false };
     default:
       errorKind satisfies never;

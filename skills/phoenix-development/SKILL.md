@@ -79,7 +79,6 @@ A red broad check is evidence to classify, not permission to ignore it or to fix
 | Browser interaction | `agent-browser`; exploratory QA → `dogfood` |
 | Allium behavior work | `allium:elicit`, `allium:distill`, or `allium:propagate` |
 | spEARS v2/spec migration | `spears`, `spears-v2-migrate` |
-| Production deploy/diagnosis | `phoenix-deployment` |
 | Release | `phoenix-release` |
 | React performance campaign | `phoenix-perf-preflight` then the perf workflow |
 | Crate extraction | `phoenix-extract-crate` |

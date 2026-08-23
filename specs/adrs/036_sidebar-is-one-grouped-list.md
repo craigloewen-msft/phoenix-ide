@@ -1,4 +1,4 @@
-# ADR-033: The sidebar is one grouped list, not a tree over a filtered list
+# ADR-036: The sidebar is one grouped list, not a tree over a filtered list
 
 - **Status:** Accepted
 - **Date:** 2026-06-18

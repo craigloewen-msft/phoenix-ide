@@ -15,12 +15,10 @@ import {
 import { api } from '../api';
 import type { AboutResourcesSnapshot } from '../generated/AboutResourcesSnapshot';
 import type { DeploymentInfo } from '../generated/DeploymentInfo';
-import type { ReleaseUpdateSnapshot } from '../generated/ReleaseUpdateSnapshot';
 import type { DeploymentDiskInfo } from '../generated/DeploymentDiskInfo';
 import type { DiskSize } from '../generated/DiskSize';
 import type { ManagedProcessRow } from '../generated/ManagedProcessRow';
 import type { ManagedResourceCategory } from '../generated/ManagedResourceCategory';
-import { ReleaseUpdatePanel } from './ReleaseUpdatePanel';
 import './AboutDeploymentPage.css';
 
 const RESOURCE_POLL_MS = 1_000;
@@ -138,29 +136,7 @@ function diskSizeLabel(size: DiskSize): string {
   }
 }
 
-function installationOwnershipPresentation(
-  ownership: DeploymentInfo['installation_ownership'],
-): { label: string; detail: string; tone: 'managed' | 'neutral' | 'warning' } {
-  switch (ownership.kind) {
-    case 'launchd_managed':
-      return { label: 'Managed by launchd', detail: 'Kingdom proved launchd owns this process.', tone: 'managed' };
-    case 'systemd_managed':
-      return { label: 'Managed by systemd', detail: 'Kingdom proved systemd owns this process.', tone: 'managed' };
-    case 'bare_supervisor_managed':
-      return { label: 'Managed by Kingdom supervisor', detail: 'Kingdom proved its bare Linux supervisor owns this process.', tone: 'managed' };
-    case 'development':
-      return { label: 'Development instance', detail: 'Production service management does not apply to this local development instance.', tone: 'neutral' };
-    case 'unmanaged':
-      return { label: 'Running without a proven manager', detail: ownership.reason, tone: 'neutral' };
-    case 'ambiguous':
-      return { label: 'Runtime manager is ambiguous', detail: ownership.reason, tone: 'warning' };
-    case 'unsupported':
-      return { label: 'Runtime manager unsupported', detail: `Kingdom cannot manage this process on ${ownership.platform}.`, tone: 'neutral' };
-  }
-}
-
 function DeploymentSummary({ info }: { info: DeploymentInfo }) {
-  const ownership = installationOwnershipPresentation(info.installation_ownership);
   const access = info.local_access
     ? {
         label: 'Viewing locally',
@@ -183,12 +159,6 @@ function DeploymentSummary({ info }: { info: DeploymentInfo }) {
         <code aria-label={`Running git commit ${info.build.git_sha}`} title={info.build.git_sha}>{info.build.git_sha}</code>
       </div>
       <div className="about-deployment-summary__facts">
-        <div className="about-deployment-summary__fact">
-          <span className={`about-deployment-summary__badge about-deployment-summary__badge--${ownership.tone}`}>
-            {ownership.label}
-          </span>
-          <p>{ownership.detail}</p>
-        </div>
         <div className="about-deployment-summary__fact">
           <span className={`about-deployment-summary__badge about-deployment-summary__badge--${access.tone}`}>
             {access.label}
@@ -651,17 +621,12 @@ export function AboutDeploymentPage() {
   const [diskLoading, setDiskLoading] = useState(true);
   const [expandedWorktrees, setExpandedWorktrees] = useState(false);
   const [cleanupError, setCleanupError] = useState<string | null>(null);
-  const [pendingDeploymentSignal, setPendingDeploymentSignal] = useState(0);
   const [cleanupPath, setCleanupPath] = useState<string | null>(null);
   const [resources, setResources] = useState<ResourceState>(EMPTY_RESOURCES);
   const resourcesInFlightRef = useRef(false);
   const resourcesTimerRef = useRef<number | null>(null);
   const resourcesMountedRef = useRef(false);
   const resourcesGenerationRef = useRef(0);
-  const identityRefreshRef = useRef<string | null>(null);
-  const infoRef = useRef<DeploymentInfo | null>(null);
-  const pendingDeploymentRefreshRef = useRef<Pick<ReleaseUpdateSnapshot, 'current_version' | 'current_git_sha' | 'installation_ownership'> | null>(null);
-  infoRef.current = info;
   const activeResourceRequestRef = useRef<ActiveResourceRequest | null>(null);
 
   const invalidateActiveResourceRequest = useCallback(() => {
@@ -698,38 +663,6 @@ export function AboutDeploymentPage() {
       setRevealError(e instanceof Error ? e.message : String(e));
     });
   }, []);
-
-  const refreshDeployment = useCallback((snapshot: Pick<ReleaseUpdateSnapshot, 'current_version' | 'current_git_sha' | 'installation_ownership'>) => {
-    const identity = `${snapshot.current_version}:${snapshot.current_git_sha}:${JSON.stringify(snapshot.installation_ownership)}`;
-    const current = infoRef.current;
-    if (!current) {
-      pendingDeploymentRefreshRef.current = snapshot;
-      setPendingDeploymentSignal((value) => value + 1);
-      return;
-    }
-    if (
-      (
-        current.build.version === snapshot.current_version
-        && current.build.git_sha === snapshot.current_git_sha
-        && JSON.stringify(current.installation_ownership) === JSON.stringify(snapshot.installation_ownership)
-      )
-      || identityRefreshRef.current === identity
-    ) return;
-    identityRefreshRef.current = identity;
-    api.deploymentInfo()
-      .then((data) => setInfo(data))
-      .catch((cause) => setError(cause instanceof Error ? cause.message : String(cause)))
-      .finally(() => {
-        if (identityRefreshRef.current === identity) identityRefreshRef.current = null;
-      });
-  }, []);
-
-  useEffect(() => {
-    if (!info || !pendingDeploymentRefreshRef.current) return;
-    const pending = pendingDeploymentRefreshRef.current;
-    pendingDeploymentRefreshRef.current = null;
-    refreshDeployment(pending);
-  }, [info, pendingDeploymentSignal, refreshDeployment]);
 
   const loadDisk = useCallback(() => {
     setDiskLoading(true);
@@ -906,13 +839,10 @@ export function AboutDeploymentPage() {
                 </>
               )}
 
-              <ReleaseUpdatePanel onDeploymentChange={refreshDeployment} />
-
               {info && (
                 <section className="settings-section">
                   <h3 className="settings-section__title">Network &amp; TLS</h3>
                 <Row label="Bind address"><code>{info.network.bind_address}</code></Row>
-                <Row label="Socket activated">{info.network.socket_activated ? 'yes' : 'no'}</Row>
                 {info.network.tls.enabled ? (
                   <>
                     <Row label="TLS">enabled ({info.network.tls.mode})</Row>

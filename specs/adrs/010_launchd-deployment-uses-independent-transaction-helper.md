@@ -1,6 +1,6 @@
 # ADR-010: launchd deployment uses an independent transaction helper
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-035
 - **Date:** 2026-07-13
 - **Affects:** REQ-LDD-001 through REQ-LDD-010
 

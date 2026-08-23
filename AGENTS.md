@@ -201,11 +201,11 @@ keeps the full output so you can dig into whichever lane failed
 
 **Workflow:** `./dev.py up` → make changes → `./dev.py restart` (Rust changes) or save (UI auto-reloads via Vite) → `./dev.py check` → commit
 
-In dev mode, Vite serves `ui/` with hot reload. In production, `ui/dist/` is embedded into the Rust binary via RustEmbed.
+In dev mode, Vite serves `ui/` with hot reload. In a release build, `ui/dist/` is embedded into the Rust binary via RustEmbed.
 
 Each git worktree gets unique ports and a database automatically. Servers orphaned by a deleted worktree are auto-reaped on `./dev.py up`; `./dev.py reap` cleans them on demand (`--dry-run` to preview).
 
-**Logs:** Dev server logs to `phoenix.log` in the project root; the Vite dev server logs to `vite.log` beside it. Production logs to `~/.phoenix-ide/prod.log`.
+**Logs:** Dev server logs to `phoenix.log` in the project root; the Vite dev server logs to `vite.log` beside it.
 
 ⚠️ Do NOT use `cargo run` directly—server needs LLM config from `./dev.py` via `.phoenix-ide.env` and/or `.phoenix-ide.dev.env`
 
@@ -231,7 +231,7 @@ npx agent-browser open http://localhost:8042
 
 ### Commits and pushes
 
-**Agents are authorized to commit in this repo without asking.** Commits are local and reversible; holding working-tree changes uncommitted across a long session costs more than it saves. (`./dev.py prod deploy` does warn loudly about dirty state but builds from HEAD regardless — easy to miss at the end of a long build log.) Commit completed units of work as you go.
+**Agents are authorized to commit in this repo without asking.** Commits are local and reversible; holding working-tree changes uncommitted across a long session costs more than it saves. Commit completed units of work as you go.
 
 Prefer logical splits over a single kitchen-sink commit when concerns are distinct. Use conventional-commit-ish prefixes (`fix:`, `feat:`, `refactor:`, `build:`, `tasks:`, `docs:`) matching the existing log style.
 
@@ -248,16 +248,6 @@ cargo test -- --nocapture        # See println! output
 ```
 
 Property tests live in `**/proptests.rs` files. Run with `cargo test proptests`.
-
-### Production
-
-```bash
-./dev.py prod deploy [version]   # Build + install systemd service
-./dev.py prod status             # Show status
-./dev.py prod stop               # Stop service
-```
-
-Builds static ~9MB binary with embedded UI. Runs on port 8031, database at `~/.phoenix-ide/prod.db`.
 
 ---
 

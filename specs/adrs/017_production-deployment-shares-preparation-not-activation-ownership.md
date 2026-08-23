@@ -1,6 +1,6 @@
 # ADR-017: Production deployment shares preparation but keeps backend-owned activation
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-035
 - **Date:** 2026-07-15
 - **Affects:** REQ-PD-001 through REQ-PD-017
 

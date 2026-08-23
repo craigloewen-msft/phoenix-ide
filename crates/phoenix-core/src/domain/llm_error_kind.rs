@@ -122,23 +122,24 @@ impl LlmErrorKind {
         self.auto_retry_policy().allows_auto_retry()
     }
 
+    /// Mirrors `db_schema::ErrorKind::user_resume_policy` — see its doc comment
+    /// and
+    /// `specs/adrs/034_persisted-conversation-errors-are-resumable-by-construction.md`.
     #[must_use]
     pub fn user_resume_policy(self) -> UserResumePolicy {
         match self {
-            // A usage-limit window resets on a clock boundary ("try again at
-            // 1:01 AM"). Like `ServerOverloaded`, the user can resume once the
-            // window clears, so it is user-resumable even though it is never
-            // *auto*-retried (no point hammering a reset-on-clock quota).
             Self::Auth
             | Self::Network
             | Self::RateLimit
             | Self::ServerError
             | Self::InvalidResponse
             | Self::ServerOverloaded
-            | Self::UsageLimitReached => UserResumePolicy::Resumable,
-            Self::InvalidRequest | Self::ContentFilter | Self::ContextWindowExceeded => {
-                UserResumePolicy::NotResumable
-            }
+            | Self::UsageLimitReached
+            | Self::InvalidRequest
+            | Self::ContentFilter => UserResumePolicy::Resumable,
+            // Routed to `ConvState::ContextExhausted`, never a parent
+            // `ConvState::Error`, so no resume affordance is owed here.
+            Self::ContextWindowExceeded => UserResumePolicy::NotResumable,
         }
     }
 

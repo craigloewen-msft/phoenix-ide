@@ -64,6 +64,27 @@ safety features, letting users choose their level of structure.
 
 ---
 
+### REQ-PROJ-001B: Projects Also Originate from the Dev Folder Scan
+
+WHEN the user's designated dev folder is scanned
+THE SYSTEM SHALL register each discovered repository root as a project
+AND SHALL treat a project so registered as indistinguishable from one registered by
+conversation creation.
+
+WHERE a project was registered by conversation creation and lies outside the designated
+dev folder
+THE SYSTEM SHALL keep it registered and usable.
+
+**Rationale:** Conversation creation alone makes the project list a record of what has
+been opened rather than of what exists, so a repository the user owns but has not yet
+visited is unreachable from any project surface. The scan supplies the missing origin.
+The two origins must converge on one kind of project: a project whose provenance changed
+its capabilities would make "which projects do I have?" answerable only with a caveat.
+See `specs/kingdom/requirements.md` REQ-KGD-010 for what the scan admits, and
+REQ-KGD-011 for how out-of-kingdom projects are presented.
+
+---
+
 ### REQ-PROJ-001A: Suggest Known Projects for New Conversations
 
 WHEN the user opens the new-conversation page

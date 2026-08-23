@@ -5,9 +5,6 @@ import type { DeploymentInfo } from './generated/DeploymentInfo';
 import type { DeploymentDiskInfo } from './generated/DeploymentDiskInfo';
 import type { AboutResourcesSnapshot } from './generated/AboutResourcesSnapshot';
 import type { ManagedWorktreeCleanupResponse } from './generated/ManagedWorktreeCleanupResponse';
-import type { ReleaseUpdateSnapshot } from './generated/ReleaseUpdateSnapshot';
-import type { ReleaseTransactionStatus } from './generated/ReleaseTransactionStatus';
-import type { ApproveReleaseUpdateResponse } from './generated/ApproveReleaseUpdateResponse';
 import type { FileViewerKind } from './generated/FileViewerKind';
 import type { ConversationFileContentResponse } from './generated/ConversationFileContentResponse';
 import type { PutConversationFileResponse } from './generated/PutConversationFileResponse';
@@ -570,6 +567,22 @@ export interface Project {
   main_ref: string;
   created_at: string;
   conversation_count: number;
+}
+
+/** The designated dev folder and the lands discovered in it. */
+export interface KingdomRoot {
+  /** `null` until the user chooses a dev folder. */
+  path: string | null;
+  /** Whether `path` still resolves to a directory on the server. */
+  exists: boolean;
+  /** Projects that are immediate children of the dev folder. */
+  projects: Project[];
+  /**
+   * Projects registered outside the dev folder — typically opened directly as
+   * a conversation cwd. They keep their conversations, so they are surfaced
+   * rather than hidden.
+   */
+  outside: Project[];
 }
 
 export interface PendingSubAgent {
@@ -1388,39 +1401,6 @@ export const api = {
     return resp.json();
   },
 
-  async releaseUpdateSnapshot(refresh = false): Promise<ReleaseUpdateSnapshot> {
-    const resp = await fetch(`/api/release-updates${refresh ? '?refresh=true' : ''}`);
-    if (!resp.ok) throw new Error('Failed to load release update status');
-    return resp.json();
-  },
-
-  async releaseUpdateTransaction(): Promise<ReleaseTransactionStatus> {
-    const resp = await fetch('/api/release-updates/transaction');
-    if (!resp.ok) throw new Error('Failed to load release transaction status');
-    return resp.json();
-  },
-
-  async approveReleaseUpdate(tag: string, commit: string, assetName: string, assetSha256: string): Promise<ApproveReleaseUpdateResponse> {
-    const resp = await fetch('/api/release-updates/approve', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tag, commit, asset_name: assetName, asset_sha256: assetSha256 }),
-    });
-    if (!resp.ok) {
-      let detail = 'Failed to start release update';
-      let code: string | undefined;
-      try {
-        const body = (await resp.json()) as { error?: string; code?: string };
-        if (body.error) detail = body.error;
-        code = body.code;
-      } catch {
-        // keep fallback
-      }
-      throw new ApiResponseError(detail, resp.status, code);
-    }
-    return resp.json();
-  },
-
   async deploymentDiskInfo(): Promise<DeploymentDiskInfo> {
     const resp = await fetch('/api/deployment/disk');
     if (!resp.ok) throw new Error('Failed to load deployment disk info');
@@ -1633,6 +1613,34 @@ export const api = {
   async getProjects(): Promise<Project[]> {
     const resp = await fetch('/api/projects');
     if (!resp.ok) throw new Error('Failed to list projects');
+    return resp.json();
+  },
+
+  async getKingdomRoot(signal?: AbortSignal): Promise<KingdomRoot> {
+    const resp = await fetch('/api/kingdom/root', signal ? { signal } : {});
+    if (!resp.ok) throw new Error('Failed to read the kingdom root');
+    return resp.json();
+  },
+
+  async setKingdomRoot(path: string): Promise<KingdomRoot> {
+    const resp = await fetch('/api/kingdom/root', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path }),
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({})) as { error?: string };
+      throw new Error(err.error ?? 'Failed to set the dev folder');
+    }
+    return resp.json();
+  },
+
+  async rescanKingdom(): Promise<KingdomRoot> {
+    const resp = await fetch('/api/kingdom/rescan', { method: 'POST' });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({})) as { error?: string };
+      throw new Error(err.error ?? 'Failed to rescan the dev folder');
+    }
     return resp.json();
   },
 

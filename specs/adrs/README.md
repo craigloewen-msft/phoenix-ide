@@ -21,16 +21,16 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [007](007_conversation-creation-uses-fenced-reconciliation.md) | Conversation creation uses fenced reconciliation | Accepted | REQ-CCR-002, REQ-CCR-003, REQ-CCR-004, REQ-CCR-005, REQ-CCR-007, REQ-CCR-008, REQ-CCR-010 |
 | [008](008_multi-pr-selection-uses-durable-branch-observations.md) | Multi-PR selection uses durable settled-branch observations plus explicit active-PR targeting | Accepted | REQ-PRA-000, REQ-PRA-000a, REQ-PRA-000b, REQ-PRA-000c, REQ-BASH-010a, REQ-BASH-010b, REQ-BASH-010c |
 | [009](009_shared-demand-driven-resource-observations.md) | Native process metrics use shared demand-driven observation generations | Accepted | REQ-DEPLOY-007a, REQ-PINSP-004, REQ-PINSP-008, REQ-WSUI-006, REQ-WSUI-010 |
-| [010](010_launchd-deployment-uses-independent-transaction-helper.md) | launchd deployment uses an independent transaction helper | Accepted | REQ-LDD-001 through REQ-LDD-010 |
+| [010](010_launchd-deployment-uses-independent-transaction-helper.md) | launchd deployment uses an independent transaction helper | Superseded by ADR-033 | REQ-LDD-001 through REQ-LDD-010 |
 | [011](011_wake-plane-core-uses-registration-receipts-and-durable-runtime-observations.md) | Wake-plane core uses registration receipts and durable runtime observations | Accepted | REQ-WAKE-001, REQ-WAKE-002, REQ-WAKE-003, REQ-WAKE-004, REQ-WAKE-006, REQ-WAKE-008, REQ-WAKE-009, REQ-WAKE-012, REQ-WAKE-013, REQ-WAKE-016, REQ-WAKE-017, REQ-WAKE-018 |
 | [012](012_wake-resume-scheduling-uses-a-durable-acceptance-outbox.md) | Wake-resume scheduling uses a durable acceptance outbox | Accepted | REQ-WAKE-004, REQ-WAKE-005, REQ-WAKE-008, REQ-WAKE-012 |
 | [013](013_durable-workflows-use-normalized-core-and-typed-profiles.md) | Durable workflows use an engine-owned normalized core and typed profiles | Accepted | REQ-DWF-001–003, REQ-DWF-013, REQ-DWF-015–016, wake and creation profiles |
 | [014](014_workflow-cas-and-leased-effect-authority.md) | Workflow transitions use CAS and every claimed effect uses leased authority | Accepted | REQ-DWF-004–012, REQ-DWF-018 |
 | [015](015_observation-receipt-and-runtime-acceptance-are-distinct.md) | Observation, receipt, and runtime acceptance are distinct durable facts | Accepted | REQ-DWF-001–002, REQ-DWF-007, REQ-DWF-012, REQ-DWF-017, profile acceptance |
 | [016](016_durable-workflow-boundaries-include-clients-and-adoption.md) | Durable-workflow boundaries include client acceptance and profile adoption | Accepted | REQ-DWF-013, REQ-DWF-019, REQ-DWF-022, REQ-DWF-029–032, creation acceptance, wake delivery |
-| [017](017_production-deployment-shares-preparation-not-activation-ownership.md) | Production deployment shares preparation but keeps backend-owned activation | Accepted | REQ-PD-001 through REQ-PD-017 |
-| [018](018_release-updates-use-published-release-previews-and-approval-bound-installations.md) | Release updates use published release previews and approval-bound installations | Accepted | REQ-RU-001 through REQ-RU-010 |
-| [019](019_runtime-ownership-requires-positive-evidence.md) | Runtime ownership requires positive evidence | Accepted | REQ-DEPLOY-002A, REQ-RU-004A |
+| [017](017_production-deployment-shares-preparation-not-activation-ownership.md) | Production deployment shares preparation but keeps backend-owned activation | Superseded by ADR-033 | REQ-PD-001 through REQ-PD-017 |
+| [018](018_release-updates-use-published-release-previews-and-approval-bound-installations.md) | Release updates use published release previews and approval-bound installations | Superseded by ADR-033 | REQ-RU-001 through REQ-RU-010 |
+| [019](019_runtime-ownership-requires-positive-evidence.md) | Runtime ownership requires positive evidence | Superseded by ADR-033 | REQ-DEPLOY-002A, REQ-RU-004A |
 | [020](020_durable-workflow-core-matches-one-scheduler-and-durable-acknowledgement.md) | Durable-workflow core matches one scheduler authority and durable acknowledgement | Accepted | REQ-DWF-002, REQ-DWF-006, REQ-DWF-014, REQ-DWF-017, REQ-DWF-029–042, wake and creation profile reshaping |
 | [021](021_coordinator-surface-is-chat-only.md) | The Coordinator surface is chat-only | Accepted | REQ-GR-001, REQ-GR-004, REQ-GR-005, REQ-GR-010, REQ-GR-011 |
 | [022](022_coordinator-uses-relational-evidence.md) | The Coordinator uses bounded relational evidence | Accepted | REQ-GR-001–005, REQ-GR-007–011A |
@@ -44,7 +44,10 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [030](030_review-notes-are-discarded-only-by-explicit-intent.md) | Pending review notes are discarded only by explicit user intent | Accepted | REQ-PF-008, REQ-PF-009, REQ-PF-010, REQ-PF-011, REQ-PF-017 |
 | [031](031_the-dome-uses-host-rootfs-namespaces.md) | The Dome is host-rootfs namespaces, not a container image | Accepted | REQ-DOME-001 through REQ-DOME-015 |
 | [032](032_product-taxonomy-is-kingdom-land-house.md) | The product is a Kingdom, and its taxonomy is Kingdom / Land / House | Accepted | REQ-KGD-001 through REQ-KGD-008 |
-| [033](033_sidebar-is-one-grouped-list.md) | The sidebar is one grouped list, not a tree over a filtered list | Accepted | REQ-PROJ-014, REQ-PROJ-019, REQ-KGD-006, REQ-KGD-007 |
+| [033](033_the-kingdom-root-is-designated-not-inferred.md) | The kingdom root is a dev folder the user designates | Accepted | REQ-KGD-002, REQ-KGD-009 through REQ-KGD-011, REQ-PROJ-001 |
+| [034](034_persisted-conversation-errors-are-resumable-by-construction.md) | A persisted conversation error is resumable by construction | Accepted | REQ-BED-006, REQ-LLM-006, REQ-CONV-021 |
+| [035](035_kingdom-is-a-locally-run-program.md) | Kingdom is a locally-run program, not a managed service | Accepted | REQ-RU-* (retired), REQ-DEPLOY-* (retired), REQ-DEPINFO-* (reduced) |
+| [036](036_sidebar-is-one-grouped-list.md) | The sidebar is one grouped list, not a tree over a filtered list | Accepted | REQ-PROJ-014, REQ-PROJ-019, REQ-KGD-006, REQ-KGD-007 |
 
 ## For agents: which decisions bind your task
 
@@ -80,7 +83,8 @@ Consult the relevant ADRs before starting work of each kind.
 | Adding a local LLM route or exposing model suitability to delegating agents | 029 |
 | Raising the Dome over a project, or admitting a subsystem into it | 031 |
 | Naming a new user-facing surface, or introducing a concept the Kingdom / Land / House taxonomy does not already cover | 032 |
-| Adding a panel, filter, or scope selector to the conversation sidebar | 033 |
+| Classifying an LLM error kind, or gating a recovery affordance on a persisted error state | 034 |
+| Adding a panel, filter, or scope selector to the conversation sidebar | 036 |
 
 ## Decision dependencies
 
@@ -113,7 +117,8 @@ ADR-000 (adopt spEARS v2 for new work)
       │   └── ADR-022 (The Coordinator uses bounded relational evidence)
       ├── ADR-023 (Projects accept taskmd files by default and plain markdown briefs through one task-source seam)
       ├── ADR-029 (Local LLM routes own authentication and delegation metadata)
-      └── ADR-030 (Pending review notes are discarded only by explicit user intent)
+      ├── ADR-030 (Pending review notes are discarded only by explicit user intent)
+      └── ADR-034 (A persisted conversation error is resumable by construction)
 ```
 
 ## Conventions

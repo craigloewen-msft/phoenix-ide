@@ -96,16 +96,16 @@ disclosure: essentials visible by default, details on demand.
 | propose_task | Propose a task file (task-authoring conversations only) | — |
 | MCP tools | Tools exposed by configured MCP servers, registered dynamically at startup | — |
 
-## Production Deployment
+## Running It
 
-Designed to run as a background service: a single static binary that serves the HTTP API with the React UI embedded.
+Kingdom is a program you build and run locally — there is no background
+service, no service-manager integration, and no in-app updater. To move to
+newer code, pull it and rebuild.
 
 ```bash
-./dev.py prod deploy                    # check/build local HEAD, then deploy transactionally
-./dev.py prod deploy --release vX.Y.Z   # deploy a checksummed published release
-./dev.py prod deploy --release latest   # resolve and deploy the latest stable release
-./dev.py prod status                    # backend, runtime identity, and durable transaction
-./dev.py prod stop                      # stop the backend-owned runtime
+./dev.py up        # build and start Kingdom + Vite
+./dev.py restart   # rebuild Rust and relaunch
+./dev.py down      # stop
 ```
 
 ### Optional HTTPS Quick Start
@@ -130,10 +130,9 @@ scp ~/.phoenix-ide/tls-bundles/phoenix-host.internal.tar.gz ssh-host:~/
 
 # On the remote host, from its phoenix-ide repo checkout:
 ./dev.py tls install ~/phoenix-host.internal.tar.gz
-./dev.py prod deploy
 ```
 
-After install, `./dev.py prod deploy` reads `.phoenix-ide.env` and serves
+After install, `./dev.py up` reads `.phoenix-ide.env` and serves
 `https://phoenix-host.internal:8031`. For local development, `./dev.py up
 --https` uses the same default CA directory, keeps the dev UI on the Vite URL,
 and proxies API requests to Phoenix over HTTPS.
@@ -156,15 +155,15 @@ https://github.com/scottopell/phoenix-ide/releases/latest/download/phoenix_ide-<
 ## Environment Variables
 
 Everything Phoenix reads. The server reads its config from the environment at
-startup; `./dev.py` and the production deploy paths populate most of these for
-you (prod reads `.phoenix-ide.env` from the repo root of the checkout you deploy from).
+startup; `./dev.py` populates most of these for you from `.phoenix-ide.env` in
+the repo root.
 
 ### Core server
 
 | Variable | Purpose | Default |
 |----------|---------|---------|
 | `PHOENIX_PORT` | HTTP(S) listen port | `8000` |
-| `PHOENIX_DB_PATH` | SQLite database path. If the path contains `prod`, startup logs "production mode" | `$HOME/.phoenix-ide/phoenix.db` |
+| `PHOENIX_DB_PATH` | SQLite database path | `$HOME/.phoenix-ide/phoenix.db` |
 | `PHOENIX_PASSWORD` | Optional auth password (REQ-AUTH-001). Empty/unset disables password auth | — (disabled) |
 | `RUST_LOG` | `tracing` filter (`info`, `debug`, `phoenix_ide=debug`, …) | env-default filter |
 | `HOME` / `USERPROFILE` | Home dir — used for the default DB path, built-in-skill extraction, working-dir resolution, tmux sockets | OS home; `/tmp` fallback |
@@ -301,8 +300,7 @@ falls back to `LOGNAME`.
 
 | Variable | Purpose |
 |----------|---------|
-| `LISTEN_FDS` / `LISTEN_PID` | systemd-style socket passing — the listening socket survives an in-place binary swap (`./dev.py restart`, `prod deploy`). Managed automatically; the binary clears them after adopting the fd. |
-| launchd `Sockets` / `Listeners` | macOS launchd socket passing — `./dev.py prod deploy` installs an IPv4/v6 dual-stack listener named `Listeners`, and the binary adopts it with `launch_activate_socket`. |
+| `LISTEN_FDS` / `LISTEN_PID` | systemd-style socket passing — the listening socket survives an in-place binary swap (`./dev.py restart`). Managed automatically; the binary clears them after adopting the fd. |
 
 ### Tests only (`cargo test`)
 
@@ -315,8 +313,8 @@ falls back to `LOGNAME`.
 
 | Variable | Purpose |
 |----------|---------|
-| `PHOENIX_PUBLIC_URL` | Display URL shown in `./dev.py prod status` / deploy output |
-| `PHOENIX_VERSION` | Version string `./dev.py` bakes into the systemd/prod env (the server reports its own `CARGO_PKG_VERSION`) |
+| `PHOENIX_PUBLIC_URL` | Display URL shown in `./dev.py` output |
+| `PHOENIX_VERSION` | Version string `./dev.py` bakes into the runtime env (the server reports its own `CARGO_PKG_VERSION`) |
 | `VITE_API_PORT` / `VITE_API_SCHEME` / `VITE_API_PROXY_SECURE` | How the Vite dev server proxies `/api` to Phoenix |
 
 ## API Endpoints
@@ -330,6 +328,5 @@ falls back to `LOGNAME`.
 ## Documentation
 
 - `specs/` — Per-tool and subsystem specs using the [spEARS methodology](SPEARS.md)
-- [LAUNCHD.md](LAUNCHD.md) — macOS launchd deployment and socket activation
-- [TLS.md](TLS.md) — HTTPS, HTTP/2, private CA, and deployment workflow
+- [TLS.md](TLS.md) — HTTPS, HTTP/2, and private CA workflow
 - [AGENTS.md](AGENTS.md) — Agent architecture and conventions

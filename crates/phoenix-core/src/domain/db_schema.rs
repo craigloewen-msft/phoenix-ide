@@ -758,13 +758,16 @@ impl ErrorKind {
     }
 
     /// Policy for a persisted error state accepting a user-triggered `continue`.
+    ///
+    /// Every kind reachable as a parent `ConvState::Error` is `Resumable`,
+    /// because the state machine's user-message arm accepts that state without
+    /// consulting the kind. See
+    /// `specs/adrs/034_persisted-conversation-errors-are-resumable-by-construction.md`;
+    /// the invariant is enforced by
+    /// `every_reachable_parent_error_kind_is_user_resumable`.
     #[must_use]
     pub fn user_resume_policy(&self) -> UserResumePolicy {
         match self {
-            // A usage-limit window resets on a clock boundary ("try again at
-            // 1:01 AM"). Like `ServerOverloaded`, the user can resume once the
-            // window clears, so it is user-resumable even though it is never
-            // *auto*-retried (no point hammering a reset-on-clock quota).
             Self::Auth
             | Self::RateLimit
             | Self::Network
@@ -772,13 +775,17 @@ impl ErrorKind {
             | Self::InvalidResponse
             | Self::ServerOverloaded
             | Self::UsageLimitReached
-            | Self::TimedOut => UserResumePolicy::Resumable,
-            Self::InvalidRequest
+            | Self::TimedOut
+            | Self::InvalidRequest
             | Self::Cancelled
-            | Self::SubAgentError
-            | Self::ContextExhausted
-            | Self::TurnLimitExhausted
-            | Self::ContentFilter => UserResumePolicy::NotResumable,
+            | Self::ContentFilter => UserResumePolicy::Resumable,
+            // Not reachable as a parent `ConvState::Error`: context exhaustion
+            // is intercepted into `ConvState::ContextExhausted`, and the other
+            // two are sub-agent `Failed` kinds. `check_user_message_acceptable`
+            // rejects a user message from each of those states.
+            Self::SubAgentError | Self::ContextExhausted | Self::TurnLimitExhausted => {
+                UserResumePolicy::NotResumable
+            }
         }
     }
 
@@ -1832,12 +1839,12 @@ mod error_kind_tests {
             (
                 InvalidRequest,
                 AutoRetryPolicy::NoAutoRetry,
-                UserResumePolicy::NotResumable,
+                UserResumePolicy::Resumable,
             ),
             (
                 Cancelled,
                 AutoRetryPolicy::NoAutoRetry,
-                UserResumePolicy::NotResumable,
+                UserResumePolicy::Resumable,
             ),
             (
                 SubAgentError,
@@ -1857,7 +1864,7 @@ mod error_kind_tests {
             (
                 ContentFilter,
                 AutoRetryPolicy::NoAutoRetry,
-                UserResumePolicy::NotResumable,
+                UserResumePolicy::Resumable,
             ),
         ];
 

@@ -44,7 +44,7 @@ Before pushing a spec change, run the checklist in `specs/AUTHORING.md`. Timeles
 ./dev.py reap --dry-run
 ```
 
-Every worktree gets isolated ports and a database. Use `phoenix.log` for dev logs. For production operations, invoke `phoenix-deployment` and inspect `~/.phoenix-ide/prod.log`; do not use dev assumptions as production evidence.
+Every worktree gets isolated ports and a database. Use `phoenix.log` for dev logs.
 
 ### Focused validation
 

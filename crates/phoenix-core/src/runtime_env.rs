@@ -155,20 +155,6 @@ impl PhoenixRuntimeEnvironment {
         self.db_path.clone()
     }
 
-    /// Whether this looks like a production deployment. Mirrors the legacy
-    /// `main.rs` heuristic: the resolved db path contains the substring
-    /// `"prod"` (the prod deploy writes to `~/.phoenix-ide/prod.db`).
-    #[must_use]
-    pub fn is_production(&self) -> bool {
-        self.db_path.to_string_lossy().contains("prod")
-    }
-
-    /// `phoenix_home/prod.log` — the production log file.
-    #[must_use]
-    pub fn prod_log_path(&self) -> PathBuf {
-        self.phoenix_home().join("prod.log")
-    }
-
     /// `phoenix_home/codex-auth.json` — where Kingdom stores the ChatGPT/Codex
     /// OAuth credential it captured during in-app login.
     #[must_use]

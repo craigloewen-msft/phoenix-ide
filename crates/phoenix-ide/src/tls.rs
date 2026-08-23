@@ -183,12 +183,10 @@ pub async fn serve_https(
     listener: TcpListener,
     app: Router,
     tls_config: ServerConfig,
-    socket_activated: bool,
 ) -> Result<(), Box<dyn Error>> {
     let local_addr = listener.local_addr()?;
     tracing::info!(
         addr = %local_addr,
-        socket_activated,
         alpn = "h2,http/1.1",
         "Kingdom IDE HTTPS server listening"
     );

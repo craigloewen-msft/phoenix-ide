@@ -9,6 +9,19 @@ interface KingdomData {
   /** Set when the projects list failed; the map cannot be drawn at all. */
   error: string | null;
   /**
+   * The designated dev folder, or null when the user has not chosen one. The
+   * map renders a chooser for null rather than an empty kingdom, because
+   * "no folder chosen" and "folder holds no repos" need different answers.
+   */
+  root: string | null;
+  /** False when a dev folder is set but no longer resolves on the server. */
+  rootExists: boolean;
+  /**
+   * Projects registered outside the dev folder. They are real — each was opened
+   * as a conversation cwd — so they are reported rather than dropped.
+   */
+  outside: Project[];
+  /**
    * Lands whose task read failed, by project id. These still render as plots —
    * the project exists — but are marked unsurveyed rather than shown empty,
    * because "we could not read this land" and "this land has no work" are
@@ -19,7 +32,8 @@ interface KingdomData {
 }
 
 /**
- * Loads the kingdom: every project, plus each project's tasks.
+ * Loads the kingdom: the designated dev folder, the lands found in it, and each
+ * land's tasks.
  *
  * Tasks come from a per-project endpoint, so this fans out one request per
  * land. They are issued together and settled independently: one project with an
@@ -27,6 +41,9 @@ interface KingdomData {
  */
 export function useKingdom(): KingdomData {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [root, setRoot] = useState<string | null>(null);
+  const [rootExists, setRootExists] = useState(true);
+  const [outside, setOutside] = useState<Project[]>([]);
   const [tasksByProjectId, setTasksByProjectId] = useState<Record<string, TaskEntry[]>>({});
   const [unsurveyed, setUnsurveyed] = useState<ReadonlySet<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -43,7 +60,12 @@ export function useKingdom(): KingdomData {
       setError(null);
       let rows: Project[];
       try {
-        rows = await api.getProjects();
+        const kingdomRoot = await api.getKingdomRoot(controller.signal);
+        if (cancelled) return;
+        rows = kingdomRoot.projects;
+        setRoot(kingdomRoot.path);
+        setRootExists(kingdomRoot.exists);
+        setOutside(kingdomRoot.outside);
       } catch {
         if (!cancelled) {
           setError('Could not reach the kingdom.');
@@ -94,9 +116,9 @@ export function useKingdom(): KingdomData {
   );
 
   const kingdom = useMemo(
-    () => buildKingdom(projects, tasksByProjectId, labels),
-    [projects, tasksByProjectId, labels],
+    () => buildKingdom(projects, tasksByProjectId, labels, root),
+    [projects, tasksByProjectId, labels, root],
   );
 
-  return { kingdom, loading, error, unsurveyed, refresh };
+  return { kingdom, loading, error, root, rootExists, outside, unsurveyed, refresh };
 }

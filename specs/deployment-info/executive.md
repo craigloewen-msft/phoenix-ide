@@ -9,10 +9,7 @@ the machine is it using right now?"
 
 **In scope:**
 - Build identity: version, git SHA, uptime, start time
-- Authoritative runtime ownership from live socket-activation or authenticated
-  bare-supervisor evidence
-- Network binding and TLS posture (mode, cert/key/CA paths, auto-mode hosts,
-  socket activation)
+- Network binding and TLS posture (mode, cert/key/CA paths, auto-mode hosts)
 - A live managed-resource monitor with a focused resource endpoint, host and
   managed totals, per-category attribution, per-process rows, and bounded
   client-side recent history
@@ -58,10 +55,9 @@ staying safe to open because ordinary inspection changes nothing.
 |---|---|---|
 | **REQ-DEPLOY-001:** Reach "About this deployment" from settings | Implemented | `ui/src/components/SettingsDropdown.tsx` links to the route rendered by `ui/src/pages/AboutDeploymentPage.tsx`. The page is read-only apart from typed leftover-worktree cleanup actions. |
 | **REQ-DEPLOY-002:** Report build identity and uptime | Implemented | `crates/phoenix-ide/src/api/deployment.rs` builds `BuildInfo` from `env!("CARGO_PKG_VERSION")`, `env!("PHOENIX_GIT_SHA")`, and `crate::hot_restart::{started_at, uptime_secs}`. The UI renders version, git SHA, started time, and uptime. |
-| **REQ-DEPLOY-002A:** Report authoritative runtime ownership | Implemented | `api::installation_ownership` classifies live launchd/systemd socket activation and authenticated bare-supervisor direct-child evidence into one typed snapshot. `/api/deployment` exposes it, and release-update backend eligibility derives from the same value; absent, conflicting, unreadable, development, and unsupported evidence remains explicit. |
-| **REQ-DEPLOY-002B:** Present deployment identity and browser access context | Implemented | The primary deployment summary presents running version/commit, proven ownership, and local-or-remote browser access as separate facts. Remote access retains diagnostics while explaining the host boundary before local-only actions. |
+| **REQ-DEPLOY-002B:** Present deployment identity and browser access context | Implemented | The primary deployment summary presents running version/commit and local-or-remote browser access as separate facts. Remote access retains diagnostics while explaining the host boundary before local-only actions. |
 | **REQ-DEPLOY-002C:** Make diagnostic freshness and refresh scope explicit | Implemented | Deployment facts, visible-page resource observations, and disk inventory show independent freshness/sample times and scope-labeled refresh controls. Failed refreshes retain and label last-good snapshots as stale; absent snapshots are unavailable. |
-| **REQ-DEPLOY-003:** Report network binding and TLS configuration | Implemented | `DeploymentInfo.network` carries bind address, socket activation, and `TlsInfo`; `AboutDeploymentPage` renders plain HTTP explicitly when TLS is disabled and shows cert/key/CA/hosts when enabled. |
+| **REQ-DEPLOY-003:** Report network binding and TLS configuration | Implemented | `DeploymentInfo.network` carries bind address and `TlsInfo`; `AboutDeploymentPage` renders plain HTTP explicitly when TLS is disabled and shows cert/key/CA/hosts when enabled. |
 | **REQ-DEPLOY-004:** Report live managed-resource and host usage | Implemented | `GET /api/about/resources` returns `AboutResourcesSnapshot` with host metrics plus managed totals and category rows. API, Bash process groups, and shell-mode terminal process groups are attributed with native PID/start identity; Browser, tmux-server, and MCP gaps remain explicit with reasons. Per-process proportional-memory failures are debug-logged, and managed totals include both `process_count` and `deduplicated_pid_count`. |
 | **REQ-DEPLOY-004A:** Poll live resource data while the page is visible | Implemented | `ui/src/pages/AboutDeploymentPage.tsx` polls with `RESOURCE_POLL_MS = 1_000`, skips initial, timed, and manual resource fetches while `document.visibilityState !== 'visible'`, triggers an immediate fetch on `visibilitychange` back to visible, skips overlapping automatic polls, lets an explicit user refresh supersede and abort an active sample, and ignores completions from unmounted or obsolete requests. |
 | **REQ-DEPLOY-004B:** Maintain bounded rolling history and rollups | Implemented | The UI keeps up to five minutes of good samples via `appendResourceHistory` and `RESOURCE_HISTORY_RETENTION_MS = 5 * 60 * 1_000`, then derives current/average/peak CPU and memory rollups with `computeResourceRollups`. Charts and summary cards read from that bounded client-side history. |

@@ -9,6 +9,7 @@ const { apiMock } = vi.hoisted(() => ({
     listModels: vi.fn(),
     getEnv: vi.fn(),
     getProjects: vi.fn(),
+    getKingdomRoot: vi.fn(),
     listProjectTasks: vi.fn(),
     validateCwd: vi.fn(),
     listDirectory: vi.fn(),
@@ -53,13 +54,20 @@ describe('NewConversationPage — the kingdom is the ground', () => {
     apiMock.listDirectory.mockResolvedValue({ entries: [] });
     apiMock.listConversations.mockResolvedValue([]);
     apiMock.listArchivedConversations.mockResolvedValue([]);
-    apiMock.getProjects.mockResolvedValue([{
+    const alpha = {
       id: 'proj-a',
       canonical_path: '/home/user/alpha',
       main_ref: 'main',
       created_at: '2024-01-01T00:00:00Z',
       conversation_count: 1,
-    }]);
+    };
+    apiMock.getProjects.mockResolvedValue([alpha]);
+    apiMock.getKingdomRoot.mockResolvedValue({
+      path: '/home/user',
+      exists: true,
+      projects: [alpha],
+      outside: [],
+    });
     apiMock.listProjectTasks.mockResolvedValue({ tasks: [] });
   });
 

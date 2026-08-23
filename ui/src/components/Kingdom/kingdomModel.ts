@@ -3,10 +3,10 @@
  *
  * The metaphor, and what each piece is in real data:
  *
- *   Kingdom  the directory that contains every registered project. Derived as
- *            the deepest common ancestor of the project paths rather than
- *            configured, so it needs no new persistence and follows the user
- *            as they add projects.
+ *   Kingdom  the dev folder the user designates. Its lands are the git repos
+ *            found directly inside it. When no folder has been chosen yet, the
+ *            seat falls back to the deepest common ancestor of whatever
+ *            projects exist so the map still draws something truthful.
  *   Land     one project (a git repo root). Its plot area is sized to the work
  *            it holds, so a busy project reads as a larger settlement.
  *   House    one task. Its state comes from the task's status: settled houses
@@ -52,10 +52,11 @@ export interface House {
   /**
    * Globally-unique house identity.
    *
-   * Task ids come from taskmd filenames and are unique only *within* a project,
-   * so two lands routinely hold different tasks with the same id. Anything that
-   * addresses a house across the whole kingdom (highlighting, selection) must
-   * key on this rather than on `taskId`, or it will act on every land at once.
+   * Derived from the task's file path, which is unique on disk. Task ids are
+   * not: two lands routinely hold different tasks with the same id, and a
+   * single land can too when taskmd ids collide. Anything that addresses a
+   * house (highlighting, selection, React keys) must key on this, or it will
+   * act on several houses at once — or silently drop one.
    */
   uid: string;
   taskId: string;
@@ -85,7 +86,10 @@ export interface Land {
 }
 
 export interface Kingdom {
-  /** Common ancestor directory of every land, or null when there are none. */
+  /**
+   * The kingdom's seat: the designated dev folder, or — when none is set — the
+   * common ancestor of the lands. Null only when there is neither.
+   */
   seat: string | null;
   lands: Land[];
   /** World extent in tile units, for fit-to-view. */
@@ -145,6 +149,12 @@ export function buildKingdom(
   projects: readonly Project[],
   tasksByProjectId: Readonly<Record<string, readonly TaskEntry[]>>,
   labels: ReadonlyMap<string, string>,
+  /**
+   * The designated dev folder. Used verbatim when set: the seat is a fact the
+   * user stated, not one inferred from which projects happen to be registered,
+   * so a single stray project can no longer relocate the whole kingdom.
+   */
+  root?: string | null,
 ): Kingdom {
   const ordered = [...projects].sort((a, b) =>
     a.canonical_path.localeCompare(b.canonical_path),
@@ -165,7 +175,7 @@ export function buildKingdom(
     const tasks = tasksByProjectId[project.id] ?? [];
     const houses: House[] = tasks
       .map((task) => ({
-        uid: `${project.id}:${task.id}`,
+        uid: `${project.id}:${task.path}`,
         taskId: task.id,
         slug: task.slug,
         priority: task.priority,
@@ -208,7 +218,7 @@ export function buildKingdom(
   });
 
   return {
-    seat: commonAncestor(ordered.map((p) => p.canonical_path)),
+    seat: root ?? commonAncestor(ordered.map((p) => p.canonical_path)),
     lands,
     cols: worldCols,
     rows: cursorY + rowHeight,
