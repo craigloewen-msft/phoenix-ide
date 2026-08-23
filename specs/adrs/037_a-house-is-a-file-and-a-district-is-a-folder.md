@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-23
-- **Affects:** REQ-KGD-001, REQ-KGD-003, REQ-KGD-005, REQ-KGD-007, REQ-KGD-008,
-  REQ-KGD-012 through REQ-KGD-016
+- **Affects:** REQ-KGD-001, REQ-KGD-003, REQ-KGD-004, REQ-KGD-005, REQ-KGD-008,
+  REQ-KGD-012 through REQ-KGD-015
 
 ## Context
 
@@ -124,7 +124,7 @@ can declare its targets, the map shows only what is true.
 
 - ADR-032 (the taxonomy this refines), ADR-033 (the designated root), ADR-036 (the
   sidebar as the place tasks are read as a list).
-- `specs/kingdom/requirements.md` — REQ-KGD-012 through REQ-KGD-016 carry the
-  district, zoom, truncation, and agent-over-city rules.
+- `specs/kingdom/requirements.md` — REQ-KGD-012 through REQ-KGD-015 carry the
+  city, level-of-detail, agent-over-city, and effects-not-intentions rules.
 - `cityModel.ts::buildCity` — the pure layout this decision produces.
 - `kingdom::land_city` — the survey endpoint that reads a land's files.

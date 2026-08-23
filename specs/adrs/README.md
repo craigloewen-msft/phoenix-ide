@@ -48,7 +48,7 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [034](034_persisted-conversation-errors-are-resumable-by-construction.md) | A persisted conversation error is resumable by construction | Accepted | REQ-BED-006, REQ-LLM-006, REQ-CONV-021 |
 | [035](035_kingdom-is-a-locally-run-program.md) | Kingdom is a locally-run program, not a managed service | Accepted | REQ-RU-* (retired), REQ-DEPLOY-* (retired), REQ-DEPINFO-* (reduced) |
 | [036](036_sidebar-is-one-grouped-list.md) | The sidebar is one grouped list, not a tree over a filtered list | Accepted | REQ-PROJ-014, REQ-PROJ-019, REQ-KGD-006, REQ-KGD-007 |
-| [037](037_a-house-is-a-file-and-a-district-is-a-folder.md) | A House is a file, and a District is a folder | Accepted | REQ-KGD-001, REQ-KGD-003, REQ-KGD-005, REQ-KGD-007, REQ-KGD-008, REQ-KGD-012 … REQ-KGD-016 |
+| [037](037_a-house-is-a-file-and-a-district-is-a-folder.md) | A House is a file, and a District is a folder | Accepted | REQ-KGD-001, REQ-KGD-003, REQ-KGD-004, REQ-KGD-005, REQ-KGD-008, REQ-KGD-012 … REQ-KGD-015 |
 
 ## For agents: which decisions bind your task
 
@@ -83,7 +83,7 @@ Consult the relevant ADRs before starting work of each kind.
 | Scoping client-side user work (review notes, drafts) to a conversation, or deciding what may discard it | 030 |
 | Adding a local LLM route or exposing model suitability to delegating agents | 029 |
 | Raising the Dome over a project, or admitting a subsystem into it | 031 |
-| Naming a new user-facing surface, or introducing a concept the Kingdom / Land / House taxonomy does not already cover | 032 |
+| Naming a new user-facing surface, or introducing a concept the Kingdom / Land / District / House taxonomy does not already cover | 032, 037 |
 | Classifying an LLM error kind, or gating a recovery affordance on a persisted error state | 034 |
 | Adding a panel, filter, or scope selector to the conversation sidebar | 036 |
 

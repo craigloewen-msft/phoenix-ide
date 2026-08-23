@@ -95,6 +95,8 @@ than a picture of it.
 
 - ADR-031 (The Dome), whose product naming this replaces at the user-facing layer.
   The Dome remains the name of the per-project sandbox mechanism.
+- ADR-037 refines this decision: a House is redefined from a task to a file, and
+  District is added for a folder.
 - `specs/kingdom/requirements.md` — the taxonomy as a standing contract.
 - Code: `buildKingdom`, `commonAncestor`, `houseStateForStatus`, `useKingdom`,
   `KingdomMap`, `KingdomSidebarTree`, `emitKingdomHighlight`.

@@ -5,51 +5,53 @@
 As a developer using Kingdom IDE, I need one consistent spatial vocabulary for my
 workspace so that every surface — map, sidebar, composer, and features not yet
 built — names the same thing the same way, and I can see at a glance where my
-work stands.
+agents are working in my code.
 
 The product is not a list of chats over a list of folders. It is a **kingdom**
-the user is building: territories they hold, and structures rising in them as
-work progresses.
+the user is building: territories they hold, the structures standing in them, and
+the agents at work on those structures.
 
 ## The Taxonomy
 
-Three nouns, in strict containment order. Nothing else is a first-class place.
+Four nouns, in strict containment order. Nothing else is a first-class place.
 
 | Term | What it is to the user | What it is in data |
 | --- | --- | --- |
 | **Kingdom** | The whole workspace — everything the user is building | The dev folder the user designates |
 | **Land** (territory) | One dev project | One project; a git repository root |
-| **House** | One task standing in a land | One task entry; its state derives from the task's status |
+| **District** | One folder inside a land | One directory; districts nest because directories do |
+| **House** | One file standing in a district | One file; its height is its size |
 
-A house is built by work, and its appearance states that work's status:
-
-| House state | Means | Task status |
-| --- | --- | --- |
-| `foundation` | Planned, not started | `ready`, `brainstorming`, and any unrecognised status |
-| `lit` | Being worked right now | `in-progress` |
-| `halted` | Stalled, needs the user | `blocked` |
-| `settled` | Finished | `done`, `wont-do` |
+The taxonomy names *places*. Work and the things that do work keep their plain
+names: an **agent** is an agent and a **task** is a task. See
+[ADR-037](../adrs/037_a-house-is-a-file-and-a-district-is-a-folder.md).
 
 ## Transparency Contract
 
 From any kingdom surface, the user must be able to answer at a glance:
 
 1. Where is my kingdom rooted?
-2. What lands does it hold, and which is busiest?
-3. In each land, what work is standing — and which of it is lit, halted, or merely planned?
-4. Which conversation is building which house?
+2. What lands does it hold, and which has agents at work in it?
+3. In a land, what does the codebase look like — which districts are large, and
+   where does its weight sit?
+4. Which agents are working here, and which files is each one changing?
 
 ## Requirements
 
 ### REQ-KGD-001: One Vocabulary Across Every Surface
 
-WHERE a surface names the workspace, a project, or a task in user-facing prose
-THE SYSTEM SHALL use *kingdom*, *land*, and *house* respectively
+WHERE a surface names the workspace, a project, a folder, or a file in
+user-facing prose
+THE SYSTEM SHALL use *kingdom*, *land*, *district*, and *house* respectively
 AND SHALL NOT introduce a synonym for a concept this taxonomy already names.
 
-WHERE a new feature introduces a place, a container, or a unit of work
+WHERE a new feature introduces a place or a container
 THE SYSTEM SHALL express it in terms of this taxonomy
-OR record in an ADR why the taxonomy cannot express it, before adding a fourth noun.
+OR record in an ADR why the taxonomy cannot express it, before adding a fifth noun.
+
+WHERE a surface names something that acts rather than something that is a place —
+an agent, a task, a conversation —
+THE SYSTEM SHALL use its plain name.
 
 WHERE an identifier is internal — crate name, type name, CSS class, storage key,
 API path —
@@ -58,8 +60,11 @@ THE SYSTEM SHALL be free to keep any naming, as these are not user-facing prose.
 **Rationale:** A metaphor earns its cost only if it is total. A product that says
 "kingdom" on one screen and "workspace" on the next has paid for the metaphor and
 bought nothing. The ADR escape hatch is deliberate but expensive: extending the
-vocabulary is a design decision, not a naming convenience. Internal identifiers are
-excluded because renaming them carries migration cost with no communicative gain.
+vocabulary is a design decision, not a naming convenience. The taxonomy is
+confined to places because that is where it does real work — expressing
+containment; renaming the actors would grow the vocabulary to describe things the
+user already has words for. Internal identifiers are excluded because renaming
+them carries migration cost with no communicative gain.
 
 ---
 
@@ -226,21 +231,100 @@ subtrees on each pointer move.
 
 ### REQ-KGD-008: New Work Appears Without a Reload
 
-WHEN a house appears in a land after the kingdom has first been surveyed
-THE SYSTEM SHALL distinguish it as newly built.
+WHEN an agent's effect on a land changes after the kingdom has first been surveyed
+THE SYSTEM SHALL reflect that change without requiring a reload.
 
 WHEN the user returns to the application after being away
 THE SYSTEM SHALL re-survey the kingdom.
 
-**Rationale:** Tasks are files on disk that agents create while the user is elsewhere,
-so return-to-tab is exactly when the kingdom is most likely stale. Marking arrivals
-only *after* the first survey keeps "the kingdom loaded" from looking identical to
-"twenty tasks were just created".
+**Rationale:** Agents change files while the user is elsewhere, so return-to-tab is
+exactly when the map is most likely stale. Refreshing agent effects and refreshing
+the file tree are separated because they change at different rates: a worktree
+changes continuously while an agent runs, whereas the set of files in a land is
+nearly static, and reading the tree at the pace of the worktree would spend a
+filesystem walk to learn nothing.
+
+---
+
+### REQ-KGD-012: A Land's Contents Are Drawn as a City
+
+WHERE a land is entered
+THE SYSTEM SHALL present its directories as districts and its files as houses
+AND SHALL nest a district within the district that contains it
+AND SHALL size a house by the size of its file
+AND SHALL apply the repository's own ignore rules when surveying it.
+
+WHERE a land is surveyed twice without its contents changing
+THE SYSTEM SHALL produce the same layout.
+
+**Rationale:** The map's purpose is to make a codebase a place, so its structure must
+be the codebase's structure rather than an arrangement that merely looks like one.
+Ignore rules are load-bearing: a repository with a vendored dependency tree would
+otherwise render as that tree rather than as the user's own work. Layout stability
+matters because a survey re-runs — a layout keyed on anything unstable would
+rearrange the city under the user's cursor.
+
+---
+
+### REQ-KGD-013: Detail Is Bounded by What Can Be Read
+
+WHERE the view is too far out for individual houses to be legible
+THE SYSTEM SHALL present districts in summary
+AND SHALL NOT draw individual houses.
+
+WHERE houses are drawn
+THE SYSTEM SHALL draw only those within the view.
+
+**Rationale:** A land holds thousands of files, which is more geometry than a browser
+will draw smoothly and more detail than a person can read at a glance. Both limits
+bind at the same place, so one mechanism serves both: the zoom at which a house
+becomes legible is also the zoom at which few enough are on screen to draw.
+
+---
+
+### REQ-KGD-014: An Agent Is Shown Over the Files It Is Changing
+
+WHERE an agent has changed files in a land
+THE SYSTEM SHALL present that agent above that land's city
+AND SHALL mark the houses it has changed
+AND SHALL present, on request, the list of those files.
+
+WHERE an agent has changed a file that does not stand in the land's city
+THE SYSTEM SHALL still present that agent
+AND SHALL place it over the nearest district that does exist.
+
+WHERE an agent's changes cannot be attributed to it alone
+THE SYSTEM SHALL NOT present those changes as that agent's work.
+
+**Rationale:** This is what the map is for: no other surface answers "where in my
+codebase is each agent working". An agent creating a new file has no house to stand
+on yet but is doing the most visible work there is, so dropping it would hide exactly
+what the user came to see. Attribution is the counterweight — an agent sharing a
+directory with the user's editor and with other agents cannot be credited with that
+directory's changes, and asserting otherwise would put a guess on the map in the same
+form as a fact.
+
+---
+
+### REQ-KGD-015: The Map Shows Effects, Not Intentions
+
+WHERE the system presents what an agent is doing to a land
+THE SYSTEM SHALL derive it from observed changes
+AND SHALL NOT present inferred or predicted file changes.
+
+**Rationale:** Phoenix does not store what an agent intends to touch. A prediction
+drawn from prose would occupy the same canvas as observed fact with no structural way
+for the user to tell them apart, and a map that is sometimes wrong about where work
+is happening is worse than one that shows less. Presenting intent requires an agent
+able to declare it, not an inference layer.
 
 ## Non-Goals
 
 - **One dev folder, not many.** The kingdom has a single root. Projects outside it are
   surfaced (REQ-KGD-011) rather than accommodated by a second root.
-- **No change to task semantics.** Houses render task status; they do not redefine it.
+- **Not a file explorer.** The city shows where work is happening across a codebase;
+  reading and editing a file remain the file explorer's job.
+- **Not a task board.** Tasks are read as a list in the sidebar, which does it better.
+  A task reaches the map only through the agent working it.
 - **Not a lifecycle.** This is vocabulary and presentation, which is why it carries no
   Allium spec.
