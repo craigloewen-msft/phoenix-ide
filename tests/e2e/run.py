@@ -1290,6 +1290,72 @@ def scenario_perf_stream(base_url: str) -> None:
     assert word_count == n, f"expected {n} words from perf stream, got {word_count}"
 
 
+def _poll_for_state(base_url: str, conv_id: str, want: str, timeout: float) -> dict:
+    start = time.monotonic()
+    state = "unknown"
+    while time.monotonic() - start < timeout:
+        data = _get_conv(base_url, conv_id)
+        state = _state_str(data["conversation"]["state"])
+        if state == want:
+            return data
+        time.sleep(0.1)
+    raise TimeoutError(f"conversation never reached {want!r} (last state: {state})")
+
+
+def scenario_bad_request_is_recoverable(base_url: str) -> None:
+    # A bad request must not strand the task. The conversation's error state
+    # accepts a new user message server-side, so the banner's retry and dismiss
+    # affordances (both gated on can_user_resume) must be offered and must work.
+    # See specs/adrs/033_persisted-conversation-errors-are-resumable-by-construction.md.
+    #
+    # [[retry:invalid_request,1]] makes the mock reject the first call for this
+    # conversation with a 400-class error, then serve normally.
+    conv = _new_conv(base_url, "[[retry:invalid_request,1]] go")
+    conv_id = conv["id"]
+
+    errored = _poll_for_state(base_url, conv_id, "error", SCENARIO_TIMEOUT_SECONDS)
+    state = errored["conversation"]["state"]
+    assert state.get("error_kind") == "invalid_request", (
+        f"expected an invalid_request error, got {state!r}"
+    )
+
+    # Dismiss returns the conversation to idle rather than 409-ing. This is the
+    # server-side proxy for the resume policy: the handler rejects with
+    # `non_resumable_error` unless `error_kind.is_user_resumable()`, which is
+    # the same flag the banner's retry/dismiss buttons and composer gate on.
+    dismissed = httpx.post(
+        f"{base_url}/api/conversations/{conv_id}/dismiss-error", timeout=10.0
+    )
+    assert dismissed.status_code == 200, (
+        f"dismissing a bad-request error failed: "
+        f"status={dismissed.status_code}, body={dismissed.text[:500]!r}"
+    )
+    _poll_for_state(base_url, conv_id, "idle", SCENARIO_TIMEOUT_SECONDS)
+
+    # And the task can actually be continued: a follow-up message completes a turn.
+    resumed = httpx.post(
+        f"{base_url}/api/conversations/{conv_id}/chat",
+        json={
+            "text": "[[scenario:plain_text]] continue the task",
+            "images": [],
+            "message_id": str(uuid.uuid4()),
+        },
+        timeout=10.0,
+    )
+    assert resumed.status_code == 200, (
+        f"resuming after a bad request failed: "
+        f"status={resumed.status_code}, body={resumed.text[:500]!r}"
+    )
+    final = _poll_to_idle_with_messages(
+        base_url,
+        conv_id,
+        lambda messages: bool(_agent_text(messages)),
+        "assistant response after resuming from a bad request",
+        timeout=SCENARIO_TIMEOUT_SECONDS,
+    )
+    assert _agent_text(final["messages"]), "expected the resumed turn to produce a response"
+
+
 SCENARIOS = [
     ("list_models", scenario_list_models),
     ("text_streaming", scenario_text_streaming),
@@ -1302,6 +1368,7 @@ SCENARIOS = [
     ("mid_stream_cancel", scenario_mid_stream_cancel),
     ("image_roundtrip", scenario_image_roundtrip),
     ("perf_stream", scenario_perf_stream),
+    ("bad_request_recoverable", scenario_bad_request_is_recoverable),
 ]
 
 

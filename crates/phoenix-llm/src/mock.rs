@@ -357,8 +357,11 @@ fn parse_stall(request: &LlmRequest) -> Option<(usize, u64)> {
 /// `LlmError::<KIND>` (without emitting any tokens) for the first N
 /// `complete_streaming` calls bound to the same conversation; the
 /// (N+1)th call streams the normal scenario. KIND ∈ {`rate_limit`,
-/// `server_error`, `network`} — exactly the retryable subset of
-/// `LlmErrorKind` per `is_retryable` in `llm/error.rs:111`. The
+/// `server_error`, `network`, `invalid_request`} — the retryable subset of
+/// `LlmErrorKind` plus `invalid_request`, which is never auto-retried but is
+/// user-resumable (ADR-033), so `[[retry:invalid_request,1]]` parks the
+/// conversation in a bad-request `Error` on the first call for driving the
+/// banner's retry/dismiss affordances. The
 /// per-conversation attempt counter lives in `RETRY_COUNTS` keyed by
 /// `request.cache_key` (the conversation id at the call site).
 ///
@@ -380,6 +383,7 @@ fn parse_retry(request: &LlmRequest) -> Option<(crate::LlmErrorKind, u32)> {
         "rate_limit" => crate::LlmErrorKind::RateLimit,
         "server_error" => crate::LlmErrorKind::ServerError,
         "network" => crate::LlmErrorKind::Network,
+        "invalid_request" => crate::LlmErrorKind::InvalidRequest,
         _ => return None,
     };
     let n = n_str.trim().parse::<u32>().ok()?.min(MAX_RETRY_N);
@@ -784,9 +788,10 @@ impl LlmService for MockLlmService {
                     crate::LlmErrorKind::RateLimit => LlmError::rate_limit(message),
                     crate::LlmErrorKind::ServerError => LlmError::server_error(message),
                     crate::LlmErrorKind::Network => LlmError::network(message),
-                    // parse_retry only emits the three retryable variants;
+                    crate::LlmErrorKind::InvalidRequest => LlmError::invalid_request(message),
+                    // parse_retry only emits the four kinds matched above;
                     // any other kind escaped its validation and is a bug.
-                    _ => unreachable!("parse_retry only emits retryable kinds"),
+                    _ => unreachable!("parse_retry only emits the kinds matched above"),
                 });
             }
             // attempt > fail_n: fall through to the normal scenario.
