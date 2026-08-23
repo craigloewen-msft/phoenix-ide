@@ -7,6 +7,7 @@ import {
   cullHouses,
   detailLevelForScale,
   houseHeight,
+  indexCity,
   MAX_HOUSE_H,
   MIN_HOUSE_H,
 } from './cityModel';
@@ -145,9 +146,10 @@ describe('agentAnchor', () => {
     surveyed([file('src/a.rs'), file('src/b.rs'), file('docs/c.md')]),
     'land-1',
   );
+  const index = indexCity(city);
 
   it('has no position for an agent that has changed nothing', () => {
-    expect(agentAnchor(city, [])).toBeNull();
+    expect(agentAnchor(index, [])).toBeNull();
   });
 
   /**
@@ -156,7 +158,7 @@ describe('agentAnchor', () => {
    * district keeps it placed instead of dropping it.
    */
   it('places an agent whose changed file does not exist in the tree', () => {
-    const anchor = agentAnchor(city, ['src/brand-new.rs']);
+    const anchor = agentAnchor(index, ['src/brand-new.rs']);
     expect(anchor).not.toBeNull();
 
     const src = city.districts.find((d) => d.path === 'src')!;
@@ -165,7 +167,7 @@ describe('agentAnchor', () => {
   });
 
   it('falls back to the land itself for a new file at an unknown depth', () => {
-    expect(agentAnchor(city, ['brand/new/deep/path.rs'])).not.toBeNull();
+    expect(agentAnchor(index, ['brand/new/deep/path.rs'])).not.toBeNull();
   });
 });
 

@@ -47,8 +47,11 @@ export function useCity(landPath: string | null, landId: string | null): CityDat
         const response = await api.getLandCity(landPath, controller.signal);
         if (cancelled) return;
         setCity(buildCity(response, landId));
-      } catch {
-        if (!cancelled) setError('Could not survey this land.');
+      } catch (error) {
+        if (!cancelled) {
+          console.debug('kingdom: land survey failed', { landPath, error });
+          setError('Could not survey this land.');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }

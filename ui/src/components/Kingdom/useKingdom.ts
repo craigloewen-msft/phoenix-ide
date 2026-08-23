@@ -55,8 +55,11 @@ export function useKingdom(): KingdomData {
         setRoot(kingdomRoot.path);
         setRootExists(kingdomRoot.exists);
         setOutside(kingdomRoot.outside);
-      } catch {
-        if (!cancelled) setError('Could not reach the kingdom.');
+      } catch (error) {
+        if (!cancelled) {
+          console.debug('kingdom: root read failed', error);
+          setError('Could not reach the kingdom.');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }

@@ -5,6 +5,7 @@ import {
   AGENT_HOVER_H,
   cullHouses,
   detailLevelForScale,
+  indexCity,
   type City,
   type CityHouse,
   type District,
@@ -122,14 +123,18 @@ export function CityView({
     return city.houses.filter((h) => focusPaths.has(h.path) && !shown.has(h.uid));
   }, [focusPaths, visibleHouses, city.houses]);
 
+  // Built once per city rather than once per agent: the index is what makes
+  // placing agents linear in the city rather than quadratic.
+  const index = useMemo(() => indexCity(city), [city]);
+
   const positionedAgents = useMemo(
     () =>
       agents
-        .map((agent) => ({ agent, anchor: agentAnchor(city, agent.changedPaths) }))
+        .map((agent) => ({ agent, anchor: agentAnchor(index, agent.changedPaths) }))
         .filter((a): a is { agent: CityAgent; anchor: { x: number; y: number } } =>
           a.anchor !== null,
         ),
-    [agents, city],
+    [agents, index],
   );
 
   const renderHouse = useCallback(

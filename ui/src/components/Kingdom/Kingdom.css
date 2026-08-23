@@ -283,22 +283,6 @@
   flex: 0 0 auto;
 }
 
-.kingdom__legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.kingdom__legend-item::before {
-  content: '';
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  background: currentcolor;
-}
-
 /* --- empty / error -------------------------------------------------------- */
 
 .kingdom--message {

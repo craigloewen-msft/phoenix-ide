@@ -431,6 +431,25 @@ export function cullHouses(
 }
 
 /**
+ * Path lookups into a city, built once and reused.
+ *
+ * An index is a pure function of the city, but rebuilding one per agent turns
+ * placing agents into O(agents × city). Hoisting it into a value the caller
+ * memoises on the city keeps that linear.
+ */
+export interface CityIndex {
+  houseByPath: ReadonlyMap<string, CityHouse>;
+  districtByPath: ReadonlyMap<string, District>;
+}
+
+export function indexCity(city: City): CityIndex {
+  return {
+    houseByPath: new Map(city.houses.map((h) => [h.path, h])),
+    districtByPath: new Map(city.districts.map((d) => [d.path, d])),
+  };
+}
+
+/**
  * Where an agent hovers: over the centre of the files it is changing.
  *
  * A changed path need not correspond to a standing house — an agent that
@@ -444,13 +463,10 @@ export function cullHouses(
  * paths, or an empty city.
  */
 export function agentAnchor(
-  city: City,
+  index: CityIndex,
   changedPaths: readonly string[],
 ): { x: number; y: number } | null {
   if (changedPaths.length === 0) return null;
-
-  const houseByPath = new Map(city.houses.map((h) => [h.path, h]));
-  const districtByPath = new Map(city.districts.map((d) => [d.path, d]));
 
   let sumX = 0;
   let sumY = 0;
@@ -463,7 +479,7 @@ export function agentAnchor(
   };
 
   for (const path of changedPaths) {
-    const house = houseByPath.get(path);
+    const house = index.houseByPath.get(path);
     if (house) {
       const p = isoPoint(house.gx, house.gy);
       add(p.x, p.y);
@@ -474,8 +490,8 @@ export function agentAnchor(
     // always present in a non-empty city, so this terminates.
     const segments = path.split('/');
     segments.pop();
-    while (segments.length >= 0) {
-      const district = districtByPath.get(segments.join('/'));
+    for (;;) {
+      const district = index.districtByPath.get(segments.join('/'));
       if (district) {
         const c = isoPoint(
           district.ox + district.cols / 2,

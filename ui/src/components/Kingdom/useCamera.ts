@@ -120,6 +120,12 @@ export function useCamera(viewportRef: RefObject<HTMLElement | null>): UseCamera
     };
   }, []);
 
+  // The listener reads the camera through a ref rather than closing over it, so
+  // it is attached once. Depending on the camera would detach and re-attach on
+  // every frame of a pan, and a pointerdown arriving during that gap is lost.
+  const cameraRef = useRef(camera);
+  cameraRef.current = camera;
+
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return undefined;
@@ -132,14 +138,14 @@ export function useCamera(viewportRef: RefObject<HTMLElement | null>): UseCamera
         id: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
-        camX: camera.x,
-        camY: camera.y,
+        camX: cameraRef.current.x,
+        camY: cameraRef.current.y,
       };
       setPanning(true);
     };
     el.addEventListener('pointerdown', onDown);
     return () => el.removeEventListener('pointerdown', onDown);
-  }, [viewportRef, camera.x, camera.y]);
+  }, [viewportRef]);
 
   const zoomBy = useCallback((factor: number) => {
     const el = viewportRef.current;

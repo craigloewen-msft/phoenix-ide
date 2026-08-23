@@ -58,20 +58,39 @@ export function KingdomMap({
   // rather than fetched per land, so the kingdom and city views agree about who
   // is working (REQ-KGD-006).
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const loadConversations = useCallback(async () => {
-    try {
-      setConversations(await api.listConversations());
-    } catch {
-      // The map is still drawable without agents; a failed read here means no
-      // markers, not a blank kingdom.
-    }
-  }, []);
 
   useEffect(() => {
-    void loadConversations();
-    const timer = window.setInterval(() => void loadConversations(), 8000);
-    return () => window.clearInterval(timer);
-  }, [loadConversations]);
+    let cancelled = false;
+    // Reads are triggered by both an interval and window focus, so they can
+    // overlap; a sequence number keeps a slow earlier response from landing on
+    // top of a faster later one.
+    let latest = 0;
+
+    const load = async () => {
+      const ticket = ++latest;
+      try {
+        const rows = await api.listConversations();
+        if (cancelled || ticket !== latest) return;
+        setConversations(rows);
+      } catch (error) {
+        // The last-known agents stay on the map: a transient read failure is
+        // not evidence that the agents stopped, and blanking them would report
+        // one as the other.
+        console.debug('kingdom: conversation read failed, keeping last known agents', error);
+      }
+    };
+
+    void load();
+    const timer = window.setInterval(() => void load(), 8000);
+    const onFocus = () => void load();
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, []);
 
   const agents = useCityAgents(focusedLandId, conversations);
 
@@ -104,17 +123,14 @@ export function KingdomMap({
 
   useEffect(() => subscribeKingdomHighlight(setHighlight), []);
 
-  // Re-read the kingdom when the window regains focus: repositories and their
-  // files change on disk while the user is elsewhere, so returning to this page
-  // is exactly when the map is most likely to be stale.
+  // Re-read the kingdom when the window regains focus: repositories change on
+  // disk while the user is elsewhere, so returning to this page is exactly when
+  // the land list is most likely to be stale.
   useEffect(() => {
-    const onFocus = () => {
-      refresh();
-      void loadConversations();
-    };
+    const onFocus = () => refresh();
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, [refresh, loadConversations]);
+  }, [refresh]);
 
   // --- World bounds --------------------------------------------------------
   const bounds = useMemo(() => {
@@ -147,15 +163,23 @@ export function KingdomMap({
 
   // Frame the view once it is first measurable, and whenever its extent changes
   // shape — including when entering or leaving a land, which replaces the world
-  // entirely.
+  // entirely. The origin is part of the signature, not just the size: a world
+  // that moves without resizing still needs re-framing, and comparing size
+  // alone would leave the camera pointed at where it used to be.
   const framedRef = useRef('');
   useEffect(() => {
     if (bounds.width <= 0 || bounds.height <= 0) return;
-    const signature = `${focusedLandId ?? 'kingdom'}:${Math.round(bounds.width)}x${Math.round(bounds.height)}`;
+    const signature = [
+      focusedLandId ?? 'kingdom',
+      Math.round(bounds.minX),
+      Math.round(bounds.minY),
+      Math.round(bounds.width),
+      Math.round(bounds.height),
+    ].join(':');
     if (framedRef.current === signature) return;
     framedRef.current = signature;
     fitAll();
-  }, [focusedLandId, bounds.width, bounds.height, fitAll]);
+  }, [focusedLandId, bounds.minX, bounds.minY, bounds.width, bounds.height, fitAll]);
 
   // A fit computed for one viewport size is wrong at another, and as the page
   // background the map is resized by the sidebar and terminal panes, not only

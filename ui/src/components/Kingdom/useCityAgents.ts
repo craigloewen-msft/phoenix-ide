@@ -111,12 +111,28 @@ export function useCityAgents(
         ids.map(async (id) => {
           try {
             const status = await api.getConversationGitStatus(id, controller.signal);
-            if (status.kind !== 'snapshot') return [id, [] as string[]] as const;
-            return [id, status.changed_paths.map((p) => p.path)] as const;
-          } catch {
+            if (status.kind === 'snapshot') {
+              return [id, status.changed_paths.map((p) => p.path)] as const;
+            }
+            if (status.kind === 'unavailable') {
+              // The server said why; losing that here would make an
+              // unreadable worktree indistinguishable from a clean one.
+              console.debug(
+                'kingdom: no file marks for agent — worktree status unavailable',
+                { conversationId: id, reason: status.reason },
+              );
+            }
+            return [id, [] as string[]] as const;
+          } catch (error) {
             // A worktree that cannot be read yields no marks for this agent.
             // The agent itself still renders if it has a footprint elsewhere;
             // failing the whole read would under-report activity.
+            if (!controller.signal.aborted) {
+              console.debug('kingdom: worktree read failed for agent', {
+                conversationId: id,
+                error,
+              });
+            }
             return [id, [] as string[]] as const;
           }
         }),
