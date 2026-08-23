@@ -655,14 +655,12 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     // rather than init. Must run before any tool spawns a child.
     crate::tools::bash::install_reaper();
 
-    // Log startup context: binary path, version, and whether this looks like a deploy
+    // Log startup context: binary path and version
     let exe_path =
         std::env::current_exe().map_or_else(|_| "unknown".to_string(), |p| p.display().to_string());
-    let is_prod = runtime_env.is_production();
     tracing::info!(
         exe = %exe_path,
         pid = std::process::id(),
-        mode = if is_prod { "production" } else { "development" },
         git_sha = env!("PHOENIX_GIT_SHA"),
         version = env!("CARGO_PKG_VERSION"),
         "Kingdom IDE starting"

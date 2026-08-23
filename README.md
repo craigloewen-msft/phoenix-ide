@@ -163,7 +163,7 @@ the repo root.
 | Variable | Purpose | Default |
 |----------|---------|---------|
 | `PHOENIX_PORT` | HTTP(S) listen port | `8000` |
-| `PHOENIX_DB_PATH` | SQLite database path. If the path contains `prod`, startup logs "production mode" | `$HOME/.phoenix-ide/phoenix.db` |
+| `PHOENIX_DB_PATH` | SQLite database path | `$HOME/.phoenix-ide/phoenix.db` |
 | `PHOENIX_PASSWORD` | Optional auth password (REQ-AUTH-001). Empty/unset disables password auth | — (disabled) |
 | `RUST_LOG` | `tracing` filter (`info`, `debug`, `phoenix_ide=debug`, …) | env-default filter |
 | `HOME` / `USERPROFILE` | Home dir — used for the default DB path, built-in-skill extraction, working-dir resolution, tmux sockets | OS home; `/tmp` fallback |
