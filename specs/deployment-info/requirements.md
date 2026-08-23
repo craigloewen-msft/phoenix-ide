@@ -11,7 +11,7 @@ The page is primarily diagnostic. It changes no server state while reading build
 network, resource, disk, or log facts. The disk section may expose narrowly scoped
 cleanup actions for backend-confirmed leftover Phoenix-managed worktrees. Every
 value it shows is a fact the running process already knows or can measure: build
-identity, runtime ownership, runtime configuration (network binding, TLS), live
+identity, runtime configuration (network binding, TLS), live
 resource usage, on-disk locations with their sizes, and the path to the log file.
 
 Logs are surfaced as a **path only** — the page never renders log contents.
@@ -96,58 +96,22 @@ known-absent value, not a rendering bug.
 
 ---
 
-### REQ-DEPLOY-002A: Report authoritative runtime ownership
-
-THE SYSTEM SHALL expose one typed runtime-ownership snapshot that distinguishes:
-
-- launchd-managed;
-- systemd-managed;
-- bare-supervisor-managed;
-- development;
-- unmanaged;
-- ambiguous evidence; and
-- unsupported platforms.
-
-THE SYSTEM SHALL prove launchd and systemd ownership from the socket-activation
-contract used by the running process rather than from the host operating system,
-PID 1, or installed service artifacts.
-
-ON Linux without socket activation, WHEN a live owner-only Phoenix supervisor
-authenticates as the same user and reports the current process as its verified
-direct child under the compatible protocol, THE SYSTEM SHALL report the runtime
-as bare-supervisor-managed.
-
-WHEN supported ownership evidence is absent, contradictory, unsafe, unreadable,
-or unsupported, THE SYSTEM SHALL preserve the corresponding development,
-unmanaged, ambiguous, or unsupported outcome rather than guessing a managed
-backend.
-
-THE SYSTEM SHALL keep runtime ownership independent from browser locality and
-release-update prerequisites.
-
----
-
 ### REQ-DEPLOY-002B: Present deployment identity and browser access context
 
 THE SYSTEM SHALL present one primary deployment summary containing the running
-version and commit, authoritative runtime ownership, and whether the current
-browser is viewing Phoenix locally or remotely.
+version and commit, and whether the current browser is viewing Phoenix locally
+or remotely.
 
-THE SYSTEM SHALL present runtime ownership, browser locality, and action
-eligibility as separate facts. A remote browser shall retain read-only
-diagnostics while the summary explains that host-local actions are unavailable
-from that browser.
-
-THE SYSTEM SHALL describe development and unmanaged runtimes without implying a
-deployment failure, while preserving ambiguity and unsupported-platform details
-needed for diagnosis.
+THE SYSTEM SHALL present browser locality and action eligibility as separate
+facts. A remote browser shall retain read-only diagnostics while the summary
+explains that host-local actions are unavailable from that browser.
 
 ---
 
 ### REQ-DEPLOY-002C: Make diagnostic freshness and refresh scope explicit
 
 THE SYSTEM SHALL identify the freshness and sample time of deployment facts,
-resource observations, disk inventory, and release information independently.
+resource observations, and disk inventory independently.
 
 WHEN a refresh fails after a successful sample, THE SYSTEM SHALL retain the last
 good value and label it stale rather than removing it. WHEN no successful sample
@@ -162,9 +126,6 @@ disk inventory shall refresh only on their corresponding explicit actions.
 ### REQ-DEPLOY-003: Report network binding and TLS configuration
 
 THE SYSTEM SHALL display the address and port the server is bound to
-
-THE SYSTEM SHALL display whether the listener was provided via socket activation
-versus bound directly
 
 THE SYSTEM SHALL display the TLS configuration:
 
@@ -182,8 +143,7 @@ THE SYSTEM SHALL state plainly that the server is serving plain HTTP
 the TLS posture in one glance. The auto-vs-manual distinction matters because an
 auto self-signed cert explains a browser trust warning that a manual cert would
 not. Surfacing cert/key paths lets the operator find and inspect the actual
-files. Socket activation changes how the process was launched (systemd handed it
-the socket), which is worth knowing when the bind address looks surprising.
+files.
 
 ---
 

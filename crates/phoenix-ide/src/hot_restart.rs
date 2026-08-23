@@ -82,7 +82,11 @@ pub async fn shutdown_signal() {
         _ = sigterm.recv() => "SIGTERM",
         _ = sigint.recv() => "SIGINT",
     };
-    tracing::info!(uptime_secs = uptime_secs(), signal = signal_name, "Shutting down");
+    tracing::info!(
+        uptime_secs = uptime_secs(),
+        signal = signal_name,
+        "Shutting down"
+    );
 }
 
 #[cfg(test)]
