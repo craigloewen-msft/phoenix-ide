@@ -18,7 +18,7 @@ const FRESH_MS = 1400;
 export function KingdomMap({ onChooseLand, onOpenTask }: KingdomMapProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const { kingdom, loading, error, unsurveyed, refresh } = useKingdom();
-  const { camera, panning, zoomBy, fit } = useCamera(viewportRef);
+  const { camera, panning, moved, zoomBy, fit } = useCamera(viewportRef);
   const [highlight, setHighlight] = useState<KingdomHighlight>(null);
 
   useEffect(() => subscribeKingdomHighlight(setHighlight), []);
@@ -100,6 +100,22 @@ export function KingdomMap({ onChooseLand, onOpenTask }: KingdomMapProps) {
     fitAll();
   }, [loading, kingdom.lands.length, bounds.width, bounds.height, fitAll]);
 
+  // A fit computed for one viewport size is wrong at another, and as the page
+  // background the map is resized by the sidebar and terminal panes, not only
+  // by the window. Re-frame on resize, but never over a view the user chose
+  // themselves.
+  const movedRef = useRef(moved);
+  movedRef.current = moved;
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => {
+      if (!movedRef.current) fitAll();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fitAll]);
+
   // --- Highlight resolution ------------------------------------------------
   const { highlightedLandId, highlightedHouseUids } = useMemo(() => {
     if (!highlight) {
@@ -107,6 +123,12 @@ export function KingdomMap({ onChooseLand, onOpenTask }: KingdomMapProps) {
     }
     if (highlight.kind === 'land') {
       return { highlightedLandId: highlight.projectId, highlightedHouseUids: new Set<string>() };
+    }
+    if (highlight.kind === 'house') {
+      return {
+        highlightedLandId: highlight.projectId,
+        highlightedHouseUids: new Set([highlight.houseUid]),
+      };
     }
     const ids = new Set<string>();
     let landId: string | null = highlight.projectId;

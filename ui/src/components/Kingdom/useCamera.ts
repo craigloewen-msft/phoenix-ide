@@ -36,6 +36,15 @@ interface UseCameraResult {
   camera: Camera;
   /** True while a drag-pan is in flight, for cursor affordance. */
   panning: boolean;
+  /**
+   * True once the user has zoomed or panned, and false again after `fit`.
+   *
+   * Auto-framing must not fight the user: a caller that re-fits on viewport
+   * resize would otherwise throw away a pan the moment a neighbouring pane
+   * moved. Gating on this makes "the user has chosen a view" a fact the camera
+   * owns rather than one each caller has to track.
+   */
+  moved: boolean;
   zoomBy: (factor: number) => void;
   fit: (worldW: number, worldH: number, worldMinX: number, worldMinY: number) => void;
 }
@@ -51,6 +60,7 @@ interface UseCameraResult {
 export function useCamera(viewportRef: RefObject<HTMLElement | null>): UseCameraResult {
   const [camera, setCamera] = useState<Camera>({ scale: 1, x: 0, y: 0 });
   const [panning, setPanning] = useState(false);
+  const [moved, setMoved] = useState(false);
   const dragRef = useRef<{ id: number; startX: number; startY: number; camX: number; camY: number } | null>(null);
 
   useEffect(() => {
@@ -64,6 +74,7 @@ export function useCamera(viewportRef: RefObject<HTMLElement | null>): UseCamera
       // a per-notch constant keeps the zoom rate perceptually even across both,
       // and makes zoom-in and zoom-out exact inverses.
       const factor = Math.exp(-event.deltaY * 0.0015);
+      setMoved(true);
       setCamera((prev) =>
         zoomAt(prev, factor, event.clientX - rect.left, event.clientY - rect.top),
       );
@@ -77,6 +88,7 @@ export function useCamera(viewportRef: RefObject<HTMLElement | null>): UseCamera
     const onMove = (event: PointerEvent) => {
       const drag = dragRef.current;
       if (!drag || drag.id !== event.pointerId) return;
+      setMoved(true);
       setCamera((prev) => ({
         ...prev,
         x: drag.camX + (event.clientX - drag.startX),
@@ -125,6 +137,7 @@ export function useCamera(viewportRef: RefObject<HTMLElement | null>): UseCamera
     const el = viewportRef.current;
     const cx = el ? el.clientWidth / 2 : 0;
     const cy = el ? el.clientHeight / 2 : 0;
+    setMoved(true);
     setCamera((prev) => zoomAt(prev, factor, cx, cy));
   }, [viewportRef]);
 
@@ -144,9 +157,10 @@ export function useCamera(viewportRef: RefObject<HTMLElement | null>): UseCamera
         x: el.clientWidth / 2 - (worldMinX + worldW / 2) * scale,
         y: el.clientHeight / 2 - (worldMinY + worldH / 2) * scale,
       });
+      setMoved(false);
     },
     [viewportRef],
   );
 
-  return { camera, panning, zoomBy, fit };
+  return { camera, panning, moved, zoomBy, fit };
 }

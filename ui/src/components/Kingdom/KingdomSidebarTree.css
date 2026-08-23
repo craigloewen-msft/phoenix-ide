@@ -1,0 +1,176 @@
+/* The kingdom tree in the sidebar: seat, lands, and the houses standing in them.
+
+   Rows are dense and monospaced for the paths, matching the sidebar's existing
+   information-density register rather than introducing a second one. */
+
+.kingdom-tree {
+  padding: 8px 8px 4px;
+  border-bottom: 1px solid var(--border-color);
+  flex: 0 0 auto;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.kingdom-tree__seat {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-secondary);
+}
+
+.kingdom-tree__seat:hover,
+.kingdom-tree__seat.active {
+  background: var(--bg-tertiary);
+}
+
+.kingdom-tree__seat-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-purple);
+  flex: 0 0 auto;
+}
+
+.kingdom-tree__seat-path {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kingdom-tree__count {
+  font-size: 10px;
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+
+.kingdom-tree__lands,
+.kingdom-tree__houses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kingdom-tree__land-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 4px;
+  padding-right: 6px;
+}
+
+.kingdom-tree__land-row:hover,
+.kingdom-tree__land-row.active {
+  background: var(--bg-tertiary);
+}
+
+.kingdom-tree__twisty {
+  width: 18px;
+  flex: 0 0 auto;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 10px;
+  padding: 2px 0;
+}
+
+.kingdom-tree__twisty:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.kingdom-tree__land-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.kingdom-tree__land-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kingdom-tree__land-row.active .kingdom-tree__land-name {
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+/* Houses are indented under their land, with a rule that makes the containment
+   visible without a second level of chrome. */
+.kingdom-tree__houses {
+  margin-left: 12px;
+  border-left: 1px solid var(--border-color);
+  padding-left: 6px;
+}
+
+.kingdom-tree__house {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 3px 6px;
+  text-align: left;
+}
+
+.kingdom-tree__house:disabled {
+  cursor: default;
+}
+
+.kingdom-tree__house:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.kingdom-tree__house-slug {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The glyph carries house state, matching the map's colour language: lit work
+   is the only state that emits light, halted work is warning-coloured. */
+.kingdom-tree__house-glyph {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  flex: 0 0 auto;
+  background: var(--text-muted);
+}
+
+.kingdom-tree__house--lit .kingdom-tree__house-glyph {
+  background: var(--accent-yellow);
+  box-shadow: 0 0 6px var(--accent-yellow);
+}
+
+.kingdom-tree__house--halted .kingdom-tree__house-glyph {
+  background: var(--accent-red);
+}

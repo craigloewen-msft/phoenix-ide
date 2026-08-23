@@ -451,15 +451,36 @@
   }
 }
 
-/* The kingdom map on the new-conversation page. A fixed viewport height rather
-   than flex-grow: the composer below it must stay reachable without scrolling
-   past a map that would otherwise absorb all available space. */
-.new-conv-kingdom {
-  height: clamp(280px, 42vh, 520px);
-  margin: 0 0 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  overflow: hidden;
+/* The kingdom as the ground of the new-conversation page (REQ-KGD-005).
+
+   The map fills the page behind the composer rather than occupying a band
+   above it. `.new-conv-main` is transparent to the pointer so drags and wheel
+   zooms land on the map; its children opt back in, so the composer card and
+   the mobile content still receive their own events. Only the main element
+   scrolls, so `data-app-scroll-owner` remains the single scroll container. */
+.new-conv-kingdom-bg,
+.new-conv-kingdom-bg > * {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.new-conv-page > .new-conv-main {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.new-conv-page > .new-conv-main > * {
+  pointer-events: auto;
+}
+
+/* Raised over the map: a near-solid surface plus blur so the composer stays
+   legible against whatever part of the kingdom sits behind it. */
+.new-conv-page > .new-conv-main > .new-conv-card {
+  background: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 40px rgb(0 0 0 / 45%);
 }
 
 .new-conv-kingdom__placeholder {

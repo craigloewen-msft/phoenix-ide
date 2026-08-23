@@ -251,31 +251,29 @@ export function NewConversationPage({ desktopMode }: NewConversationPageProps = 
         </header>
       )}
 
-      <main className="new-conv-main" data-app-scroll-owner>
-        {/* The kingdom: every land and the houses standing in it. Placed above
-            the composer because choosing *where* to work precedes saying what
-            to work on, and clicking a land sets the composer's directory. */}
-        <section className="new-conv-kingdom desktop-only" aria-label="Your kingdom">
-          <Suspense fallback={<div className="new-conv-kingdom__placeholder" />}>
-            <KingdomMap
-              onChooseLand={(path) => {
-                conv.setCwd(path);
-                textareaRef.current?.focus();
-              }}
-              onOpenTask={(land, house) => {
-                // Selecting a standing house sets the land and seeds the
-                // composer with that task, so the map is a way *into* work
-                // rather than a read-only picture of it.
-                conv.setCwd(land.path);
-                handleDraftChange(
-                  `I want to work on task ${house.taskId} (${house.slug}).`,
-                );
-                textareaRef.current?.focus();
-              }}
-            />
-          </Suspense>
-        </section>
+      {/* The kingdom is the ground of this page (REQ-KGD-005): a full-bleed
+          layer behind the composer, which floats over it. Choosing *where* to
+          work precedes saying what to work on, and the map stays interactive
+          around the card so it is a way into work rather than a picture of it. */}
+      <div className="new-conv-kingdom-bg desktop-only" aria-label="Your kingdom">
+        <Suspense fallback={<div className="new-conv-kingdom__placeholder" />}>
+          <KingdomMap
+            onChooseLand={(path) => {
+              conv.setCwd(path);
+              textareaRef.current?.focus();
+            }}
+            onOpenTask={(land, house) => {
+              conv.setCwd(land.path);
+              handleDraftChange(
+                `I want to work on task ${house.taskId} (${house.slug}).`,
+              );
+              textareaRef.current?.focus();
+            }}
+          />
+        </Suspense>
+      </div>
 
+      <main className="new-conv-main" data-app-scroll-owner>
         {/* Desktop: workbench card */}
         <div className="new-conv-card desktop-only">
           <ConversationSettings

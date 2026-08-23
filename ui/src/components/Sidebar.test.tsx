@@ -8,6 +8,7 @@ const { apiMock } = vi.hoisted(() => ({
     codexLoginPreflight: vi.fn(),
     deploymentInfo: vi.fn(),
     getProjects: vi.fn(),
+    listProjectTasks: vi.fn(),
     getLocalServices: vi.fn(),
     archiveConversation: vi.fn(),
     archiveChain: vi.fn(),
@@ -74,6 +75,7 @@ describe('Sidebar — active conversation project filter', () => {
     });
     apiMock.deploymentInfo.mockResolvedValue({ local_access: true });
     apiMock.getLocalServices.mockResolvedValue({ services: [] });
+    apiMock.listProjectTasks.mockResolvedValue({ tasks: [] });
     apiMock.getProjects.mockResolvedValue([
       makeProject('proj-1', '/home/user/one'),
       makeProject('proj-2', '/home/user/two'),
@@ -142,7 +144,7 @@ describe('Sidebar — active conversation project filter', () => {
       expect(container.querySelector('[data-id="active-id"]')).not.toBeNull();
     });
 
-    fireEvent.click(getByRole('button', { name: /two/ }));
+    fireEvent.click(getByRole('button', { name: /^two 1$/ }));
 
     await waitFor(() => {
       expect(localStorage.getItem('phoenix:sidebar-project-filter')).toBe('proj-2');
@@ -203,8 +205,10 @@ describe('Sidebar — active conversation project filter', () => {
       </MemoryRouter>,
     );
 
+    // The land row scopes the sidebar; the kingdom seat row is the way back to
+    // everything. Both carry their conversation count.
     await waitFor(() => {
-      expect(getByRole('button', { name: /All 3/ })).not.toBeNull();
+      expect(getByRole('button', { name: /Kingdom user 3/ })).not.toBeNull();
     });
     expect(getByRole('button', { name: /one 2/ })).not.toBeNull();
     expect(getByRole('button', { name: /two 1/ })).not.toBeNull();

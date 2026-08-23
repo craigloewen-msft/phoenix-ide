@@ -14,16 +14,11 @@ import { subscribeModels } from '../modelsPoller';
 import { ConversationContext } from '../conversation/ConversationContext';
 import { getDisambiguatedPathLabels } from '../utils/conversationIdentity';
 import { useOptionalFileExplorer } from '../hooks/useFileExplorer';
-import { emitKingdomHighlight } from './Kingdom/kingdomHighlight';
+import { KingdomSidebarTree } from './Kingdom/KingdomSidebarTree';
 
 const PROJECT_FILTER_KEY = 'phoenix:sidebar-project-filter';
 const COLLAPSED_DOT_LIMIT = 9;
 const runFileTransition = (transition: () => void) => transition();
-
-function countForProject(conversations: readonly Conversation[], projectId: string | null): number {
-  if (projectId === null) return conversations.length;
-  return conversations.filter((c) => c.project_id === projectId).length;
-}
 
 function collapsedDotConversations(conversations: readonly Conversation[], activeSlug: string | null): readonly Conversation[] {
   if (conversations.length <= COLLAPSED_DOT_LIMIT) return conversations;
@@ -458,39 +453,12 @@ export function Sidebar({
           onPreflightInvalidated={refetchCodexPreflight}
         />
       </div>
-      {projects.length > 0 && (
-        <div className="sidebar-project-scope" aria-label="Project scope">
-          <div className="sidebar-section-label">Projects</div>
-          <div className="project-tabs">
-            <button
-              className={`project-tab ${activeProjectId === null ? 'active' : ''}`}
-              onClick={() => setActiveProjectId(null)}
-              aria-pressed={activeProjectId === null}
-            >
-              <span>All</span>
-              <span className="project-tab-count">{conversations.length}</span>
-            </button>
-            {projects.map(p => {
-              const label = projectLabels.get(p.canonical_path) ?? 'Project';
-              return (
-                <button
-                  key={p.id}
-                  className={`project-tab ${activeProjectId === p.id ? 'active' : ''}`}
-                  onClick={() => setActiveProjectId(p.id)}
-                  // Hovering a project tab lights its whole land on the map.
-                  onMouseEnter={() => emitKingdomHighlight({ kind: 'land', projectId: p.id })}
-                  onMouseLeave={() => emitKingdomHighlight(null)}
-                  title={p.canonical_path}
-                  aria-pressed={activeProjectId === p.id}
-                >
-                  <span>{label}</span>
-                  <span className="project-tab-count">{countForProject(conversations, p.id)}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <KingdomSidebarTree
+        conversations={conversations}
+        activeProjectId={activeProjectId}
+        onSelectLand={setActiveProjectId}
+        onOpenConversation={handleConversationClick}
+      />
       <div className="sidebar-lifecycle-tabs" aria-label="Conversation lifecycle">
         <button
           type="button"
