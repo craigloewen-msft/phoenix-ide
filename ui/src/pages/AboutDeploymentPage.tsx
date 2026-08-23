@@ -843,7 +843,6 @@ export function AboutDeploymentPage() {
                 <section className="settings-section">
                   <h3 className="settings-section__title">Network &amp; TLS</h3>
                 <Row label="Bind address"><code>{info.network.bind_address}</code></Row>
-                <Row label="Socket activated">{info.network.socket_activated ? 'yes' : 'no'}</Row>
                 {info.network.tls.enabled ? (
                   <>
                     <Row label="TLS">enabled ({info.network.tls.mode})</Row>

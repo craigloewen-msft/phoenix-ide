@@ -811,16 +811,12 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
         None => None,
     };
 
-    // Bind (or adopt the systemd socket-activated) listener now, so the
-    // deployment report records the address the server is actually bound to.
-    // Under socket activation PHOENIX_PORT is typically unset and the real
-    // address comes from systemd, not the fallback default.
+    // Bind the listener now, so the deployment report records the address the
+    // server is actually bound to.
     //
-    // The fallback bind IP defaults to 0.0.0.0 (all interfaces) so a
-    // non-socket-activated prod launcher (daemon/launchd) reaches the network.
-    // PHOENIX_BIND_ADDR overrides it with a specific IP; dev sets 127.0.0.1 so
-    // the dev server stays loopback-only and passes the fail-closed guard below
-    // without a password. Under socket activation the fallback isn't used.
+    // The fallback bind IP defaults to 0.0.0.0 (all interfaces). PHOENIX_BIND_ADDR
+    // overrides it with a specific IP; dev sets 127.0.0.1 so the dev server stays
+    // loopback-only and passes the fail-closed guard below without a password.
     let default_ip = IpAddr::from([0, 0, 0, 0]);
     let fallback_ip: IpAddr = std::env::var("PHOENIX_BIND_ADDR")
         .ok()
@@ -839,15 +835,14 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     let fallback_addr = SocketAddr::from((fallback_ip, port));
     tracing::info!(%fallback_addr, "Resolved fallback bind address");
     let listener = hot_restart::get_listener(fallback_addr).await?;
-    let socket_activated = hot_restart::is_socket_activated();
     let bind_address = listener.local_addr().unwrap_or(fallback_addr);
 
     // Fail closed: a Kingdom reachable from outside this host MUST require auth.
-    // The prod systemd socket binds all interfaces, so without a password anyone
-    // on the network can drive an agent that runs arbitrary commands as this
-    // user. Refuse any non-loopback bind unless a password is set. The escape
-    // hatch is for operators who front Kingdom with their own authenticating
-    // proxy and have deliberately accepted that responsibility.
+    // The default bind is all-interfaces, so without a password anyone on the
+    // network can drive an agent that runs arbitrary commands as this user.
+    // Refuse any non-loopback bind unless a password is set. The escape hatch is
+    // for operators who front Kingdom with their own authenticating proxy and
+    // have deliberately accepted that responsibility.
     if password.is_none()
         && !bind_address.ip().is_loopback()
         && std::env::var("PHOENIX_ALLOW_INSECURE_BIND").ok().as_deref() != Some("1")
@@ -856,7 +851,7 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
             "Refusing to start: bound to {bind_address} (non-loopback) with no PHOENIX_PASSWORD. \
              An unauthenticated, network-reachable Kingdom lets anyone run arbitrary commands as this user. \
              Set PHOENIX_PASSWORD, bind to 127.0.0.1, or set PHOENIX_ALLOW_INSECURE_BIND=1 if Kingdom sits behind your own auth proxy. \
-             For a prod deploy, set PHOENIX_PASSWORD in .phoenix-ide.env (the systemd unit reads its environment from there, not your shell)."
+             PHOENIX_PASSWORD can be set in .phoenix-ide.env at the repo root."
         )
         .into());
     }
@@ -977,11 +972,10 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
             ca = loaded_tls.ca_cert_path.as_ref().map(|p| p.display().to_string()),
             "TLS enabled"
         );
-        tls::serve_https(listener, app, loaded_tls.server, socket_activated).await?;
+        tls::serve_https(listener, app, loaded_tls.server).await?;
     } else {
         tracing::info!(
             addr = %listener.local_addr()?,
-            socket_activated,
             "Kingdom IDE server listening"
         );
 
@@ -1032,10 +1026,6 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
     // SHUTDOWN_KILL_GRACE_SECONDS so a stuck D-state child cannot delay
     // shutdown indefinitely.
     crate::tools::bash::shutdown_kill_tree(&bash_handles_for_shutdown).await;
-
-    // After graceful shutdown, check if we should hot restart
-    // (This does not return if hot restart is performed)
-    hot_restart::maybe_perform_hot_restart();
 
     Ok(())
 }

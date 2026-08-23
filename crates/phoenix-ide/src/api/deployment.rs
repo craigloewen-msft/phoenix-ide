@@ -104,7 +104,6 @@ pub struct BuildInfo {
 #[ts(export, export_to = "../../../ui/src/generated/")]
 pub struct NetworkInfo {
     pub bind_address: String,
-    pub socket_activated: bool,
     pub tls: TlsInfo,
 }
 
@@ -328,7 +327,6 @@ pub async fn deployment_info(
 
     let network = NetworkInfo {
         bind_address: cfg.bind_address.to_string(),
-        socket_activated: crate::hot_restart::is_socket_activated(),
         tls: cfg.tls.clone(),
     };
 

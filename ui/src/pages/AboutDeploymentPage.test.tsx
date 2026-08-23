@@ -35,7 +35,6 @@ function deployment(overrides: Partial<DeploymentInfo> = {}): DeploymentInfo {
     },
     network: {
       bind_address: '127.0.0.1:8031',
-      socket_activated: false,
       tls: {
         enabled: false,
         mode: null,
