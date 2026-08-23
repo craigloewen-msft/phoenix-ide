@@ -104,5 +104,4 @@ Print the URL back to the user. Done.
 
 ## Related skills
 
-- `phoenix-deployment` — deploying a built release to production (separate from publishing it on GitHub).
 - `phoenix-development` — `./dev.py up/check` etc., used during the optional pre-release sanity build.
