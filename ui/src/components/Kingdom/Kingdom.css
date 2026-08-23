@@ -166,6 +166,62 @@
   fill: color-mix(in srgb, var(--accent-blue) 16%, var(--bg-tertiary));
 }
 
+/* --- Districts ------------------------------------------------------------
+   One area of the codebase. Ground tone carries churn, so the places work
+   flows through read as worn ground. Opacity is set per-district from the
+   measured churn share rather than through a bucketed class. */
+
+.kingdom-district__ground {
+  fill: var(--accent-blue);
+}
+
+.kingdom-district__edge {
+  fill: none;
+  stroke: var(--border-color);
+  stroke-width: 0.75;
+  opacity: 0.5;
+}
+
+.kingdom-district__name {
+  fill: var(--text-muted);
+  font-size: 8px;
+  font-family: var(--font-mono, monospace);
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.75;
+}
+
+/* --- Overlapping claims ---------------------------------------------------
+   Two live tasks changing the same files. This is the one fact the map
+   reports that no other Phoenix surface does, so it is deliberately the
+   loudest marking on the ground. */
+
+.kingdom-overlap__link {
+  fill: none;
+  stroke: var(--accent-yellow);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  opacity: 0.85;
+}
+
+.kingdom-overlap__marker {
+  fill: var(--accent-yellow);
+  stroke: var(--bg-primary);
+  stroke-width: 1.5;
+}
+
+.kingdom-overlap__count {
+  fill: var(--bg-primary);
+  font-size: 9px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
+}
+
+.kingdom-land--dimmed .kingdom-overlap {
+  opacity: 0.2;
+}
+
 .kingdom-land__name {
   fill: var(--text-primary);
   font-size: 14px;
@@ -326,6 +382,15 @@
   stroke-width: 1.4;
 }
 
+/* Work spread across districts. The dashed ridge says "this building does not
+   belong to one place" without spending a second colour, which state already
+   claims. */
+.kingdom-house--cross-cutting .kingdom-house__ridge {
+  stroke: var(--accent-yellow);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 2;
+}
+
 /* A house that arrived after load rises from its plot once. */
 .kingdom-house--fresh {
   animation: kingdom-raise 700ms cubic-bezier(0.2, 0.8, 0.3, 1);
@@ -377,6 +442,11 @@
 .kingdom__legend-item--foundation::before {
   background: transparent;
   border: 1px dashed var(--text-muted);
+}
+
+.kingdom__legend-item--contested::before {
+  background: var(--accent-yellow);
+  border-radius: 50%;
 }
 
 /* --- empty / error -------------------------------------------------------- */

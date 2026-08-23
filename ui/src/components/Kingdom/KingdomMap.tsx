@@ -215,6 +215,7 @@ export function KingdomMap({ onChooseLand, onOpenTask }: KingdomMapProps) {
         <span className="kingdom__legend-item kingdom__legend-item--halted">Blocked</span>
         <span className="kingdom__legend-item kingdom__legend-item--foundation">Planned</span>
         <span className="kingdom__legend-item kingdom__legend-item--settled">Done</span>
+        <span className="kingdom__legend-item kingdom__legend-item--contested">Same files</span>
       </div>
     </div>
   );

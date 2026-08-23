@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type Project, type TaskEntry } from '../../api';
 import { getDisambiguatedPathLabels } from '../../utils/conversationIdentity';
-import { buildKingdom, type Kingdom } from './kingdomModel';
+import { buildKingdom, type Kingdom, type LandSurvey } from './kingdomModel';
 
 interface KingdomData {
   kingdom: Kingdom;
@@ -19,15 +19,18 @@ interface KingdomData {
 }
 
 /**
- * Loads the kingdom: every project, plus each project's tasks.
+ * Loads the kingdom: every project, its tasks, and its land survey.
  *
- * Tasks come from a per-project endpoint, so this fans out one request per
- * land. They are issued together and settled independently: one project with an
- * unreadable `tasks/` directory must not blank the whole map.
+ * Tasks and surveys come from per-project endpoints, so this fans out two
+ * requests per land. They are issued together and settled independently: one
+ * project with an unreadable `tasks/` directory must not blank the whole map,
+ * and a failed survey must cost only that land's district layout — the land
+ * falls back to a packed grid rather than disappearing.
  */
 export function useKingdom(): KingdomData {
   const [projects, setProjects] = useState<Project[]>([]);
   const [tasksByProjectId, setTasksByProjectId] = useState<Record<string, TaskEntry[]>>({});
+  const [surveysByProjectId, setSurveysByProjectId] = useState<Record<string, LandSurvey>>({});
   const [unsurveyed, setUnsurveyed] = useState<ReadonlySet<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,28 +59,32 @@ export function useKingdom(): KingdomData {
 
       const settled = await Promise.all(
         rows.map(async (project) => {
-          try {
-            const { tasks } = await api.listProjectTasks(
-              project.canonical_path,
-              controller.signal,
-            );
-            return { project, tasks, ok: true as const };
-          } catch {
-            // A project without a tasks/ directory is the common case here, not
-            // an error worth surfacing loudly; it simply has no houses yet.
-            return { project, tasks: [] as TaskEntry[], ok: false as const };
-          }
+          const [tasks, survey] = await Promise.all([
+            api
+              .listProjectTasks(project.canonical_path, controller.signal)
+              .then((r) => ({ tasks: r.tasks, ok: true as const }))
+              // A project without a tasks/ directory is the common case here, not
+              // an error worth surfacing loudly; it simply has no houses yet.
+              .catch(() => ({ tasks: [] as TaskEntry[], ok: false as const })),
+            api
+              .surveyLand(project.canonical_path, controller.signal)
+              .catch(() => null),
+          ]);
+          return { project, ...tasks, survey };
         }),
       );
       if (cancelled) return;
 
       const byId: Record<string, TaskEntry[]> = {};
+      const surveys: Record<string, LandSurvey> = {};
       const failed = new Set<string>();
       for (const entry of settled) {
         byId[entry.project.id] = entry.tasks;
         if (!entry.ok) failed.add(entry.project.id);
+        if (entry.survey) surveys[entry.project.id] = entry.survey;
       }
       setTasksByProjectId(byId);
+      setSurveysByProjectId(surveys);
       setUnsurveyed(failed);
       setLoading(false);
     })();
@@ -94,8 +101,8 @@ export function useKingdom(): KingdomData {
   );
 
   const kingdom = useMemo(
-    () => buildKingdom(projects, tasksByProjectId, labels),
-    [projects, tasksByProjectId, labels],
+    () => buildKingdom(projects, tasksByProjectId, labels, surveysByProjectId),
+    [projects, tasksByProjectId, labels, surveysByProjectId],
   );
 
   return { kingdom, loading, error, unsurveyed, refresh };

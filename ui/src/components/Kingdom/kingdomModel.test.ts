@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Project, TaskEntry } from '../../api';
-import { buildKingdom, commonAncestor, houseStateForStatus } from './kingdomModel';
+import { buildKingdom, commonAncestor, houseStateForStatus, placeClaim } from './kingdomModel';
 
 function project(id: string, path: string): Project {
   return {
@@ -121,5 +121,106 @@ describe('buildKingdom', () => {
       new Map(),
     );
     expect(kingdom.lands[0]!.houses[0]!.conversationSlug).toBe('brave-otter');
+  });
+
+  it('falls back to a packed layout when a land has no survey', () => {
+    // A survey failure must cost only the district layout. Blanking the land
+    // would turn "we could not read the codebase's shape" into "this project
+    // has no work", which are different facts.
+    const kingdom = buildKingdom(
+      [project('p1', '/dev/a')],
+      { p1: [task('1', 'ready'), task('2', 'done')] },
+      new Map(),
+      {},
+    );
+    const land = kingdom.lands[0]!;
+    expect(land.districts).toEqual([]);
+    expect(land.houses).toHaveLength(2);
+    expect(land.cols).toBeGreaterThan(0);
+  });
+});
+
+describe('placeClaim', () => {
+  const districts = ['crates/phoenix-ide', 'crates/phoenix-db', 'ui/src', 'specs/'];
+
+  it('places work in the district holding most of its files', () => {
+    const { district, crossCutting } = placeClaim(
+      ['ui/src/a.tsx', 'ui/src/b.tsx', 'specs/x/req.md'],
+      districts,
+    );
+    expect(district).toBe('ui/src');
+    expect(crossCutting).toBe(false);
+  });
+
+  it('prefers the longest matching district prefix', () => {
+    // `crates/phoenix-db` and a shorter `crates/` prefix both match; picking
+    // the shorter one would file every crate under one district.
+    expect(placeClaim(['crates/phoenix-db/src/lib.rs'], [...districts, 'crates/']).district)
+      .toBe('crates/phoenix-db');
+  });
+
+  it('flags work with no majority district as cross-cutting', () => {
+    const { crossCutting } = placeClaim(
+      ['ui/src/a.tsx', 'crates/phoenix-ide/src/b.rs'],
+      districts,
+    );
+    expect(crossCutting).toBe(true);
+  });
+
+  it('leaves work that has changed nothing unplaced', () => {
+    // A task that has not begun has claimed no ground. Inventing a district
+    // for it would assert a fact the system does not know.
+    expect(placeClaim([], districts)).toEqual({ district: null, crossCutting: false });
+  });
+});
+
+describe('overlapping claims', () => {
+  const survey = (claims: { conversation_slug: string; paths: string[] }[]) => ({
+    districts: [{ name: 'ui/src', churn: 10, files: 20 }],
+    claims,
+  });
+
+  it('reports two live tasks that change the same file', () => {
+    // The one fact this map surfaces that no other Phoenix surface does.
+    const kingdom = buildKingdom(
+      [project('p1', '/dev/a')],
+      {
+        p1: [
+          task('1', 'in-progress', { conversation_slug: 'otter' }),
+          task('2', 'in-progress', { conversation_slug: 'badger' }),
+        ],
+      },
+      new Map(),
+      {
+        p1: survey([
+          { conversation_slug: 'otter', paths: ['ui/src/a.tsx', 'ui/src/b.tsx'] },
+          { conversation_slug: 'badger', paths: ['ui/src/b.tsx', 'ui/src/c.tsx'] },
+        ]),
+      },
+    );
+
+    const overlaps = kingdom.lands[0]!.overlaps;
+    expect(overlaps).toHaveLength(1);
+    expect(overlaps[0]!.sharedPaths).toEqual(['ui/src/b.tsx']);
+  });
+
+  it('reports nothing when live tasks change disjoint files', () => {
+    const kingdom = buildKingdom(
+      [project('p1', '/dev/a')],
+      {
+        p1: [
+          task('1', 'in-progress', { conversation_slug: 'otter' }),
+          task('2', 'in-progress', { conversation_slug: 'badger' }),
+        ],
+      },
+      new Map(),
+      {
+        p1: survey([
+          { conversation_slug: 'otter', paths: ['ui/src/a.tsx'] },
+          { conversation_slug: 'badger', paths: ['ui/src/c.tsx'] },
+        ]),
+      },
+    );
+    expect(kingdom.lands[0]!.overlaps).toEqual([]);
   });
 });

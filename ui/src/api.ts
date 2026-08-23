@@ -970,6 +970,28 @@ export interface TaskEntry {
   conversation_slug?: string;
 }
 
+/** One region of a land's codebase, sized by the work flowing through it. */
+export interface SurveyDistrict {
+  name: string;
+  /** Distinct file-touches over recent history. */
+  churn: number;
+  /** Tracked files currently under this district. */
+  files: number;
+}
+
+/** What one live work-scope has changed relative to its base. */
+export interface SurveyClaim {
+  conversation_slug: string;
+  task_id?: string;
+  paths: string[];
+}
+
+/** A land's shape plus every live claim on it. */
+export interface LandSurveyResponse {
+  districts: SurveyDistrict[];
+  claims: SurveyClaim[];
+}
+
 /** Lightweight task status counts for the Tasks panel's collapsed header. */
 export interface TaskCountResponse {
   active: number;
@@ -2164,6 +2186,16 @@ export const api = {
       signal ? { signal } : {},
     );
     if (!resp.ok) throw new Error('Failed to list tasks');
+    return resp.json();
+  },
+
+  /** Survey a land: its districts, and what live work has claimed of them. */
+  async surveyLand(cwd: string, signal?: AbortSignal): Promise<LandSurveyResponse> {
+    const resp = await fetch(
+      `/api/kingdom/survey?cwd=${encodeURIComponent(cwd)}`,
+      signal ? { signal } : {},
+    );
+    if (!resp.ok) throw new Error('Failed to survey land');
     return resp.json();
   },
 

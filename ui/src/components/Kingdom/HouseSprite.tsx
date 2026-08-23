@@ -35,9 +35,15 @@ export const HouseSprite = memo(function HouseSprite({
     dimmed ? 'kingdom-house--dimmed' : '',
     highlighted ? 'kingdom-house--highlighted' : '',
     fresh ? 'kingdom-house--fresh' : '',
+    house.crossCutting ? 'kingdom-house--cross-cutting' : '',
   ].filter(Boolean).join(' ');
 
-  const label = `${house.slug} - ${house.status} (${house.priority})`;
+  // Where the work lands is part of what a house is, so it belongs in the
+  // accessible label rather than only in the visual placement.
+  const place = house.district
+    ? `${house.crossCutting ? 'spans' : 'in'} ${house.district}, ${house.claimedFiles} ${house.claimedFiles === 1 ? 'file' : 'files'}`
+    : 'no ground claimed yet';
+  const label = `${house.slug} - ${house.status} (${house.priority}) - ${place}`;
   const activate = () => onSelect(house);
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {

@@ -1,6 +1,6 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { HouseSprite } from './HouseSprite';
-import { isoPoint, TILE_H, TILE_W, type House, type Land } from './kingdomModel';
+import { isoPoint, stagingShape, TILE_H, TILE_W, type House, type Land } from './kingdomModel';
 
 interface LandPlotProps {
   land: Land;
@@ -14,11 +14,12 @@ interface LandPlotProps {
 }
 
 /**
- * One project, drawn as a plot of ground carrying its tasks.
+ * One project, drawn as a plot of ground carrying its districts and tasks.
  *
- * The ground is drawn as a single diamond rather than per-tile cells: at the
- * zoom levels where a whole kingdom is visible, a tile grid becomes visual
- * noise that competes with the houses, which are the actual content.
+ * District ground is drawn as filled diamonds whose tone carries churn, so the
+ * parts of the codebase that work flows through read as worn ground. Wear is
+ * on the ground rather than on elevation because building height already
+ * encodes priority; two signals on one channel would make both unreadable.
  */
 export const LandPlot = memo(function LandPlot({
   land, dimmed, highlighted, unsurveyed, highlightedHouseUids, freshHouseUids,
@@ -38,12 +39,31 @@ export const LandPlot = memo(function LandPlot({
 
   const ground = `M${north.x} ${north.y} L${east.x} ${east.y} L${south.x} ${south.y} L${west.x} ${west.y} Z`;
 
-  // The next free grid cell, where a newly built house would appear. Showing it
-  // makes "add a task here" a place on the map rather than a button elsewhere.
-  const nextIndex = land.houses.length;
+  // Houses are positioned by district rather than by array index, so array
+  // order no longer matches screen depth. Painter's algorithm needs the
+  // southern-most building drawn last, or a house will punch through the one
+  // in front of it.
+  const drawOrder = useMemo(
+    () => [...land.houses].sort((a, b) => a.gy + a.gx - (b.gy + b.gx)),
+    [land.houses],
+  );
+
+  const houseByUid = useMemo(
+    () => new Map(land.houses.map((house) => [house.uid, house])),
+    [land.houses],
+  );
+
+  // A newly built house lands in the staging quarter: it has claimed nothing
+  // yet, which is exactly where unplaced work belongs.
+  const stagingCount = land.houses.filter((house) => house.district === null).length;
+  const { cols: stagingCols, top: stagingTop } = stagingShape(
+    land.districts,
+    stagingCount,
+    land.cols,
+  );
   const nextCell = isoPoint(
-    (nextIndex % land.cols) + pad + 0.5,
-    Math.floor(nextIndex / land.cols) + pad + 0.5,
+    (stagingCount % stagingCols) + pad + 0.5,
+    stagingTop + Math.floor(stagingCount / stagingCols) + pad + 0.5,
   );
 
   const labelAt = isoPoint(w / 2, 0);
@@ -57,6 +77,48 @@ export const LandPlot = memo(function LandPlot({
   return (
     <g className={cls} transform={`translate(${origin.x} ${origin.y})`}>
       <path className="kingdom-land__ground" d={ground} />
+
+      {/* District ground, drawn before the edge so the land's outline stays on
+          top of its interior regions. */}
+      {land.districts.map((district) => {
+        const dOrigin = isoPoint(district.ox + pad, district.oy + pad);
+        const dN = isoPoint(0, 0);
+        const dE = isoPoint(district.cols, 0);
+        const dS = isoPoint(district.cols, district.rows);
+        const dW = isoPoint(0, district.rows);
+        const centre = isoPoint(district.cols / 2, district.rows / 2);
+        return (
+          <g
+            key={district.name}
+            className="kingdom-district"
+            transform={`translate(${dOrigin.x} ${dOrigin.y})`}
+          >
+            <title>
+              {`${district.name} — ${district.files} ${district.files === 1 ? 'file' : 'files'}, ${district.churn} recent changes`}
+            </title>
+            <path
+              className="kingdom-district__ground"
+              d={`M${dN.x} ${dN.y} L${dE.x} ${dE.y} L${dS.x} ${dS.y} L${dW.x} ${dW.y} Z`}
+              // Wear is a continuous value, so it drives opacity directly
+              // rather than through a bucketed class.
+              style={{ opacity: 0.12 + district.wear * 0.5 }}
+            />
+            <path
+              className="kingdom-district__edge"
+              d={`M${dN.x} ${dN.y} L${dE.x} ${dE.y} L${dS.x} ${dS.y} L${dW.x} ${dW.y} Z`}
+            />
+            <text
+              className="kingdom-district__name"
+              textAnchor="middle"
+              x={centre.x}
+              y={centre.y}
+            >
+              {district.name}
+            </text>
+          </g>
+        );
+      })}
+
       <path className="kingdom-land__edge" d={ground} />
 
       <g className="kingdom-land__banner" transform={`translate(${labelAt.x} ${labelAt.y - 26})`}>
@@ -68,9 +130,44 @@ export const LandPlot = memo(function LandPlot({
         </text>
       </g>
 
-      {/* Buildings are emitted in grid order so painter's-algorithm depth is
-          correct: a building further south must overlap the one behind it. */}
-      {land.houses.map((house) => {
+      {/* Contested ground: a line between two houses whose work touches the
+          same files. Drawn under the buildings so it reads as ground marking
+          rather than as something standing on it. */}
+      {land.overlaps.map((overlap) => {
+        const a = houseByUid.get(overlap.aUid);
+        const b = houseByUid.get(overlap.bUid);
+        if (!a || !b) return null;
+        const pa = isoPoint(a.gx + pad + 0.5, a.gy + pad + 0.5);
+        const pb = isoPoint(b.gx + pad + 0.5, b.gy + pad + 0.5);
+        const count = overlap.sharedPaths.length;
+        return (
+          <g key={`${overlap.aUid}~${overlap.bUid}`} className="kingdom-overlap">
+            <title>
+              {`${a.slug} and ${b.slug} both change ${count} ${count === 1 ? 'file' : 'files'}:\n${overlap.sharedPaths.slice(0, 8).join('\n')}${count > 8 ? `\n… and ${count - 8} more` : ''}`}
+            </title>
+            <path
+              className="kingdom-overlap__link"
+              d={`M${pa.x} ${pa.y} L${pb.x} ${pb.y}`}
+            />
+            <circle
+              className="kingdom-overlap__marker"
+              cx={(pa.x + pb.x) / 2}
+              cy={(pa.y + pb.y) / 2}
+              r={7}
+            />
+            <text
+              className="kingdom-overlap__count"
+              textAnchor="middle"
+              x={(pa.x + pb.x) / 2}
+              y={(pa.y + pb.y) / 2 + 3}
+            >
+              {count}
+            </text>
+          </g>
+        );
+      })}
+
+      {drawOrder.map((house) => {
         const p = isoPoint(house.gx + pad + 0.5, house.gy + pad + 0.5);
         return (
           <HouseSprite
