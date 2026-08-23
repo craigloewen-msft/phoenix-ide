@@ -713,6 +713,49 @@ pub struct TaskAvailabilityResponse {
     pub available: bool,
 }
 
+/// Query parameters for surveying a land's shape and live claims.
+#[derive(Debug, Deserialize)]
+pub struct KingdomSurveyQuery {
+    pub cwd: String,
+}
+
+/// What one live work-scope has claimed of the land.
+///
+/// A claim exists only where work has actually touched files. A task with no
+/// changed paths yet has staked nothing, and is deliberately absent rather
+/// than present-and-empty: the map places houses from claims, and inventing a
+/// location for unstarted work would assert a fact the system does not know.
+#[derive(Debug, Serialize)]
+pub struct LandClaim {
+    /// Conversation working the claim. The map's join key to a house.
+    pub conversation_slug: String,
+    /// Task this scope is working, when it is a Work conversation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
+    /// Changed paths, repo-relative. Carries the whole set rather than a count
+    /// because overlap between two claims is computed by intersecting these.
+    pub paths: Vec<String>,
+}
+
+/// One region of a land, sized by the work that flows through it.
+#[derive(Debug, Serialize)]
+pub struct SurveyDistrict {
+    pub name: String,
+    /// Distinct file-touches over recent history. Drives ground wear.
+    pub churn: u32,
+    /// Tracked files currently under this district.
+    pub files: u32,
+}
+
+/// A land's shape plus every live claim on it.
+#[derive(Debug, Serialize)]
+pub struct KingdomSurveyResponse {
+    /// Busiest first. Empty for a repo with no commits, which is a land that
+    /// exists but has no shape yet.
+    pub districts: Vec<SurveyDistrict>,
+    pub claims: Vec<LandClaim>,
+}
+
 /// Query parameters for listing project task files before a conversation exists.
 #[derive(Debug, Deserialize)]
 pub struct ProjectTasksQuery {

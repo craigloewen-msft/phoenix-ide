@@ -141,7 +141,7 @@ pub(crate) fn blob_byte_len(worktree: &Path, oid: &str) -> Option<u64> {
 /// Review diffs are taken against this commit rather than against the
 /// comparator ref directly, so that base-branch commits the agent has not
 /// merged in do not show up as the user's work to review.
-fn merge_base(worktree: &Path, comparator: &str) -> String {
+pub(crate) fn merge_base(worktree: &Path, comparator: &str) -> String {
     run_git(worktree, &["merge-base", comparator, "HEAD"])
         .map(|s| s.trim().to_string())
         .unwrap_or_else(|_| comparator.to_string())

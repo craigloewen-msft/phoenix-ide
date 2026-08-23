@@ -31,12 +31,13 @@ use super::types::{
     ConversationMessagesAroundResponse, ConversationMetaResponse, ConversationResponse,
     ConversationWithMessagesResponse, CreateConversationRequest, CredentialStatusApi,
     DirectoryEntry, ErrorResponse, ExpansionErrorResponse, FileEntry, FileSearchEntry,
-    FileSearchQuery, FileSearchResponse, FileViewerKind, ListDirectoryResponse, ListFilesResponse,
-    MkdirResponse, ModelsResponse, NotificationSettingsRequest, ProjectFileSearchQuery,
-    ProjectSkillsQuery, ProjectTasksQuery, ReadFileResponse, ReconcileAcceptedMessagesRequest,
-    ReconcileAcceptedMessagesResponse, RenameRequest, SkillEntry, SkillsResponse, SuccessResponse,
-    SuggestRequest, SuggestResponse, SystemPromptResponse, TaskCountQuery, TaskCountResponse,
-    TaskEntry, TasksResponse, UpgradeModelRequest, ValidateCwdResponse,
+    FileSearchQuery, FileSearchResponse, FileViewerKind, KingdomSurveyQuery, KingdomSurveyResponse,
+    LandClaim, ListDirectoryResponse, ListFilesResponse, MkdirResponse, ModelsResponse,
+    NotificationSettingsRequest, ProjectFileSearchQuery, ProjectSkillsQuery, ProjectTasksQuery,
+    ReadFileResponse, ReconcileAcceptedMessagesRequest, ReconcileAcceptedMessagesResponse,
+    RenameRequest, SkillEntry, SkillsResponse, SuccessResponse, SuggestRequest, SuggestResponse,
+    SurveyDistrict, SystemPromptResponse, TaskCountQuery, TaskCountResponse, TaskEntry,
+    TasksResponse, UpgradeModelRequest, ValidateCwdResponse,
 };
 use super::AppState;
 use crate::api::terminal_ws::{terminal_ws_global_handler, terminal_ws_handler};
@@ -425,6 +426,8 @@ pub fn create_router(state: AppState) -> Router {
         )
         // Project task files available before a conversation exists
         .route("/api/tasks", get(list_project_tasks))
+        // Land shape + live claims, for the kingdom map
+        .route("/api/kingdom/survey", get(survey_kingdom_land))
         // Git utilities
         .route("/api/git/branches", get(list_git_branches))
         .route(
@@ -6979,6 +6982,84 @@ async fn list_project_tasks(
     Ok(Json(TasksResponse {
         tasks: task_entries_for_cwd(&state, &cwd).await,
     }))
+}
+
+/// Surveys a land: the shape of its codebase, and what live work claims of it.
+///
+/// Districts come from the committed tree and are cached by commit SHA. Claims
+/// are working-tree state, so they are read fresh on every survey.
+///
+/// Only non-archived conversations that own a worktree can hold a claim. A
+/// conversation with no worktree has no ground of its own to have changed, and
+/// an archived one is finished work whose worktree may already be gone.
+async fn survey_kingdom_land(
+    State(state): State<AppState>,
+    Query(query): Query<KingdomSurveyQuery>,
+) -> Result<Json<KingdomSurveyResponse>, AppError> {
+    let cwd = std::path::PathBuf::from(&query.cwd);
+    if !cwd.exists() || !cwd.is_dir() {
+        return Err(AppError::BadRequest("Directory does not exist".to_string()));
+    }
+
+    let districts = crate::git_ops::survey::districts(&cwd)
+        .into_iter()
+        .map(|d| SurveyDistrict {
+            name: d.name,
+            churn: d.churn,
+            files: d.files,
+        })
+        .collect();
+
+    let project_id = state
+        .runtime
+        .db()
+        .list_projects()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .find(|p| std::path::Path::new(&p.canonical_path) == cwd)
+        .map(|p| p.id);
+
+    let conversations = state
+        .runtime
+        .db()
+        .list_conversations()
+        .await
+        .unwrap_or_default();
+
+    let mut claims = Vec::new();
+    for conv in conversations {
+        if conv.archived {
+            continue;
+        }
+        let in_land = match project_id.as_deref() {
+            Some(id) => conv.project_id.as_deref() == Some(id),
+            None => std::path::Path::new(&conv.cwd) == cwd,
+        };
+        if !in_land {
+            continue;
+        }
+        let (Some(worktree), Some(base_branch), Some(slug)) = (
+            conv.conv_mode.worktree_path(),
+            conv.conv_mode.base_branch(),
+            conv.slug.as_deref(),
+        ) else {
+            continue;
+        };
+
+        let paths =
+            crate::git_ops::survey::claimed_paths(std::path::Path::new(worktree), base_branch);
+        if paths.is_empty() {
+            continue;
+        }
+        claims.push(LandClaim {
+            conversation_slug: slug.to_string(),
+            task_id: conv.conv_mode.task_id().map(str::to_string),
+            paths,
+        });
+    }
+
+    Ok(Json(KingdomSurveyResponse { districts, claims }))
 }
 
 /// List task files from the conversation's project tasks/ directory.

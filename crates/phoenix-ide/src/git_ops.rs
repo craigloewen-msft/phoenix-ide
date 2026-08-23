@@ -7,6 +7,7 @@
 use std::path::Path;
 
 pub(crate) mod review;
+pub(crate) mod survey;
 
 /// Walks back from `end` until the byte slice `bytes[..end]` is on a
 /// valid UTF-8 character boundary. Used by `run_git_capped` so the
