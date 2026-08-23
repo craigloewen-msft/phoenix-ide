@@ -63,6 +63,19 @@ describe('buildKingdom', () => {
     expect(kingdom.lands[1]!.houses).toHaveLength(1);
   });
 
+  it('seats the kingdom at the designated dev folder, not at what the projects imply', () => {
+    // The whole point of a designated root: a project registered somewhere
+    // unrelated must not drag the seat up to a common ancestor of both.
+    const kingdom = buildKingdom(
+      [project('p1', '/home/me/dev/alpha')],
+      { p1: [] },
+      new Map(),
+      '/home/me/dev',
+    );
+
+    expect(kingdom.seat).toBe('/home/me/dev');
+  });
+
   it('gives lands non-overlapping plots', () => {
     const kingdom = buildKingdom(
       [project('p1', '/dev/alpha'), project('p2', '/dev/beta')],
@@ -106,6 +119,27 @@ describe('buildKingdom', () => {
     const kingdom = buildKingdom(
       [project('p1', '/dev/alpha'), project('p2', '/dev/beta')],
       { p1: [task('22001', 'done')], p2: [task('22001', 'in-progress')] },
+      new Map(),
+    );
+
+    const uids = kingdom.lands.flatMap((l) => l.houses.map((h) => h.uid));
+    expect(uids).toHaveLength(2);
+    expect(new Set(uids).size).toBe(2);
+  });
+
+  it('keeps houses distinct when one land holds two tasks with the same id', () => {
+    // taskmd ids are allocated per repo and do collide in practice, so a house
+    // identity built from the task id is not unique even within one land. A
+    // collision here makes React treat the two houses as one and drop a task
+    // off the map — under-reporting the land's work, silently.
+    const kingdom = buildKingdom(
+      [project('p1', '/dev/alpha')],
+      {
+        p1: [
+          task('00035', 'done', { path: '/dev/alpha/tasks/00035-p1-done--block-contacts.md' }),
+          task('00035', 'done', { path: '/dev/alpha/tasks/00035-p1-done--import-subscribers.md' }),
+        ],
+      },
       new Map(),
     );
 
