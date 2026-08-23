@@ -352,12 +352,11 @@ render isolation keeps a resource change from re-rendering the transcript. The
 
 ---
 
-### REQ-WSUI-011: CLI Client Not a Visualization Surface
+### REQ-WSUI-011: Text Clients Are Not a Visualization Surface
 
-THE `phoenix-client.py` CLI SHALL NOT be required to render the work-scope
+A text-only API client SHALL NOT be required to render the work-scope
 inventory.
 
-**Rationale:** `phoenix-client.py` is a single-file text-stdout client
-(`specs/simple_client/`) with no rich-UI surface. A future `work-scope` CLI
-subcommand could hit the same JSON endpoint (REQ-WSUI-006) for a text dump, but
-that is out of scope here and not a requirement (see `design.md` Non-Goals).
+**Rationale:** the inventory's shape is a rich-UI concern. A text client can
+read the same JSON endpoint (REQ-WSUI-006) for a flat dump, but reproducing the
+visualization is explicitly not required of it.

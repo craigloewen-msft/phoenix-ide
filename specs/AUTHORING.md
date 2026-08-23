@@ -83,7 +83,7 @@ grep -n "type <Name>\|interface <Name>" ui/src/api.ts ui/src/generated/
 Discriminated unions use `type:` as the discriminator (not `phase:`
 / `kind:`). Generated types under `ui/src/generated/` are derived
 from ts-rs; source of truth is the Rust side. Never hand-edit
-generated files — their headers say so, and `./dev.py check` will
+generated files — their headers say so, and `cargo x check` will
 catch drift via `git diff --exit-code -- ui/src/generated/` after
 the Rust tests.
 
@@ -179,7 +179,7 @@ adjacent drift in the same file even if you didn't introduce it.
 ## 9. spEARS v2 artifact shape validates
 
 ```bash
-./dev.py check --lanes spec-shape
+cargo x check
 ```
 
 This validates the shared ADR chain (`specs/adrs/README.md`, `_TEMPLATE.md`, and
@@ -187,10 +187,10 @@ numbered `NNN_<slug>.md` files) and classifies legacy `specs/*/design.md` files
 without treating them as required current artifacts. New specs do not need a
 `design.md`.
 
-## 10. `./dev.py tasks validate` passes
+## 10. Task filenames are canonical
 
 ```bash
-./dev.py tasks validate
+taskmd list
 ```
 
 If the spec change is tied to a new task, validate the task file

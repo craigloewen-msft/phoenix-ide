@@ -28,26 +28,18 @@ at the repo)
 
 ```bash
 # Start everything (backend build + frontend dev server)
-./dev.py up
+cargo x up
 
 # Other lifecycle commands
-./dev.py down        # stop services
-./dev.py restart     # restart services
-./dev.py status      # show running state
-./dev.py check       # pre-commit checks (fmt, clippy, tests)
-
-# Optional: run the dev backend over HTTPS with h2 ALPN enabled
-./dev.py up --https
+cargo x down        # stop services
+cargo x restart     # rebuild Rust, restart the backend
+cargo x status      # show running state
+cargo x check       # pre-commit checks (fmt, clippy, tests, UI)
 ```
 
-
-### Single-shot CLI
-
-```bash
-# Runs via uv — no manual dependency install needed
-./phoenix-client.py -d /tmp "Create hello.txt with 'Hello World'"
-./phoenix-client.py -c <conversation-slug> "Now modify it"
-```
+`cargo x` is the dev CLI in `crates/xtask`. It only adds process supervision
+around the binary: `cargo run -p phoenix_ide` starts a working server on its
+own, reading `.phoenix-ide.env` / `.phoenix-ide.dev.env` from the repo root.
 
 ## Architecture
 
@@ -103,39 +95,18 @@ service, no service-manager integration, and no in-app updater. To move to
 newer code, pull it and rebuild.
 
 ```bash
-./dev.py up        # build and start Kingdom + Vite
-./dev.py restart   # rebuild Rust and relaunch
-./dev.py down      # stop
+cargo x up        # build and start Kingdom + Vite
+cargo x restart   # rebuild Rust and relaunch
+cargo x down      # stop
 ```
 
-### Optional HTTPS Quick Start
+### Optional HTTPS
 
-TLS is opt-in. The lowest-toil internal-DNS flow is a local Phoenix private CA
-that you trust once on your browser machine, then use to issue per-host leaf
-certificates. The CA private key stays on the machine where you issue certs; the
-remote host receives only its leaf cert and key.
-
-```bash
-# On the machine that owns the Phoenix CA, create/show the CA.
-./dev.py tls ca
-
-# Trust this CA cert once on the browser machine:
-#   ~/.phoenix-ide/tls/phoenix-local-ca.pem
-
-# Issue a bundle for the hostname you will open in the browser.
-./dev.py tls issue phoenix-host.internal
-
-# Copy only the bundle to the remote host.
-scp ~/.phoenix-ide/tls-bundles/phoenix-host.internal.tar.gz ssh-host:~/
-
-# On the remote host, from its phoenix-ide repo checkout:
-./dev.py tls install ~/phoenix-host.internal.tar.gz
-```
-
-After install, `./dev.py up` reads `.phoenix-ide.env` and serves
-`https://phoenix-host.internal:8031`. For local development, `./dev.py up
---https` uses the same default CA directory, keeps the dev UI on the Vite URL,
-and proxies API requests to Phoenix over HTTPS.
+TLS is opt-in and configured entirely through the server's own environment:
+set `PHOENIX_TLS=auto` for a self-managed private CA and rotating leaf
+certificate in `PHOENIX_TLS_DIR`, or `PHOENIX_TLS=manual` with
+`PHOENIX_TLS_CERT_PATH` / `PHOENIX_TLS_KEY_PATH` for certificates you issue
+yourself. See [TLS.md](TLS.md) for the trust and deployment workflow.
 
 ### Publishing a Release
 
@@ -155,8 +126,8 @@ https://github.com/scottopell/phoenix-ide/releases/latest/download/phoenix_ide-<
 ## Environment Variables
 
 Everything Phoenix reads. The server reads its config from the environment at
-startup; `./dev.py` populates most of these for you from `.phoenix-ide.env` in
-the repo root.
+startup, reading `.phoenix-ide.env` and `.phoenix-ide.dev.env` from the repo
+root when they exist (process environment wins over both).
 
 ### Core server
 
@@ -277,8 +248,7 @@ PHOENIX_LLM_MODELS=[{"id":"example/chat-model","api_name":"provider/example/chat
 TLS is opt-in. `PHOENIX_TLS=auto` creates a private Phoenix CA in
 `PHOENIX_TLS_DIR` if one is not already present, then rotates the server leaf
 certificate on startup. `PHOENIX_TLS=manual` serves the cert/key paths exactly as
-configured; this is what `./dev.py tls install` writes for remote production
-hosts. See [TLS.md](TLS.md) for the complete trust and deployment workflow.
+configured; this is what a remote production host is given. See [TLS.md](TLS.md) for the complete trust and deployment workflow.
 
 ### Tools and runtime
 
@@ -300,7 +270,7 @@ falls back to `LOGNAME`.
 
 | Variable | Purpose |
 |----------|---------|
-| `LISTEN_FDS` / `LISTEN_PID` | systemd-style socket passing — the listening socket survives an in-place binary swap (`./dev.py restart`). Managed automatically; the binary clears them after adopting the fd. |
+| `LISTEN_FDS` / `LISTEN_PID` | systemd-style socket passing — the listening socket survives an in-place binary swap (`cargo x restart`). Managed automatically; the binary clears them after adopting the fd. |
 
 ### Tests only (`cargo test`)
 
@@ -309,12 +279,10 @@ falls back to `LOGNAME`.
 | `PHOENIX_SKIP_BROWSER_TESTS` | `1` → skip browser-tool tests (no Chrome available) |
 | `PHOENIX_SKIP_NETWORK_TESTS` | `1` → skip tests that need outbound network |
 
-### Dev/build tooling only (read by `./dev.py` / Vite, **not** the server)
+### Dev/build tooling only (read by Vite, **not** the server)
 
 | Variable | Purpose |
 |----------|---------|
-| `PHOENIX_PUBLIC_URL` | Display URL shown in `./dev.py` output |
-| `PHOENIX_VERSION` | Version string `./dev.py` bakes into the runtime env (the server reports its own `CARGO_PKG_VERSION`) |
 | `VITE_API_PORT` / `VITE_API_SCHEME` / `VITE_API_PROXY_SECURE` | How the Vite dev server proxies `/api` to Phoenix |
 
 ## API Endpoints

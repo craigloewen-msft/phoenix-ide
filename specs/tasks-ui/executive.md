@@ -4,7 +4,7 @@
 
 This spec governs the user-facing **task list and task viewer** inside a conversation: the collapsible Tasks panel that surfaces the repository's `tasks/` directory, and the single-task detail view that opens when I click into one.
 
-The task system itself — the `tasks/<NNNNN>-pX-status--slug.md` filename grammar, the `taskmd new` CLI, the `./dev.py tasks validate` rules, the frontmatter schema — is not spec'd in `specs/`; it's documented in `AGENTS.md` and enforced by tooling. This UI spec consumes those files but does not define them.
+The task system itself — the `tasks/<NNNNN>-pX-status--slug.md` filename grammar, the `taskmd new` CLI, the frontmatter schema — is not spec'd in `specs/`; it's documented in `AGENTS.md` and enforced by tooling. This UI spec consumes those files but does not define them.
 
 **In scope here (user-facing experiences):**
 - Seeing the tasks tracked for this conversation's repo without leaving the page
@@ -15,7 +15,7 @@ The task system itself — the `tasks/<NNNNN>-pX-status--slug.md` filename gramm
 - Deferring task loading until I actually look (don't pay the cost on every conversation mount)
 
 **Owned by other specs:**
-- `AGENTS.md` — the task file format (`NNNNN-pX-status--slug.md`), the `taskmd` CLI, the `./dev.py tasks` workflow, the priority/status enums
+- `AGENTS.md` — the task file format (`NNNNN-pX-status--slug.md`), the `taskmd` CLI, the priority/status enums
 - `specs/seeded-conversations/` — the "Start working" hand-off (REQ-SEED-001..004 cover the seeded conversation + draft prefill)
 - `specs/conversation-ui/` — the parent layout that hosts the Tasks panel
 - `specs/projects/` — the conversation/branch lifecycle that "Go to conversation" navigates into
@@ -44,7 +44,7 @@ No Allium spec — the panel and viewer are read-mostly views with local UI stat
 
 ## Cross-Spec Cross-References
 
-- `AGENTS.md`: the task file grammar, `taskmd new` CLI, status/priority enums, `./dev.py tasks fix/validate`. The Tasks panel reads what `taskmd` writes — never the other way around.
+- `AGENTS.md`: the task file grammar, `taskmd new` CLI, status/priority enums. The Tasks panel reads what `taskmd` writes — never the other way around.
 - `specs/seeded-conversations/`: the "Start working" button hands off via the same seeded-conversation mechanism the terminal panel's "Let Phoenix set this up" CTA uses (REQ-TPANEL-009). Failures in seed creation surface inline as `seedError` in the TaskViewer header (`TaskViewer.tsx:35,108-111,136-138`).
 - `specs/conversation-ui/`: the Tasks panel sits inside the conversation page's right-rail / settings area. Layout is owned there; this spec governs the panel's content.
 - `specs/projects/`: the `conversation_slug` field on a task entry comes from the project/conversation linkage layer; clicking through navigates via standard React Router.

@@ -43,6 +43,7 @@ phoenix-browser/       # Headless-browser (CDP) engine
 phoenix-agents/ phoenix-skills/       # Sub-agent + skill discovery/metadata
 phoenix-workflow/ phoenix-drive-turn/ # Durable-workflow core; one-shot turn driver
 phoenix-bash-display/  # Bash command display simplification (UI)
+xtask/                 # Dev CLI: `cargo x up|down|restart|status|check|seed|codegen`
 ```
 
 ```
@@ -53,10 +54,7 @@ ui/src/
   pages/         # Route-level components
 specs/           # Behavioural specs (read before modifying anything spec'd!)
 tasks/           # Task tracking
-phoenix-client.py  # CLI client — interact with the app without a browser
 ```
-
-`phoenix-client.py` is a standalone CLI for the Phoenix API (spec: `specs/simple_client/`). LLM agents should prefer it over browser automation for testing conversations.
 
 **Specs** live under `specs/<name>/`: spEARS `requirements.md` and `executive.md`, optional Allium behavioural specs (`.allium`), and a shared project ADR chain under `specs/adrs/`. `requirements.md` and `.allium` are normative. See [Specifications](#specifications) below.
 
@@ -79,10 +77,6 @@ writes the file with the body from stdin. Direct file writes (and
 `taskmd next` + write-your-own) are discouraged because two callers
 using `next` can race and receive the same ID.
 
-If `taskmd` isn't on your PATH, `./dev.py taskmd …` runs the copy bundled
-in dev.py's env — e.g. `… | ./dev.py taskmd new --slug fix-login --priority p1`.
-Args are forwarded verbatim.
-
 Required flag: `--slug`. Required input: a non-empty task body on stdin.
 Optional: `--priority` (default `p2`), `--status` (default `ready`).
 
@@ -92,15 +86,13 @@ Optional: `--priority` (default `p2`), `--status` (default `ready`).
 - `pX`: `p0` (critical) … `p4` (nice-to-have)
 - `status`: `ready`, `in-progress`, `blocked`, `brainstorming`, `done`, `wont-do`
 - The filename is the **sole source of truth** for task metadata. Bodies
-  are free-form markdown — no frontmatter. `./dev.py tasks validate`
-  enforces filename pattern conformance and absence of duplicate IDs.
+  are free-form markdown — no frontmatter. `taskmd list` reports filenames
+  that do not conform to the pattern.
 
 ```bash
 ls tasks/*-ready--*.md             # List ready tasks
 taskmd list --status ready         # Same, structured
 taskmd status <id> in-progress     # Transition a task by renaming the file
-./dev.py tasks fix                 # Migrate legacy IDs / renumber duplicates
-./dev.py tasks validate            # Check filenames + IDs (also runs in ./dev.py check)
 ```
 
 ### Issue Discovery Protocol
@@ -137,84 +129,46 @@ Mid-QA on a sub-agent's commit you spot drift in a file that was out of their sc
 
 ### Development
 
-**Always use `./dev.py`** — it configures the LLM environment automatically.
+`cargo x` is the dev CLI (source: `crates/xtask`). Seven commands, no wrapper
+script, no Python.
 
 ```bash
-./dev.py up          # Build and start Phoenix + Vite (auto-seeds DB if empty)
-./dev.py down        # Stop all servers
-./dev.py reap        # Kill dev servers orphaned by deleted worktrees (--dry-run to preview)
-./dev.py restart     # Rebuild Rust, restart Phoenix (Vite keeps running)
-./dev.py status      # Check what's running
-./dev.py seed        # Populate dev DB with representative conversations (no-op if populated)
-./dev.py seed --repair-fixtures   # Also restore missing/stale QA + perf fixtures
-./dev.py check       # clippy + fmt + tests + task validation
+cargo x up          # Build and start Phoenix + Vite (seeds an empty DB)
+cargo x down        # Stop both servers
+cargo x restart     # Rebuild Rust, restart Phoenix (Vite keeps running)
+cargo x status      # Check what's running
+cargo x seed        # Populate an empty dev DB with representative conversations
+cargo x check       # fmt + clippy + tests + codegen guard + tsc/eslint/vitest
+cargo x codegen     # Regenerate ui/src/generated/ from the Rust types
 ```
 
-`check` extras: `--all` disables incremental path-gating; `--lanes a,b` runs a
-lane subset (CI splits the check across runners with it); `--pretty` renders a
-live lane table (also works as a global flag, e.g. `./dev.py --pretty check`).
-In CI, gating mode must be explicit: full runs set `PHOENIX_CHECK_ALL=1`, gated
-runs set `PHOENIX_CHECK_BASE`; `check` refuses to auto-derive a base under
-`CI=true` (a derived base on a main push would silently skip every lane).
+`check` runs every step even after one fails, then prints a pass/fail summary,
+so a single invocation surfaces every problem. Install `cargo-nextest`
+(`cargo install cargo-nextest --locked`) and `sccache` to make the Rust steps
+substantially faster; both are optional and `check` falls back without them.
 
-#### If `check` feels slow, install the accelerators first
+**Workflow:** `cargo x up` → make changes → `cargo x restart` (Rust changes) or
+save (UI auto-reloads via Vite) → `cargo x check` → commit
 
-`check`'s Rust critical path is built around three host tools. Without them
-cargo still works, so the run stays *green* while taking its slowest documented
-path — which is why a slow `check` is usually a missing-tooling problem, not a
-too-many-tests problem. CI installs all three; a dev machine has to opt in.
+The server loads `.phoenix-ide.env` and `.phoenix-ide.dev.env` from the repo
+root itself, so `cargo run -p phoenix_ide` is a supported way to start a working
+backend. `cargo x up` only adds the build, the Vite dev server, and pid/port
+bookkeeping on top.
 
-```bash
-cargo install cargo-nextest --locked   # or: https://get.nexte.st
-cargo install sccache --locked         # distro packages also fine
-# plus mold (preferred) or lld on PATH — dev.py wires up RUSTFLAGS itself
-```
+In dev mode, Vite serves `ui/` with hot reload. In a release build, `ui/dist/`
+is embedded into the Rust binary via RustEmbed.
 
-Measured on a 20-core aarch64 host, same commit, `./dev.py check --all`:
-**403s without any of them → 92s with all three** (-77%). `cargo test` alone went
-189s → 82s, because plain `cargo test` runs test binaries sequentially *and*
-holds the cargo target lock for the whole run, serializing the e2e lane behind
-it. `check` reports which accelerators are missing both before the lanes start
-(so you can abort and install) and in the final summary (so a CI log or a
-`| tail` transcript still explains itself).
+Each git worktree gets its own database (keyed on the worktree path) and picks
+the first free port from 8042, so several worktrees can run side by side.
 
-The first run after installing is slower than the steady state: changing
-`RUSTFLAGS` for the linker invalidates the cache once, and sccache starts cold.
-Judge the win on the second run.
-
-#### Reading `check` output — get the lane summary on the first run
-
-`check` is a multi-minute run whose per-test output buries the one line that
-matters: which *lanes* failed. Piping to `tail` shows only the last lane's
-test log, so a failure in an earlier lane is invisible and you end up running
-the whole thing a second time to find it. Capture the lane summary on the
-first run instead:
-
-```bash
-./dev.py check 2>&1 | tee /tmp/check.log | grep -E "^(\s*[✓✗]|FAILED|error)"
-```
-
-The `grep` gives the per-lane pass/fail table immediately; `/tmp/check.log`
-keeps the full output so you can dig into whichever lane failed
-(`grep -B40 "^  ✗ cargo test" /tmp/check.log`) without re-running. Never run
-`check` twice just to see the summary.
-
-**Workflow:** `./dev.py up` → make changes → `./dev.py restart` (Rust changes) or save (UI auto-reloads via Vite) → `./dev.py check` → commit
-
-In dev mode, Vite serves `ui/` with hot reload. In a release build, `ui/dist/` is embedded into the Rust binary via RustEmbed.
-
-Each git worktree gets unique ports and a database automatically. Servers orphaned by a deleted worktree are auto-reaped on `./dev.py up`; `./dev.py reap` cleans them on demand (`--dry-run` to preview).
-
-**Logs:** Dev server logs to `phoenix.log` in the project root; the Vite dev server logs to `vite.log` beside it.
-
-⚠️ Do NOT use `cargo run` directly—server needs LLM config from `./dev.py` via `.phoenix-ide.env` and/or `.phoenix-ide.dev.env`
+**Logs:** Dev server logs to `phoenix.log` in the project root; the Vite dev
+server logs to `vite.log` beside it.
 
 #### Node + pnpm
 
 The UI uses pnpm via Corepack, pinned in `ui/package.json#packageManager`.
-`./dev.py` validates the corepack/pnpm versions on every run and prints
-an actionable hint when something is wrong — follow the hint, no separate
-bootstrap doc to keep in sync.
+Run `corepack enable` once; `cargo x up` runs `pnpm install` when
+`ui/node_modules` is missing.
 
 To bump the pnpm version: edit `packageManager` in `ui/package.json`, run
 `pnpm install` to regenerate `pnpm-lock.yaml`, commit both.
@@ -275,11 +229,11 @@ See [`crates/phoenix-tools/src/think.rs`](crates/phoenix-tools/src/think.rs) as 
 The SSE wire format is typed on the Rust side in [`src/api/wire.rs`](src/api/wire.rs) (`SseWireEvent`). `#[derive(ts_rs::TS)]` emits the matching TypeScript under `ui/src/generated/` during `cargo test` — those files are checked into git. The valibot schemas in `ui/src/sseSchemas.ts` are annotated `satisfies v.GenericSchema<unknown, WireInitData>` etc., so a Rust-side change surfaces as a tsc error until the schema is updated.
 
 ```bash
-./dev.py codegen        # Regenerate ui/src/generated/ (fast path)
-./dev.py check          # Full check including codegen-stale guard
+cargo x codegen        # Regenerate ui/src/generated/ (fast path)
+cargo x check          # Full check including the codegen-stale guard
 ```
 
-`./dev.py check` runs `git diff --exit-code -- ui/src/generated/` after the Rust tests; a dirty diff means a developer edited a typed SSE struct without regenerating. The generated files should **never** be hand-edited — their headers say so.
+`cargo x check` runs `git diff --exit-code -- ui/src/generated/` after the Rust tests; a dirty diff means a developer edited a typed SSE struct without regenerating. The generated files should **never** be hand-edited — their headers say so.
 
 Types that feed codegen need `#[derive(ts_rs::TS)]` + `#[ts(export, export_to = "../ui/src/generated/")]`. Types that are referenced but intentionally left opaque on the TS side (e.g. `MessageContent`, `ConvState`) are annotated `#[ts(type = "unknown")]` at their reference site.
 

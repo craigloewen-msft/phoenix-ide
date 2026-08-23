@@ -3,8 +3,8 @@
 The grounding panel uses a layered QA workflow:
 
 1. Vitest covers logic and regression behavior.
-2. `./dev.py seed` creates a real integration conversation backed by a real Git worktree.
-   On an already-populated DB, use `./dev.py seed --repair-fixtures` (an archived fixture is
+2. `cargo x seed` creates a real integration conversation backed by a real Git worktree.
+   On an already-populated DB, use `cargo x seed` against an empty DB (an archived fixture is
    left archived — unarchive it in the UI instead).
 3. Ladle renders deterministic visual scenarios from typed fixture data in `ui/src/fixtures/groundingPanel/`.
 4. Screenshot tooling regenerates local review artifacts on demand.
@@ -59,7 +59,7 @@ The retained dev route is intentionally only a thin wrapper around the same rend
 Use the project-level wrapper:
 
 ```bash
-./dev.py qa grounding-panel
+cd ui && pnpm qa:grounding-panel
 ```
 
 or run the UI script directly:
@@ -79,7 +79,7 @@ That directory is ignored by git. Do not commit regenerated PNGs during normal r
 
 ## Seeded integration conversation
 
-`./dev.py seed` creates a real seeded project and conversation named:
+`cargo x seed` creates a real seeded project and conversation named:
 
 ```text
 Fixture Grounding Panel QA
@@ -111,7 +111,7 @@ Seed data intentionally does not fake runtime-only state such as MCP OAuth failu
 | --- | --- | --- |
 | Vitest | logic, reducers, and regression assertions | visual layout matrices |
 | Ladle | deterministic visual states, error/empty/collapsed/detail/narrow variants, light/dark | real backend discovery and navigation |
-| `./dev.py seed` | real DB rows, real project cwd, real tasks/skills/file tree integration | synthetic MCP failures and live runtime work-scope edge states |
+| `cargo x seed` | real DB rows, real project cwd, real tasks/skills/file tree integration | synthetic MCP failures and live runtime work-scope edge states |
 
 ## UX findings addressed by the redesign
 

@@ -31,7 +31,7 @@ over three `WorkScope`-keyed registries. The pull handler mirrors
 deltas) and registers it as a per-stream `ReplayRing` member so a reconnecting
 client gets the latest snapshot; both are carried through the ts_rs codegen
 path (`#[derive(TS)]` + `export_to ui/src/generated/`, then
-`./dev.py codegen`, plus a valibot schema in `sseSchemas.ts`). Routing targets
+`cargo x codegen`, plus a valibot schema in `sseSchemas.ts`). Routing targets
 the single non-terminal conversation in the scope — sound because
 `specs/projects/` REQ-PROJ-025 (`OneBranchOneActiveWorktree`) guarantees at most
 one non-terminal conversation per scope — reusing the conversation→scope
@@ -66,6 +66,6 @@ correct weight (see `design.md`, "Why No Allium Spec").
 | **REQ-WSUI-008:** Push Event Routing | Complete | Single non-terminal conversation per scope (REQ-PROJ-025) |
 | **REQ-WSUI-009:** Chain Page Active-Member Scope Query | Complete | Active (latest) member's scope key, root fallback; standalone dock sharing the section's rows; no per-member fan-out; SSE-less dock polls while collapsed |
 | **REQ-WSUI-010:** Conversation Page Section | Complete | `WorkScopeSection` in left `FileExplorerPanel`, stacked with Files/Skills/Tasks; collapsed-rail badge; atom `workScope` field |
-| **REQ-WSUI-011:** CLI Client Not a Visualization Surface | Complete | `phoenix-client.py` text-only; CLI subcommand is future work |
+| **REQ-WSUI-011:** Text Clients Are Not a Visualization Surface | Complete | No text client renders the inventory; the JSON endpoint is available to any that wants a flat dump |
 
 **Progress:** 12 of 12 implemented.

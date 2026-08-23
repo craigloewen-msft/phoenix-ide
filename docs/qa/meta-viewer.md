@@ -1,6 +1,6 @@
 # MetaViewer QA
 
-`./dev.py qa meta-viewer` is the second member of the `./dev.py qa` namespace,
+`pnpm qa:meta-viewer` is the second member of the `pnpm qa:*` namespace,
 applying the grounding-panel QA pattern (typed scenarios → Ladle stories →
 hermetic screenshot capture) to the file/log viewer. The capture engine is
 shared (`ui/scripts/capture-ladle-surface.mjs`); this surface is "a config, not
@@ -80,7 +80,7 @@ pnpm ladle
 ## Regenerating screenshots
 
 ```bash
-./dev.py qa meta-viewer
+cd ui && pnpm qa:meta-viewer
 # or, from ui/:  pnpm qa:meta-viewer
 ```
 

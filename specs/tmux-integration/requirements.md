@@ -170,7 +170,7 @@ WHEN the probe succeeds
 THE SYSTEM SHALL re-use the existing server (no spawn)
 
 **Rationale:** This is the core value-prop of going through tmux: long-
-running work survives `./dev.py restart`, crashes, and graceful shutdowns.
+running work survives `cargo x restart`, crashes, and graceful shutdowns.
 Phoenix needs no per-restart bookkeeping; the OS keeps the tmux server
 running independently.
 

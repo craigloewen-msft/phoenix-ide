@@ -2,7 +2,7 @@
 
 ## Scope
 
-This spec governs the **Tasks panel** and the **Task viewer** inside a conversation: the surface that lists the repo's `tasks/` directory and the detail view that opens when I click in. The task file format, the `taskmd` CLI, and the `./dev.py tasks` validation are out of scope here — they're documented in `AGENTS.md`. This spec just covers the UI layer that reads those files. See `specs/tasks-ui/executive.md` for the full boundary.
+This spec governs the **Tasks panel** and the **Task viewer** inside a conversation: the surface that lists the repo's `tasks/` directory and the detail view that opens when I click in. The task file format, the `taskmd` CLI, and the `taskmd` CLI are out of scope here — they're documented in `AGENTS.md`. This spec just covers the UI layer that reads those files. See `specs/tasks-ui/executive.md` for the full boundary.
 
 ## User Story
 
