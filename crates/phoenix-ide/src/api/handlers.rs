@@ -369,6 +369,7 @@ pub fn create_router(state: AppState) -> Router {
             get(super::kingdom::get_root).put(super::kingdom::set_root),
         )
         .route("/api/kingdom/rescan", post(super::kingdom::rescan))
+        .route("/api/kingdom/land/city", get(super::kingdom::land_city))
         // Model info (REQ-API-009)
         .route("/api/models", get(list_models))
         // Interactive credential helper (REQ-CREDHELPER-003)

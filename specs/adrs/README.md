@@ -48,6 +48,7 @@ Allium spec exists. Status and verification coverage live in `executive.md`.
 | [034](034_persisted-conversation-errors-are-resumable-by-construction.md) | A persisted conversation error is resumable by construction | Accepted | REQ-BED-006, REQ-LLM-006, REQ-CONV-021 |
 | [035](035_kingdom-is-a-locally-run-program.md) | Kingdom is a locally-run program, not a managed service | Accepted | REQ-RU-* (retired), REQ-DEPLOY-* (retired), REQ-DEPINFO-* (reduced) |
 | [036](036_sidebar-is-one-grouped-list.md) | The sidebar is one grouped list, not a tree over a filtered list | Accepted | REQ-PROJ-014, REQ-PROJ-019, REQ-KGD-006, REQ-KGD-007 |
+| [037](037_a-house-is-a-file-and-a-district-is-a-folder.md) | A House is a file, and a District is a folder | Accepted | REQ-KGD-001, REQ-KGD-003, REQ-KGD-005, REQ-KGD-007, REQ-KGD-008, REQ-KGD-012 … REQ-KGD-016 |
 
 ## For agents: which decisions bind your task
 
