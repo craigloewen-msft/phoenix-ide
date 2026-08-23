@@ -10,7 +10,7 @@ const { apiMock } = vi.hoisted(() => ({
     getEnv: vi.fn(),
     getProjects: vi.fn(),
     getKingdomRoot: vi.fn(),
-    listProjectTasks: vi.fn(),
+    getLandCity: vi.fn(),
     validateCwd: vi.fn(),
     listDirectory: vi.fn(),
     listConversations: vi.fn(),
@@ -68,14 +68,14 @@ describe('NewConversationPage — the kingdom is the ground', () => {
       projects: [alpha],
       outside: [],
     });
-    apiMock.listProjectTasks.mockResolvedValue({ tasks: [] });
+    apiMock.getLandCity.mockResolvedValue({ kind: 'surveyed', entries: [] });
   });
 
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it('sets the composer directory when a land is chosen on the background map', async () => {
+  it('sets the composer directory when a land is entered on the background map', async () => {
     const { container, findByLabelText } = render(
       <MemoryRouter>
         <ConversationProvider>
@@ -89,16 +89,46 @@ describe('NewConversationPage — the kingdom is the ground', () => {
     expect(background.classList.contains('new-conv-kingdom-bg')).toBe(true);
     expect(background.closest('.new-conv-main')).toBeNull();
 
-    const build = await waitFor(() => {
-      const el = container.querySelector('.kingdom-land__build');
+    const land = await waitFor(() => {
+      const el = container.querySelector('.kingdom-land');
       if (!el) throw new Error('land not drawn yet');
       return el;
     });
 
-    fireEvent.click(build);
+    fireEvent.click(land);
 
     await waitFor(() => {
       expect(localStorage.getItem('phoenix-last-cwd')).toBe('/home/user/alpha');
+    });
+  });
+
+  /**
+   * Entering a land surveys it. Pinned because the city read is what the whole
+   * surface draws, and it is keyed on the land's path rather than its id -- a
+   * mismatch there yields an empty city rather than an error.
+   */
+  it('surveys the entered land for its files', async () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ConversationProvider>
+          <NewConversationPage />
+        </ConversationProvider>
+      </MemoryRouter>,
+    );
+
+    const land = await waitFor(() => {
+      const el = container.querySelector('.kingdom-land');
+      if (!el) throw new Error('land not drawn yet');
+      return el;
+    });
+
+    fireEvent.click(land);
+
+    await waitFor(() => {
+      expect(apiMock.getLandCity).toHaveBeenCalledWith(
+        '/home/user/alpha',
+        expect.anything(),
+      );
     });
   });
 });

@@ -138,6 +138,7 @@
 /* --- land ----------------------------------------------------------------- */
 
 .kingdom-land {
+  cursor: pointer;
   transition: opacity 200ms ease;
 }
 
@@ -181,158 +182,52 @@
   pointer-events: none;
 }
 
-/* --- build plot ----------------------------------------------------------- */
-
-.kingdom-land__build {
-  cursor: pointer;
-}
-
-.kingdom-land__build-plot {
-  fill: transparent;
-  stroke: var(--accent-blue);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 4;
-  opacity: 0.45;
-  transition: opacity 150ms ease, fill 150ms ease;
-}
-
-.kingdom-land__build-plus {
-  stroke: var(--accent-blue);
+/* A land with agents in it is marked at kingdom zoom, so "where is work
+   happening" is answerable before entering anywhere. */
+.kingdom-land--worked .kingdom-land__edge {
+  stroke: var(--accent-amber, #d9a441);
   stroke-width: 2;
-  stroke-linecap: round;
-  opacity: 0.6;
-  transition: opacity 150ms ease;
 }
 
-.kingdom-land__build:hover .kingdom-land__build-plot,
-.kingdom-land__build:focus-visible .kingdom-land__build-plot {
-  opacity: 1;
-  fill: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+.kingdom-land--worked .kingdom-land__count {
+  fill: var(--accent-amber, #d9a441);
 }
 
-.kingdom-land__build:hover .kingdom-land__build-plus,
-.kingdom-land__build:focus-visible .kingdom-land__build-plus {
-  opacity: 1;
-}
-
-/* --- houses --------------------------------------------------------------- */
-
-.kingdom-house {
-  cursor: pointer;
-  transition: opacity 200ms ease, transform 150ms ease;
-}
-
-.kingdom-house:focus {
-  outline: none;
-}
-
-.kingdom-house__shadow {
-  fill: rgb(0 0 0 / 26%);
-  filter: blur(1px);
-}
-
-.kingdom-house__wall {
-  stroke: rgb(0 0 0 / 22%);
-  stroke-width: 0.6;
-}
-
-.kingdom-house__wall--left {
-  fill: color-mix(in srgb, var(--text-muted) 55%, #000);
-}
-
-.kingdom-house__wall--right {
-  fill: color-mix(in srgb, var(--text-muted) 72%, #000);
-}
-
-.kingdom-house__roof {
-  fill: var(--text-secondary);
-  stroke: rgb(0 0 0 / 26%);
-  stroke-width: 0.6;
-}
-
-.kingdom-house__ridge {
-  stroke: rgb(0 0 0 / 18%);
-  stroke-width: 0.6;
-}
-
-.kingdom-house__window {
-  fill: rgb(0 0 0 / 30%);
-}
-
-.kingdom-house__plot {
-  fill: transparent;
-  stroke: var(--text-muted);
-  stroke-width: 1.2;
-  stroke-dasharray: 3 3;
-  opacity: 0.55;
-}
-
-/* Settled: finished work. Muted and low-contrast so completed work recedes
-   without disappearing -- it is the history of the land. */
-.kingdom-house--settled .kingdom-house__roof {
-  fill: color-mix(in srgb, var(--accent-green) 34%, var(--bg-tertiary));
-}
-
-.kingdom-house--settled {
-  opacity: 0.72;
-}
-
-/* Lit: in progress. The only state that emits light, because it is the only
-   state where something is happening right now. */
-.kingdom-house--lit .kingdom-house__roof {
-  fill: color-mix(in srgb, var(--accent-blue) 62%, var(--bg-tertiary));
-}
-
-.kingdom-house--lit .kingdom-house__window {
-  fill: var(--accent-yellow);
-  animation: kingdom-window-flicker 3.2s ease-in-out infinite;
-}
-
-.kingdom-house--lit .kingdom-house__wall--right {
-  fill: color-mix(in srgb, var(--accent-blue) 26%, #000);
-}
-
-/* Halted: blocked. Warning-coloured roof, no light. */
-.kingdom-house--halted .kingdom-house__roof {
-  fill: color-mix(in srgb, var(--accent-red) 48%, var(--bg-tertiary));
-}
-
-.kingdom-house--halted .kingdom-house__window {
-  fill: rgb(0 0 0 / 45%);
-}
-
-.kingdom-house--dimmed {
-  opacity: 0.22;
-}
-
-.kingdom-house--highlighted {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.kingdom-house--highlighted .kingdom-house__roof {
-  fill: var(--accent-purple);
-  stroke: var(--text-primary);
-  stroke-width: 1.2;
-}
-
-.kingdom-house--highlighted .kingdom-house__window {
-  fill: var(--text-primary);
-}
-
-.kingdom-house:hover .kingdom-house__roof,
-.kingdom-house:focus-visible .kingdom-house__roof {
+.kingdom-land:hover .kingdom-land__edge,
+.kingdom-land:focus-visible .kingdom-land__edge {
   stroke: var(--accent-blue);
-  stroke-width: 1.4;
+  stroke-width: 2.5;
 }
 
-/* A house that arrived after load rises from its plot once. */
-.kingdom-house--fresh {
-  animation: kingdom-raise 700ms cubic-bezier(0.2, 0.8, 0.3, 1);
+/* A stand-in skyline, so a land reads as somewhere holding a city rather than
+   as bare ground. The real city is drawn only once the land is entered. */
+.kingdom-land__skyline path {
+  fill: color-mix(in srgb, var(--text-muted) 45%, transparent);
+  pointer-events: none;
 }
 
-.kingdom__svg--focusing .kingdom-house--highlighted {
-  animation: kingdom-beacon 1.2s ease-in-out infinite;
+.kingdom-land:hover .kingdom-land__skyline path {
+  fill: color-mix(in srgb, var(--accent-blue) 60%, transparent);
+}
+
+/* --- entering a land ------------------------------------------------------ */
+
+.kingdom__back {
+  padding: 2px 8px;
+  color: var(--accent-blue);
+  font-size: 12px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.kingdom__back:hover {
+  border-color: var(--accent-blue);
+}
+
+.kingdom__stat--agents {
+  color: var(--accent-amber, #d9a441);
 }
 
 /* --- legend --------------------------------------------------------------- */
@@ -360,23 +255,6 @@
   height: 9px;
   border-radius: 2px;
   background: currentcolor;
-}
-
-.kingdom__legend-item--lit::before {
-  background: var(--accent-blue);
-}
-
-.kingdom__legend-item--halted::before {
-  background: var(--accent-red);
-}
-
-.kingdom__legend-item--settled::before {
-  background: var(--accent-green);
-}
-
-.kingdom__legend-item--foundation::before {
-  background: transparent;
-  border: 1px dashed var(--text-muted);
 }
 
 /* --- empty / error -------------------------------------------------------- */
@@ -467,39 +345,6 @@
 
   60% {
     opacity: 0.95;
-  }
-}
-
-@keyframes kingdom-raise {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.9);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes kingdom-beacon {
-  0%, 100% {
-    filter: none;
-  }
-
-  50% {
-    filter: drop-shadow(0 0 7px var(--accent-purple));
-  }
-}
-
-/* The map's motion is decorative: a flickering window and a pulsing beacon
-   convey nothing that the colour and shape do not already carry, so removing
-   them costs no information. */
-@media (prefers-reduced-motion: reduce) {
-  .kingdom-house--lit .kingdom-house__window,
-  .kingdom__svg--focusing .kingdom-house--highlighted,
-  .kingdom-house--fresh {
-    animation: none;
   }
 }
 

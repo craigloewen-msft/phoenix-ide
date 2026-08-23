@@ -262,13 +262,21 @@ export function NewConversationPage({ desktopMode }: NewConversationPageProps = 
               conv.setCwd(path);
               textareaRef.current?.focus();
             }}
-            onOpenTask={(land, house) => {
+            onPickPath={(land, relativePath) => {
               conv.setCwd(land.path);
+              // Appended as a reference rather than prose: the composer already
+              // resolves `@path` against the working directory at send time, so
+              // picking a building on the map produces the same thing typing it
+              // would.
+              const reference = `@${relativePath}`;
               handleDraftChange(
-                `I want to work on task ${house.taskId} (${house.slug}).`,
+                conv.draft.trim() === ''
+                  ? `${reference} `
+                  : `${conv.draft.replace(/\s*$/, '')} ${reference} `,
               );
               textareaRef.current?.focus();
             }}
+            onOpenConversation={(slug) => navigate(`/c/${slug}`)}
           />
         </Suspense>
       </div>

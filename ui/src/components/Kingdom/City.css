@@ -1,0 +1,349 @@
+/**
+ * The city: one land's files as districts and towers, with agents above.
+ *
+ * Colour carries what a file is; height carries how big it is; a beacon carries
+ * that an agent is changing it. Owned by the Kingdom components that render it.
+ */
+
+/* --- Districts: folders as ground --------------------------------------- */
+
+.city-district__ground {
+  fill: var(--bg-tertiary);
+  stroke: none;
+}
+
+.city-district__edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-secondary) 22%, transparent);
+  stroke-width: 1;
+}
+
+/* Depth reads as lightness rather than elevation: raising each level would
+   make a deeply-nested tree taller than its own buildings. */
+.city-district--d1 .city-district__ground { fill: color-mix(in srgb, var(--text-secondary) 5%, var(--bg-tertiary)); }
+.city-district--d2 .city-district__ground { fill: color-mix(in srgb, var(--text-secondary) 9%, var(--bg-tertiary)); }
+.city-district--d3 .city-district__ground { fill: color-mix(in srgb, var(--text-secondary) 13%, var(--bg-tertiary)); }
+.city-district--d4 .city-district__ground { fill: color-mix(in srgb, var(--text-secondary) 17%, var(--bg-tertiary)); }
+
+.city-district[role='button'] { cursor: pointer; }
+
+/* A district holding changed files is marked even when its towers are not
+   drawn, so a zoomed-out city still says where work is happening. */
+.city-district--worked .city-district__edge {
+  stroke: var(--accent-amber, #d9a441);
+  stroke-width: 1.5;
+}
+
+.city-district[role='button']:hover .city-district__edge {
+  stroke: var(--accent-blue);
+  stroke-width: 1.5;
+}
+
+.city-district--dimmed { opacity: 0.3; }
+
+.city-district__name {
+  fill: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.city-district__count {
+  fill: var(--text-tertiary, var(--text-secondary));
+  font-size: 9px;
+}
+
+.city-district__label { pointer-events: none; }
+
+/* --- Houses: files as towers -------------------------------------------- */
+
+.city-house { cursor: pointer; }
+
+.city-house__top { fill: var(--house-top, #6b7a8f); }
+.city-house__left { fill: var(--house-left, #46525f); }
+.city-house__right { fill: var(--house-right, #57657650); }
+
+.city-house--code {
+  --house-top: #6ea8fe;
+  --house-left: #3d6dad;
+  --house-right: #4f88cc;
+}
+
+.city-house--prose {
+  --house-top: #9d8df1;
+  --house-left: #5f549c;
+  --house-right: #7a6dc4;
+}
+
+.city-house--config {
+  --house-top: #e0b458;
+  --house-left: #8f7135;
+  --house-right: #b48f44;
+}
+
+.city-house--plain {
+  --house-top: #8a97a6;
+  --house-left: #56606c;
+  --house-right: #6e7a88;
+}
+
+.city-house--image {
+  --house-top: #6ecfa8;
+  --house-left: #3f7f66;
+  --house-right: #52a385;
+}
+
+.city-house--opaque {
+  --house-top: #6a6f78;
+  --house-left: #41454b;
+  --house-right: #53585f;
+}
+
+/* A file an agent is changing outranks its own category colour: the whole
+   point of the map is that this stands out from the skyline. */
+.city-house--changed {
+  --house-top: #ffc14d;
+  --house-left: #a9762a;
+  --house-right: #d69a38;
+}
+
+.city-house--touched { opacity: 0.85; }
+
+.city-house--dimmed { opacity: 0.16; }
+
+.city-house:hover .city-house__top {
+  fill: var(--accent-blue);
+}
+
+.city-house__beacon {
+  fill: #ffc14d;
+  animation: city-beacon 1.6s ease-in-out infinite;
+}
+
+@keyframes city-beacon {
+  0%,
+  100% {
+    opacity: 1;
+    r: 3.5;
+  }
+
+  50% {
+    opacity: 0.35;
+    r: 5;
+  }
+}
+
+/* --- Agents: hovering over the city ------------------------------------- */
+
+.city-agent { cursor: pointer; }
+
+.city-agent__tether {
+  stroke: color-mix(in srgb, var(--accent-blue) 45%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.city-agent__hull {
+  fill: #2f3a4a;
+  stroke: var(--accent-blue);
+  stroke-width: 1.5;
+}
+
+.city-agent__dome { fill: color-mix(in srgb, var(--accent-blue) 35%, #1b2430); }
+.city-agent__core { fill: #cfe6ff; }
+.city-agent__shadow { fill: rgb(0 0 0 / 28%); }
+
+.city-agent--working .city-agent__core {
+  animation: city-agent-pulse 1.4s ease-in-out infinite;
+}
+
+.city-agent--working .city-agent__craft {
+  animation: city-agent-hover 3.2s ease-in-out infinite;
+}
+
+.city-agent--idle { opacity: 0.6; }
+.city-agent--dimmed { opacity: 0.25; }
+
+.city-agent--selected .city-agent__hull {
+  stroke: var(--accent-amber, #d9a441);
+  stroke-width: 2.5;
+}
+
+.city-agent__name {
+  fill: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--bg-primary);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.city-agent__badge circle { fill: var(--accent-amber, #d9a441); }
+
+.city-agent__badge text {
+  fill: #1b1b1b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+@keyframes city-agent-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@keyframes city-agent-hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* --- Agent panel -------------------------------------------------------- */
+
+.city-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-height: calc(100% - 24px);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg-secondary) 94%, transparent);
+  border: 1px solid var(--border-color, color-mix(in srgb, var(--text-secondary) 25%, transparent));
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 45%);
+  backdrop-filter: blur(10px);
+}
+
+.city-panel__head {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 10px 8px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-secondary) 18%, transparent);
+}
+
+.city-panel__title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.city-panel__name {
+  padding: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 13px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.city-panel__name:hover { color: var(--accent-blue); }
+
+.city-panel__state {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.city-panel__state--working { color: var(--accent-amber, #d9a441); }
+
+.city-panel__section {
+  padding: 10px 12px 12px;
+  overflow-y: auto;
+}
+
+.city-panel__heading {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.city-panel__badge {
+  padding: 0 6px;
+  color: #1b1b1b;
+  font-size: 10px;
+  background: var(--accent-amber, #d9a441);
+  border-radius: 8px;
+}
+
+.city-panel__empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.city-panel__files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.city-panel__file {
+  display: block;
+  width: 100%;
+  padding: 3px 4px;
+  overflow: hidden;
+  font-size: 12px;
+  font-family: var(--font-mono, monospace);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.city-panel__file:hover { background: color-mix(in srgb, var(--accent-blue) 14%, transparent); }
+.city-panel__file-dir { color: var(--text-secondary); }
+.city-panel__file-name { color: var(--text-primary); }
+
+/* --- Legend ------------------------------------------------------------- */
+
+.city-legend-item {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.city-legend-item::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  content: '';
+}
+
+.city-legend-item--code::before { background: #6ea8fe; }
+.city-legend-item--prose::before { background: #9d8df1; }
+.city-legend-item--config::before { background: #e0b458; }
+.city-legend-item--changed::before { background: #ffc14d; }
+
+.kingdom__legend-hint {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-house__beacon,
+  .city-agent--working .city-agent__core,
+  .city-agent--working .city-agent__craft {
+    animation: none;
+  }
+}

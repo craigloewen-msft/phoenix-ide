@@ -6,6 +6,7 @@ import type { DeploymentDiskInfo } from './generated/DeploymentDiskInfo';
 import type { AboutResourcesSnapshot } from './generated/AboutResourcesSnapshot';
 import type { ManagedWorktreeCleanupResponse } from './generated/ManagedWorktreeCleanupResponse';
 import type { FileViewerKind } from './generated/FileViewerKind';
+import type { LandCityResponse } from './generated/LandCityResponse';
 import type { ConversationFileContentResponse } from './generated/ConversationFileContentResponse';
 import type { PutConversationFileResponse } from './generated/PutConversationFileResponse';
 import type { UsageOverview } from './generated/UsageOverview';
@@ -1619,6 +1620,22 @@ export const api = {
   async getKingdomRoot(signal?: AbortSignal): Promise<KingdomRoot> {
     const resp = await fetch('/api/kingdom/root', signal ? { signal } : {});
     if (!resp.ok) throw new Error('Failed to read the kingdom root');
+    return resp.json();
+  },
+
+  /**
+   * GET /api/kingdom/land/city — every file standing in one land.
+   *
+   * Returns the survey verdict as sent: `partial` and `unreadable` are states
+   * the caller must render differently from an empty city, so they are not
+   * flattened into an empty list or an exception here.
+   */
+  async getLandCity(cwd: string, signal?: AbortSignal): Promise<LandCityResponse> {
+    const resp = await fetch(
+      `/api/kingdom/land/city?cwd=${encodeURIComponent(cwd)}`,
+      signal ? { signal } : {},
+    );
+    if (!resp.ok) throw new Error('Failed to survey the land');
     return resp.json();
   },
 

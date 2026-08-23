@@ -14,15 +14,15 @@ export const KINGDOM_HIGHLIGHT_EVENT = 'phoenix:kingdom-highlight';
 /**
  * What the pointer is over. A null payload clears the highlight.
  *
- * `conversationSlug` highlights the house that conversation is working;
- * `houseUid` highlights one named house; `projectId` alone highlights a whole
- * land. They are separate variants rather than one optional-field shape so
- * "hovering a project" cannot be confused with "hovering a conversation whose
- * project is unknown".
+ * `conversation` lights the houses that conversation's agent has changed;
+ * `house` lights one named file; `land` lights a whole territory. They are
+ * separate variants rather than one optional-field shape so "hovering a
+ * project" cannot be confused with "hovering a conversation whose project is
+ * unknown".
  *
- * A house is addressed by `uid`, never by task id: task ids are unique only
- * within a land, so a task-id highlight would light the same-numbered house in
- * every land at once.
+ * A house is addressed by `uid` — land id plus path — never by path alone:
+ * paths are unique only within a land, so a path-keyed highlight would light
+ * the same-named file in every land at once (REQ-KGD-003).
  */
 export type KingdomHighlight =
   | { kind: 'conversation'; conversationSlug: string; projectId: string | null }
